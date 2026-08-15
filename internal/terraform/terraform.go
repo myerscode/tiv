@@ -1,0 +1,117 @@
+// Package terraform runs the terraform binary via hashicorp/terraform-exec
+// and returns raw output. Parsing that output belongs to the plan, state,
+// and graph packages.
+package terraform
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+
+	"github.com/hashicorp/terraform-exec/tfexec"
+)
+
+// Runner executes terraform commands in a working directory.
+type Runner struct {
+	tf *tfexec.Terraform
+}
+
+// New creates a Runner for workingDir, defaulting to the current working
+// directory. It fails if the terraform binary is not available.
+func New(workingDir string) (*Runner, error) {
+	if workingDir == "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			return nil, fmt.Errorf("resolving working directory: %w", err)
+		}
+		workingDir = wd
+	}
+
+	execPath, err := exec.LookPath("terraform")
+	if err != nil {
+		return nil, fmt.Errorf("terraform binary not found in PATH")
+	}
+
+	tf, err := tfexec.NewTerraform(workingDir, execPath)
+	if err != nil {
+		return nil, fmt.Errorf("initializing terraform runner: %w", err)
+	}
+
+	return &Runner{tf: tf}, nil
+}
+
+// ShowState runs `terraform show -json`, returning the JSON state
+// representation. Terraform reads through the configured backend, so this
+// covers both local and remote state.
+func (r *Runner) ShowState() ([]byte, error) {
+	state, err := r.tf.Show(context.Background())
+	if err != nil {
+		return nil, fmt.Errorf("terraform show failed: %w", err)
+	}
+
+	content, err := json.Marshal(state)
+	if err != nil {
+		return nil, fmt.Errorf("encoding state representation: %w", err)
+	}
+	return content, nil
+}
+
+// ShowPlan runs `terraform show -json <planFile>`, returning the JSON plan
+// representation of a saved plan file.
+func (r *Runner) ShowPlan(planFile string) ([]byte, error) {
+	plan, err := r.tf.ShowPlanFile(context.Background(), planFile)
+	if err != nil {
+		return nil, fmt.Errorf("terraform show failed: %w", err)
+	}
+
+	content, err := json.Marshal(plan)
+	if err != nil {
+		return nil, fmt.Errorf("encoding plan representation: %w", err)
+	}
+	return content, nil
+}
+
+// PlanOptions are optional arguments passed through to `terraform plan`.
+// Zero-value fields are omitted from the terraform invocation.
+type PlanOptions struct {
+	// Vars are -var values, e.g. "region=eu-west-1".
+	Vars []string
+	// VarFiles are -var-file paths.
+	VarFiles []string
+}
+
+// Plan runs `terraform plan` into a temporary plan file and returns its
+// JSON plan representation.
+func (r *Runner) Plan(opts PlanOptions) ([]byte, error) {
+	tmp, err := os.CreateTemp("", "tiv-*.tfplan")
+	if err != nil {
+		return nil, fmt.Errorf("creating temporary plan file: %w", err)
+	}
+	tmp.Close()
+	defer os.Remove(tmp.Name())
+
+	planOpts := []tfexec.PlanOption{tfexec.Out(tmp.Name())}
+	for _, v := range opts.Vars {
+		planOpts = append(planOpts, tfexec.Var(v))
+	}
+	for _, f := range opts.VarFiles {
+		planOpts = append(planOpts, tfexec.VarFile(f))
+	}
+
+	if _, err := r.tf.Plan(context.Background(), planOpts...); err != nil {
+		return nil, fmt.Errorf("terraform plan failed: %w", err)
+	}
+
+	return r.ShowPlan(tmp.Name())
+}
+
+// Graph runs `terraform graph`, returning raw DOT output.
+func (r *Runner) Graph() ([]byte, error) {
+	graph, err := r.tf.Graph(context.Background())
+	if err != nil {
+		return nil, fmt.Errorf("terraform graph failed: %w", err)
+	}
+	return []byte(graph), nil
+}
