@@ -1,0 +1,353 @@
+// Package view builds render-ready view models from canonical Terraform
+// plan and state JSON: attribute diffs, module-grouped change and resource
+// lists, and the dependency graph.
+package view
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"time"
+
+	tfjson "github.com/hashicorp/terraform-json"
+)
+
+// Report is the top-level view model served to the browser. Exactly one of
+// Plan or State is set, indicated by Kind.
+type Report struct {
+	Kind             string    `json:"kind"` // "plan" or "state"
+	ProjectPath      string    `json:"project_path"`
+	TerraformVersion string    `json:"terraform_version,omitempty"`
+	GeneratedAt      time.Time `json:"generated_at"`
+
+	Plan  *PlanView  `json:"plan,omitempty"`
+	State *StateView `json:"state,omitempty"`
+	Graph *Graph     `json:"graph"`
+}
+
+// PlanView is the "what will change" report.
+type PlanView struct {
+	Add       int `json:"add"`
+	Change    int `json:"change"`
+	Destroy   int `json:"destroy"`
+	Replace   int `json:"replace"`
+	Read      int `json:"read"`
+	Unchanged int `json:"unchanged"`
+
+	// Modules groups the changes by module, root first.
+	Modules []ModuleChanges `json:"modules"`
+}
+
+// ModuleChanges is the set of planned changes within one module.
+type ModuleChanges struct {
+	// Address is the module address, "" for the root module.
+	Address string `json:"address"`
+	// Label is the display name, "root" for the root module.
+	Label   string           `json:"label"`
+	Changes []ResourceChange `json:"changes"`
+}
+
+// ResourceChange is one planned resource change with its attribute diff.
+type ResourceChange struct {
+	Address     string `json:"address"`
+	Type        string `json:"type"`
+	Name        string `json:"name"`
+	Mode        string `json:"mode"`
+	Provider    string `json:"provider"`
+	Action      string `json:"action"`       // create, update, delete, replace, read
+	ActionLabel string `json:"action_label"` // e.g. "replace (delete then create)"
+
+	// Rows is the attribute diff to display. For updates only changed
+	// attributes are included, with HiddenUnchanged counting the rest.
+	Rows            []AttrDiff `json:"rows"`
+	HiddenUnchanged int        `json:"hidden_unchanged,omitempty"`
+
+	// DependsOn and UsedBy mirror the graph edges touching this resource.
+	DependsOn []string `json:"depends_on,omitempty"`
+	UsedBy    []string `json:"used_by,omitempty"`
+}
+
+// AttrDiff is one attribute row in a before/after diff.
+type AttrDiff struct {
+	Name      string `json:"name"`
+	Before    string `json:"before"`
+	After     string `json:"after"`
+	Changed   bool   `json:"changed"`
+	Unknown   bool   `json:"unknown"`   // after is (known after apply)
+	Sensitive bool   `json:"sensitive"` // either side was masked
+}
+
+// StateView is the "show everything" report.
+type StateView struct {
+	Resources int            `json:"resources"`
+	Managed   int            `json:"managed"`
+	Data      int            `json:"data"`
+	Providers map[string]int `json:"providers"`
+	Outputs   []Output       `json:"outputs"`
+
+	// Modules groups the resources by module, root first.
+	Modules []ModuleResources `json:"modules"`
+}
+
+// ModuleResources is the set of resources within one module.
+type ModuleResources struct {
+	Address   string          `json:"address"`
+	Label     string          `json:"label"`
+	Resources []StateResource `json:"resources"`
+}
+
+// StateResource is one resource in state with its attribute values.
+type StateResource struct {
+	Address    string `json:"address"`
+	Type       string `json:"type"`
+	Name       string `json:"name"`
+	Mode       string `json:"mode"`
+	Provider   string `json:"provider"`
+	Attributes []Attr `json:"attributes"`
+
+	// DependsOn and UsedBy mirror the graph edges touching this resource.
+	DependsOn []string `json:"depends_on,omitempty"`
+	UsedBy    []string `json:"used_by,omitempty"`
+}
+
+// Attr is one attribute value row.
+type Attr struct {
+	Name      string `json:"name"`
+	Value     string `json:"value"`
+	Sensitive bool   `json:"sensitive"`
+}
+
+// Output is a root module output value.
+type Output struct {
+	Name      string `json:"name"`
+	Value     string `json:"value"`
+	Sensitive bool   `json:"sensitive"`
+}
+
+// BuildPlan builds the plan report view from canonical plan JSON.
+func BuildPlan(content []byte, projectPath string) (*Report, error) {
+	var plan tfjson.Plan
+	if err := json.Unmarshal(content, &plan); err != nil {
+		return nil, fmt.Errorf("parsing plan representation: %w", err)
+	}
+
+	pv := &PlanView{}
+	byModule := map[string][]ResourceChange{}
+	changed := map[string]bool{} // addresses that appear in the graph
+
+	for _, rc := range plan.ResourceChanges {
+		if rc.Change == nil {
+			continue
+		}
+
+		action, label := classifyActions(rc.Change.Actions)
+		switch action {
+		case "create":
+			pv.Add++
+		case "update":
+			pv.Change++
+		case "delete":
+			pv.Destroy++
+		case "replace":
+			pv.Replace++
+		case "read":
+			pv.Read++
+		default:
+			pv.Unchanged++
+			continue // no-ops stay out of the list and graph
+		}
+
+		change := ResourceChange{
+			Address:     rc.Address,
+			Type:        rc.Type,
+			Name:        rc.Name,
+			Mode:        string(rc.Mode),
+			Provider:    rc.ProviderName,
+			Action:      action,
+			ActionLabel: label,
+		}
+		change.Rows, change.HiddenUnchanged = buildDiff(rc.Change, action)
+
+		byModule[rc.ModuleAddress] = append(byModule[rc.ModuleAddress], change)
+		changed[rc.Address] = true
+	}
+
+	pv.Modules = groupChanges(byModule)
+
+	report := &Report{
+		Kind:             "plan",
+		ProjectPath:      projectPath,
+		TerraformVersion: plan.TerraformVersion,
+		GeneratedAt:      time.Now(),
+		Plan:             pv,
+	}
+	report.Graph = buildPlanGraph(&plan, pv, changed)
+
+	deps, usedBy := dependencyIndex(report.Graph)
+	for i := range pv.Modules {
+		for j := range pv.Modules[i].Changes {
+			change := &pv.Modules[i].Changes[j]
+			change.DependsOn = deps[change.Address]
+			change.UsedBy = usedBy[change.Address]
+		}
+	}
+
+	return report, nil
+}
+
+// BuildState builds the state report view from canonical state JSON.
+func BuildState(content []byte, projectPath string) (*Report, error) {
+	var state tfjson.State
+	if err := json.Unmarshal(content, &state); err != nil {
+		return nil, fmt.Errorf("parsing state representation: %w", err)
+	}
+
+	sv := &StateView{Providers: map[string]int{}}
+	byModule := map[string][]StateResource{}
+
+	if state.Values != nil {
+		collectModule(state.Values.RootModule, sv, byModule)
+
+		for name, output := range state.Values.Outputs {
+			value := "(sensitive)"
+			if !output.Sensitive {
+				value = renderValue(output.Value)
+			}
+			sv.Outputs = append(sv.Outputs, Output{Name: name, Value: value, Sensitive: output.Sensitive})
+		}
+		sort.Slice(sv.Outputs, func(i, j int) bool { return sv.Outputs[i].Name < sv.Outputs[j].Name })
+	}
+
+	sv.Modules = groupResources(byModule)
+
+	report := &Report{
+		Kind:             "state",
+		ProjectPath:      projectPath,
+		TerraformVersion: state.TerraformVersion,
+		GeneratedAt:      time.Now(),
+		State:            sv,
+	}
+	report.Graph = buildStateGraph(&state, sv)
+
+	deps, usedBy := dependencyIndex(report.Graph)
+	for i := range sv.Modules {
+		for j := range sv.Modules[i].Resources {
+			resource := &sv.Modules[i].Resources[j]
+			resource.DependsOn = deps[resource.Address]
+			resource.UsedBy = usedBy[resource.Address]
+		}
+	}
+
+	return report, nil
+}
+
+// dependencyIndex inverts graph edges into per-resource "depends on" and
+// "used by" address lists.
+func dependencyIndex(graph *Graph) (deps, usedBy map[string][]string) {
+	deps = map[string][]string{}
+	usedBy = map[string][]string{}
+	for _, edge := range graph.Edges {
+		deps[edge.From] = append(deps[edge.From], edge.To)
+		usedBy[edge.To] = append(usedBy[edge.To], edge.From)
+	}
+	for _, index := range []map[string][]string{deps, usedBy} {
+		for _, addresses := range index {
+			sort.Strings(addresses)
+		}
+	}
+	return deps, usedBy
+}
+
+// collectModule walks a state module tree gathering resources per module.
+func collectModule(module *tfjson.StateModule, sv *StateView, byModule map[string][]StateResource) {
+	if module == nil {
+		return
+	}
+
+	for _, r := range module.Resources {
+		sv.Resources++
+		if r.Mode == tfjson.DataResourceMode {
+			sv.Data++
+		} else {
+			sv.Managed++
+		}
+		if r.ProviderName != "" {
+			sv.Providers[r.ProviderName]++
+		}
+
+		moduleAddr := moduleOf(r.Address)
+		byModule[moduleAddr] = append(byModule[moduleAddr], StateResource{
+			Address:    r.Address,
+			Type:       r.Type,
+			Name:       r.Name,
+			Mode:       string(r.Mode),
+			Provider:   r.ProviderName,
+			Attributes: buildAttributes(r),
+		})
+	}
+
+	for _, child := range module.ChildModules {
+		collectModule(child, sv, byModule)
+	}
+}
+
+// classifyActions maps tfjson change actions to a single action name and a
+// display label.
+func classifyActions(actions tfjson.Actions) (string, string) {
+	switch {
+	case actions.Replace():
+		if actions.CreateBeforeDestroy() {
+			return "replace", "replace (create then delete)"
+		}
+		return "replace", "replace (delete then create)"
+	case actions.Create():
+		return "create", "create"
+	case actions.Update():
+		return "update", "update"
+	case actions.Delete():
+		return "delete", "delete"
+	case actions.Read():
+		return "read", "read"
+	default:
+		return "no-op", "no changes"
+	}
+}
+
+// groupChanges orders grouped changes: root module first, then modules
+// alphabetically, changes by address within each.
+func groupChanges(byModule map[string][]ResourceChange) []ModuleChanges {
+	modules := make([]ModuleChanges, 0, len(byModule))
+	for address, changes := range byModule {
+		sort.Slice(changes, func(i, j int) bool { return changes[i].Address < changes[j].Address })
+		modules = append(modules, ModuleChanges{Address: address, Label: moduleLabel(address), Changes: changes})
+	}
+	sort.Slice(modules, func(i, j int) bool { return moduleLess(modules[i].Address, modules[j].Address) })
+	return modules
+}
+
+// groupResources orders grouped state resources the same way.
+func groupResources(byModule map[string][]StateResource) []ModuleResources {
+	modules := make([]ModuleResources, 0, len(byModule))
+	for address, resources := range byModule {
+		sort.Slice(resources, func(i, j int) bool { return resources[i].Address < resources[j].Address })
+		modules = append(modules, ModuleResources{Address: address, Label: moduleLabel(address), Resources: resources})
+	}
+	sort.Slice(modules, func(i, j int) bool { return moduleLess(modules[i].Address, modules[j].Address) })
+	return modules
+}
+
+// moduleLess orders module addresses with the root module ("") first.
+func moduleLess(a, b string) bool {
+	if a == "" || b == "" {
+		return a == "" && b != ""
+	}
+	return a < b
+}
+
+// moduleLabel is the display name for a module address.
+func moduleLabel(address string) string {
+	if address == "" {
+		return "root"
+	}
+	return address
+}
