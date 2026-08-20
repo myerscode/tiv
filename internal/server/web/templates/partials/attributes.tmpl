@@ -1,0 +1,19 @@
+{{define "attributes"}}
+<div class="card-body">
+  {{if .Attributes}}
+  <table class="table attrs">
+    <tbody>
+      {{range .Attributes}}
+      <tr>
+        <td class="attr mono">{{.Name}}</td>
+        <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Value}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">No attributes recorded.</p>
+  {{end}}
+  {{template "deps" .}}
+</div>
+{{end}}

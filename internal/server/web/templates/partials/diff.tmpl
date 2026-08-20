@@ -1,0 +1,22 @@
+{{define "diff"}}
+<div class="card-body">
+  {{if .Rows}}
+  <table class="table diff">
+    <thead><tr><th>attribute</th><th>before</th><th>after</th></tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr class="{{if .Changed}}changed{{end}}">
+        <td class="attr mono">{{.Name}}</td>
+        <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Before}}</td>
+        <td class="mono {{if .Unknown}}unknown{{else if .Sensitive}}sensitive{{end}}">{{.After}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{if .HiddenUnchanged}}<p class="muted">{{.HiddenUnchanged}} unchanged attribute{{if gt .HiddenUnchanged 1}}s{{end}} hidden</p>{{end}}
+  {{else}}
+  <p class="muted">No attribute detail available.</p>
+  {{end}}
+  {{template "deps" .}}
+</div>
+{{end}}
