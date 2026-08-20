@@ -1,0 +1,64 @@
+{{define "content"}}
+{{with .State}}
+<section class="chips" aria-label="State summary">
+  <span class="chip chip-brand"><span class="chip-count">{{.Resources}}</span> resources</span>
+  <span class="chip chip-muted"><span class="chip-count">{{.Managed}}</span> managed</span>
+  <span class="chip chip-muted"><span class="chip-count">{{.Data}}</span> data</span>
+  <span class="chip chip-muted"><span class="chip-count">{{len .Modules}}</span> modules</span>
+  {{if .Outputs}}<span class="chip chip-muted"><span class="chip-count">{{len .Outputs}}</span> outputs</span>{{end}}
+</section>
+
+{{template "graph" $}}
+
+<div class="columns">
+  <aside class="sidebar">
+    <h3>Modules</h3>
+    <nav class="module-nav">
+      <button class="module-link" data-module-filter="">all modules</button>
+      {{range .Modules}}
+      <button class="module-link" data-module-filter="{{.Address}}">{{.Label}}<span class="count">{{len .Resources}}</span></button>
+      {{end}}
+    </nav>
+
+    {{if .Outputs}}
+    <h3>Outputs</h3>
+    <ul class="outputs">
+      {{range .Outputs}}
+      <li class="output {{if .Sensitive}}sensitive{{end}}">
+        <span class="mono">{{.Name}}</span>
+        <span class="output-value mono">{{if .Sensitive}}🔒{{else}}{{.Value}}{{end}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+  </aside>
+
+  <section class="list">
+    <div class="list-head">
+      <h2>Resources</h2>
+      <input id="search" type="search" placeholder="Filter by address…" autocomplete="off">
+    </div>
+
+    {{if not .Modules}}
+    <p class="empty">State is empty.</p>
+    {{end}}
+
+    {{range .Modules}}
+    <section class="module" data-module="{{.Address}}">
+      <h3 class="module-title"><span class="module-icon">▣</span>{{.Label}}<span class="count">{{len .Resources}}</span></h3>
+      {{range .Resources}}
+      <details class="card" id="{{.Address}}" data-address="{{.Address}}">
+        <summary>
+          <span class="addr mono">{{.Address}}</span>
+          {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
+          <span class="provider">{{.Provider}}</span>
+        </summary>
+        {{template "attributes" .}}
+      </details>
+      {{end}}
+    </section>
+    {{end}}
+  </section>
+</div>
+{{end}}
+{{end}}

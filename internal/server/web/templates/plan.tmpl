@@ -1,0 +1,55 @@
+{{define "content"}}
+{{with .Plan}}
+<section class="chips" aria-label="Change summary and filters">
+  <button class="chip chip-create" data-action="create" {{if not .Add}}disabled{{end}}>
+    <span class="chip-count">+{{.Add}}</span> add
+  </button>
+  <button class="chip chip-update" data-action="update" {{if not .Change}}disabled{{end}}>
+    <span class="chip-count">~{{.Change}}</span> change
+  </button>
+  <button class="chip chip-delete" data-action="delete" {{if not .Destroy}}disabled{{end}}>
+    <span class="chip-count">−{{.Destroy}}</span> destroy
+  </button>
+  <button class="chip chip-replace" data-action="replace" {{if not .Replace}}disabled{{end}}>
+    <span class="chip-count">±{{.Replace}}</span> replace
+  </button>
+  {{if .Read}}
+  <button class="chip chip-read" data-action="read">
+    <span class="chip-count">{{.Read}}</span> read
+  </button>
+  {{end}}
+  {{if .Unchanged}}<span class="chip chip-muted"><span class="chip-count">{{.Unchanged}}</span> unchanged</span>{{end}}
+</section>
+
+{{template "graph" $}}
+
+<section class="list">
+  <div class="list-head">
+    <h2>Changes</h2>
+    <input id="search" type="search" placeholder="Filter by address…" autocomplete="off">
+  </div>
+
+  {{if not .Modules}}
+  <p class="empty">No changes. This plan does nothing.</p>
+  {{end}}
+
+  {{range .Modules}}
+  <section class="module" data-module="{{.Address}}">
+    <h3 class="module-title"><span class="module-icon">▣</span>{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    {{range .Changes}}
+    <details class="card action-{{.Action}}" id="{{.Address}}" data-address="{{.Address}}" data-action="{{.Action}}">
+      <summary>
+        <span class="action-dot"></span>
+        <span class="addr mono">{{.Address}}</span>
+        {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
+        <span class="action-label">{{.ActionLabel}}</span>
+        <span class="provider">{{.Provider}}</span>
+      </summary>
+      {{template "diff" .}}
+    </details>
+    {{end}}
+  </section>
+  {{end}}
+</section>
+{{end}}
+{{end}}

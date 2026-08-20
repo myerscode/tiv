@@ -1,0 +1,189 @@
+// Package server serves a tiv report in the browser: a temporary
+// localhost-only echo server rendering embedded Go templates from a view
+// model, with a JSON API for the interactive graph.
+package server
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"runtime"
+	"time"
+
+	"github.com/labstack/echo/v5"
+	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
+)
+
+//go:embed web
+var webFS embed.FS
+
+// DefaultPort is tried first. When taken, a random free port is used.
+const DefaultPort = 4747
+
+// Options control how the report is served.
+type Options struct {
+	// Port to listen on. 0 means DefaultPort with fallback to random.
+	Port int
+	// Open the report in the default browser once serving.
+	Open bool
+}
+
+// Serve renders the report over a temporary localhost web server, blocking
+// until interrupted.
+func Serve(report *view.Report, opts Options) error {
+	e, err := newEcho(report)
+	if err != nil {
+		return err
+	}
+
+	listener, err := listen(opts.Port)
+	if err != nil {
+		return err
+	}
+
+	url := fmt.Sprintf("http://%s", listener.Addr())
+	ui.Serving(report.Kind, url)
+
+	if opts.Open {
+		ui.Debug("opening browser", "url", url)
+		if err := openBrowser(url); err != nil {
+			ui.Warn("Could not open browser automatically; open the URL manually", "error", err)
+		}
+	}
+
+	srv := &http.Server{Handler: e, ReadHeaderTimeout: 10 * time.Second}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(listener) }()
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		return srv.Shutdown(shutdownCtx)
+	case err := <-done:
+		if err == http.ErrServerClosed {
+			return nil
+		}
+		return err
+	}
+}
+
+// listen binds to localhost on the requested port. When no port is
+// requested and the default is taken, it falls back to a random free port
+// with a notice.
+func listen(port int) (net.Listener, error) {
+	requested := port
+	if requested == 0 {
+		requested = DefaultPort
+	}
+
+	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", requested))
+	if err == nil {
+		return listener, nil
+	}
+
+	// A port the user named errors instead of falling back.
+	if port != 0 {
+		return nil, fmt.Errorf("listening on port %d: %w", port, err)
+	}
+
+	listener, randomErr := net.Listen("tcp", "127.0.0.1:0")
+	if randomErr != nil {
+		return nil, fmt.Errorf("listening on a local port: %w", randomErr)
+	}
+	ui.Warn("Default port is in use, using a random port instead", "default", DefaultPort)
+	return listener, nil
+}
+
+// newEcho builds the echo instance with renderer, routes, and embedded
+// static assets.
+func newEcho(report *view.Report) (*echo.Echo, error) {
+	templates, err := parseTemplates()
+	if err != nil {
+		return nil, err
+	}
+
+	e := echo.New()
+	e.Renderer = &renderer{pages: templates}
+
+	e.GET("/", func(c *echo.Context) error {
+		return c.Render(http.StatusOK, report.Kind, report)
+	})
+	e.GET("/api/report", func(c *echo.Context) error {
+		return c.JSON(http.StatusOK, report)
+	})
+
+	static, err := fs.Sub(webFS, "web/static")
+	if err != nil {
+		return nil, fmt.Errorf("preparing static assets: %w", err)
+	}
+	e.StaticFS("/static", static)
+
+	return e, nil
+}
+
+// renderer adapts html/template to echo's Renderer interface. Each page
+// name maps to its own template set (layout + partials + page) so page
+// "content" definitions don't collide.
+type renderer struct {
+	pages map[string]*template.Template
+}
+
+func (r *renderer) Render(c *echo.Context, w io.Writer, name string, data any) error {
+	page, ok := r.pages[name]
+	if !ok {
+		return fmt.Errorf("unknown report template %q", name)
+	}
+	return page.ExecuteTemplate(w, "layout", data)
+}
+
+// parseTemplates loads a template set per page from the embedded files.
+func parseTemplates() (map[string]*template.Template, error) {
+	funcs := template.FuncMap{
+		"json": func(v any) (template.JS, error) {
+			encoded, err := json.Marshal(v)
+			return template.JS(encoded), err
+		},
+	}
+
+	pages := map[string]*template.Template{}
+	for _, page := range []string{"plan", "state"} {
+		set, err := template.New(page).Funcs(funcs).ParseFS(webFS,
+			"web/templates/layout.tmpl",
+			"web/templates/partials/*.tmpl",
+			"web/templates/"+page+".tmpl")
+		if err != nil {
+			return nil, fmt.Errorf("parsing %s report templates: %w", page, err)
+		}
+		pages[page] = set
+	}
+	return pages, nil
+}
+
+// openBrowser opens url in the platform default browser.
+func openBrowser(url string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", url).Start()
+	case "linux":
+		return exec.Command("xdg-open", url).Start()
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+	default:
+		return fmt.Errorf("unsupported platform %s", runtime.GOOS)
+	}
+}

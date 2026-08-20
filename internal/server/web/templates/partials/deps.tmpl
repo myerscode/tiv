@@ -1,0 +1,14 @@
+{{define "deps"}}
+{{if or .DependsOn .UsedBy}}
+<div class="deps">
+  {{if .DependsOn}}
+  <span class="deps-label">depends on</span>
+  {{range .DependsOn}}<button type="button" class="dep-link mono" data-target="{{.}}">{{.}}</button>{{end}}
+  {{end}}
+  {{if .UsedBy}}
+  <span class="deps-label">used by</span>
+  {{range .UsedBy}}<button type="button" class="dep-link mono" data-target="{{.}}">{{.}}</button>{{end}}
+  {{end}}
+</div>
+{{end}}
+{{end}}

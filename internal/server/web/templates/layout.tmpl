@@ -1,0 +1,38 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tiv · {{.Kind}} report</title>
+  <link rel="stylesheet" href="https://esm.sh/@xyflow/react@12/dist/style.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@19",
+      "react-dom/client": "https://esm.sh/react-dom@19/client?deps=react@19",
+      "@xyflow/react": "https://esm.sh/@xyflow/react@12?deps=react@19,react-dom@19",
+      "elkjs": "https://esm.sh/elkjs@0.9.3/lib/elk.bundled.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">tiv<span class="brand-sub">Terraform Infrastructure Viewer</span></div>
+    <span class="kind kind-{{.Kind}}">{{.Kind}}</span>
+    <div class="meta">
+      {{if .TerraformVersion}}<span class="meta-item">terraform {{.TerraformVersion}}</span>{{end}}
+      <span class="meta-item mono">{{.ProjectPath}}</span>
+      <span class="meta-item">{{.GeneratedAt.Format "2006-01-02 15:04"}}</span>
+    </div>
+  </header>
+  <main>
+    {{template "content" .}}
+  </main>
+  <script type="application/json" id="tiv-data">{{json .}}</script>
+  <script type="module" src="/static/graph.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
+{{end}}

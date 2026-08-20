@@ -1,0 +1,72 @@
+// tiv report interactions: chip filters, search, module sidebar.
+// Shares filter state with the graph via window.tivSetHiddenActions.
+(function () {
+  const hiddenActions = new Set();
+  let moduleFilter = "";
+
+  const search = document.getElementById("search");
+  const chips = document.querySelectorAll("button.chip[data-action]");
+  const moduleLinks = document.querySelectorAll(".module-link[data-module-filter]");
+
+  function applyFilters() {
+    const query = (search && search.value ? search.value : "").toLowerCase();
+
+    document.querySelectorAll(".card[data-address]").forEach((card) => {
+      const byAction = card.dataset.action && hiddenActions.has(card.dataset.action);
+      const byQuery = query && !card.dataset.address.toLowerCase().includes(query);
+      card.classList.toggle("hidden", !!(byAction || byQuery));
+    });
+
+    document.querySelectorAll(".module[data-module]").forEach((section) => {
+      const byModule = moduleFilter && section.dataset.module !== moduleFilter;
+      const empty = !section.querySelector(".card[data-address]:not(.hidden)");
+      section.classList.toggle("hidden", !!(byModule || empty));
+    });
+
+    if (window.tivSetHiddenActions) {
+      window.tivSetHiddenActions([...hiddenActions]);
+    }
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const action = chip.dataset.action;
+      if (hiddenActions.has(action)) {
+        hiddenActions.delete(action);
+      } else {
+        hiddenActions.add(action);
+      }
+      chip.classList.toggle("off", hiddenActions.has(action));
+      applyFilters();
+    });
+  });
+
+  if (search) {
+    search.addEventListener("input", applyFilters);
+  }
+
+  moduleLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      moduleFilter = link.dataset.moduleFilter;
+      moduleLinks.forEach((other) => other.classList.toggle("active", other === link));
+      applyFilters();
+    });
+  });
+
+  if (moduleLinks.length) {
+    moduleLinks[0].classList.add("active");
+  }
+
+  // Dependency links inside cards jump to (and open) the target card.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(".dep-link");
+    if (!link) return;
+    const card = document.getElementById(link.dataset.target);
+    if (!card) return;
+    card.classList.remove("hidden");
+    card.open = true;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.add("flash");
+    setTimeout(() => card.classList.remove("flash"), 1500);
+  });
+})();
