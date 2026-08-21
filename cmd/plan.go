@@ -1,0 +1,106 @@
+package cmd
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/myerscode/tiv/internal/plan"
+	"github.com/myerscode/tiv/internal/server"
+	"github.com/myerscode/tiv/internal/terraform"
+	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
+	"github.com/spf13/cobra"
+)
+
+var (
+	planFilePath string
+	planPort     int
+	planOpen     bool
+	planChdir    string
+	planVars     []string
+	planVarFiles []string
+)
+
+var planCmd = &cobra.Command{
+	Use:   "plan",
+	Short: "Visualize a Terraform plan in the browser",
+	Long: "Visualize a Terraform plan in the browser: what will be added,\n" +
+		"changed, and destroyed, with attribute diffs and a dependency graph.\n\n" +
+		"The plan is read from (in order of precedence):\n" +
+		"  1. the --plan flag\n" +
+		"  2. piped stdin, e.g. terraform show -json plan.out | tiv plan\n" +
+		"  3. " + plan.DefaultFileName + " in the current directory\n" +
+		"  4. running terraform plan for you in the current directory",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+
+		planContent, err := readPlan(cmd)
+		if err != nil {
+			return err
+		}
+
+		projectPath, err := projectPath(planChdir)
+		if err != nil {
+			return err
+		}
+
+		report, err := view.BuildPlan(planContent, projectPath)
+		if err != nil {
+			return err
+		}
+
+		return server.Serve(report, server.Options{Port: planPort, Open: planOpen})
+	},
+}
+
+func init() {
+	planCmd.Flags().StringVar(&planFilePath, "plan", "", "path to the Terraform plan JSON file")
+	planCmd.Flags().IntVar(&planPort, "port", 0, fmt.Sprintf("port to serve the report on (default %d, falling back to a random port)", server.DefaultPort))
+	planCmd.Flags().BoolVar(&planOpen, "open", true, "open the report in your browser")
+	planCmd.Flags().StringVar(&planChdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
+	planCmd.Flags().StringArrayVar(&planVars, "var", nil, "set a Terraform input variable, e.g. --var 'region=eu-west-1' (repeatable, passed through to terraform plan)")
+	planCmd.Flags().StringArrayVar(&planVarFiles, "var-file", nil, "path to a Terraform variable file (repeatable, passed through to terraform plan)")
+
+	rootCmd.AddCommand(planCmd)
+}
+
+// readPlan resolves the plan source: an explicit --plan flag wins, then
+// piped stdin, then the default plan file in the current directory, and
+// finally running terraform ourselves.
+func readPlan(cmd *cobra.Command) ([]byte, error) {
+	if cmd.Flags().Changed("plan") {
+		ui.Debug("reading plan from flag", "path", planFilePath)
+		return plan.ReadFile(planFilePath)
+	}
+
+	if stdinIsPiped() {
+		ui.Debug("reading plan from stdin")
+		return plan.Read(os.Stdin)
+	}
+
+	if path := firstExistingFile(plan.DefaultFileName); path != "" {
+		ui.Debug("reading plan from default file", "path", path)
+		content, err := plan.ReadFile(path)
+		if err == nil {
+			return content, nil
+		}
+		ui.Warn("Ignoring unusable plan file", "path", path, "reason", err)
+	}
+
+	runner, err := terraform.New(planChdir)
+	if err != nil {
+		return nil, fmt.Errorf("no plan input found and cannot run terraform: %w", err)
+	}
+
+	ui.Debug("running terraform plan", "chdir", planChdir, "vars", len(planVars), "var-files", len(planVarFiles))
+	var content []byte
+	err = ui.Spin("No plan input found; running terraform plan…", func() error {
+		var planErr error
+		content, planErr = runner.Plan(terraform.PlanOptions{Vars: planVars, VarFiles: planVarFiles})
+		return planErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return plan.Normalize(content)
+}
