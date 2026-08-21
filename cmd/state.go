@@ -1,0 +1,126 @@
+package cmd
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/myerscode/tiv/internal/server"
+	"github.com/myerscode/tiv/internal/state"
+	"github.com/myerscode/tiv/internal/terraform"
+	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
+	"github.com/spf13/cobra"
+)
+
+var (
+	stateFilePath string
+	statePort     int
+	stateOpen     bool
+	stateChdir    string
+)
+
+var stateCmd = &cobra.Command{
+	Use:   "state",
+	Short: "Visualize Terraform state in the browser",
+	Long: "Visualize Terraform state in the browser: every resource with its\n" +
+		"attributes, grouped by module, with outputs and a dependency graph.\n\n" +
+		"The state is read from (in order of precedence):\n" +
+		"  1. the --state flag (state JSON or a raw .tfstate file)\n" +
+		"  2. piped stdin, e.g. terraform show -json | tiv state\n" +
+		"  3. " + state.DefaultFileName + " or " + state.RawFileName + " in the current directory\n" +
+		"  4. running terraform show for you (falling back to scanning HCL files)",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+
+		stateContent, err := readState(cmd)
+		if err != nil {
+			return err
+		}
+
+		projectPath, err := projectPath(stateChdir)
+		if err != nil {
+			return err
+		}
+
+		report, err := view.BuildState(stateContent, projectPath)
+		if err != nil {
+			return err
+		}
+
+		return server.Serve(report, server.Options{Port: statePort, Open: stateOpen})
+	},
+}
+
+func init() {
+	stateCmd.Flags().StringVar(&stateFilePath, "state", "", "path to the Terraform state JSON file")
+	stateCmd.Flags().IntVar(&statePort, "port", 0, fmt.Sprintf("port to serve the report on (default %d, falling back to a random port)", server.DefaultPort))
+	stateCmd.Flags().BoolVar(&stateOpen, "open", true, "open the report in your browser")
+	stateCmd.Flags().StringVar(&stateChdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
+
+	rootCmd.AddCommand(stateCmd)
+}
+
+// readState resolves the state source: an explicit --state flag wins, then
+// piped stdin, then default state files in the current directory, and
+// finally running terraform ourselves with an HCL scan as last resort.
+func readState(cmd *cobra.Command) ([]byte, error) {
+	if cmd.Flags().Changed("state") {
+		ui.Debug("reading state from flag", "path", stateFilePath)
+		return state.ReadFile(stateFilePath)
+	}
+
+	if stdinIsPiped() {
+		ui.Debug("reading state from stdin")
+		return state.Read(os.Stdin)
+	}
+
+	if path := firstExistingFile(state.DefaultFileName, state.RawFileName); path != "" {
+		ui.Debug("reading state from default file", "path", path)
+		content, err := state.ReadFile(path)
+		if err == nil {
+			return content, nil
+		}
+		ui.Warn("Ignoring unusable state file", "path", path, "reason", err)
+	}
+
+	return executeState()
+}
+
+// executeState reads state by running terraform show, falling back to
+// scanning the HCL configuration when terraform is unavailable or fails.
+// Both run in the --chdir directory when set.
+func executeState() ([]byte, error) {
+	wd, err := projectPath(stateChdir)
+	if err != nil {
+		return nil, err
+	}
+
+	var showErr error
+	if runner, err := terraform.New(wd); err == nil {
+		ui.Debug("running terraform show", "chdir", stateChdir)
+		var content []byte
+		err := ui.Spin("No state input found; running terraform show…", func() error {
+			var runErr error
+			content, runErr = runner.ShowState()
+			return runErr
+		})
+		if err == nil {
+			if normalized, err := state.Normalize(content); err == nil {
+				return normalized, nil
+			} else {
+				showErr = err
+			}
+		} else {
+			showErr = err
+		}
+	} else {
+		showErr = err
+	}
+
+	ui.Warn("Falling back to scanning HCL configuration...", "reason", showErr)
+	content, hclErr := terraform.ScanHCL(wd)
+	if hclErr != nil {
+		return nil, fmt.Errorf("no usable state found:\n  terraform show: %v\n  HCL scan: %v", showErr, hclErr)
+	}
+	return state.Normalize(content)
+}
