@@ -45,8 +45,8 @@ func New(workingDir string) (*Runner, error) {
 // ShowState runs `terraform show -json`, returning the JSON state
 // representation. Terraform reads through the configured backend, so this
 // covers both local and remote state.
-func (r *Runner) ShowState() ([]byte, error) {
-	state, err := r.tf.Show(context.Background())
+func (r *Runner) ShowState(ctx context.Context) ([]byte, error) {
+	state, err := r.tf.Show(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("terraform show failed: %w", err)
 	}
@@ -60,8 +60,8 @@ func (r *Runner) ShowState() ([]byte, error) {
 
 // ShowPlan runs `terraform show -json <planFile>`, returning the JSON plan
 // representation of a saved plan file.
-func (r *Runner) ShowPlan(planFile string) ([]byte, error) {
-	plan, err := r.tf.ShowPlanFile(context.Background(), planFile)
+func (r *Runner) ShowPlan(ctx context.Context, planFile string) ([]byte, error) {
+	plan, err := r.tf.ShowPlanFile(ctx, planFile)
 	if err != nil {
 		return nil, fmt.Errorf("terraform show failed: %w", err)
 	}
@@ -84,7 +84,7 @@ type PlanOptions struct {
 
 // Plan runs `terraform plan` into a temporary plan file and returns its
 // JSON plan representation.
-func (r *Runner) Plan(opts PlanOptions) ([]byte, error) {
+func (r *Runner) Plan(ctx context.Context, opts PlanOptions) ([]byte, error) {
 	tmp, err := os.CreateTemp("", "tiv-*.tfplan")
 	if err != nil {
 		return nil, fmt.Errorf("creating temporary plan file: %w", err)
@@ -100,16 +100,16 @@ func (r *Runner) Plan(opts PlanOptions) ([]byte, error) {
 		planOpts = append(planOpts, tfexec.VarFile(f))
 	}
 
-	if _, err := r.tf.Plan(context.Background(), planOpts...); err != nil {
+	if _, err := r.tf.Plan(ctx, planOpts...); err != nil {
 		return nil, fmt.Errorf("terraform plan failed: %w", err)
 	}
 
-	return r.ShowPlan(tmp.Name())
+	return r.ShowPlan(ctx, tmp.Name())
 }
 
 // Graph runs `terraform graph`, returning raw DOT output.
-func (r *Runner) Graph() ([]byte, error) {
-	graph, err := r.tf.Graph(context.Background())
+func (r *Runner) Graph(ctx context.Context) ([]byte, error) {
+	graph, err := r.tf.Graph(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("terraform graph failed: %w", err)
 	}

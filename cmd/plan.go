@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -34,7 +35,7 @@ var planCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 
-		planContent, err := readPlan(cmd)
+		planContent, err := readPlan(cmd.Context(), cmd)
 		if err != nil {
 			return err
 		}
@@ -49,7 +50,7 @@ var planCmd = &cobra.Command{
 			return err
 		}
 
-		return server.Serve(report, server.Options{Port: planPort, Open: planOpen})
+		return server.Serve(cmd.Context(), report, server.Options{Port: planPort, Open: planOpen})
 	},
 }
 
@@ -67,7 +68,7 @@ func init() {
 // readPlan resolves the plan source: an explicit --plan flag wins, then
 // piped stdin, then the default plan file in the current directory, and
 // finally running terraform ourselves.
-func readPlan(cmd *cobra.Command) ([]byte, error) {
+func readPlan(ctx context.Context, cmd *cobra.Command) ([]byte, error) {
 	if cmd.Flags().Changed("plan") {
 		ui.Debug("reading plan from flag", "path", planFilePath)
 		return plan.ReadFile(planFilePath)
@@ -94,9 +95,9 @@ func readPlan(cmd *cobra.Command) ([]byte, error) {
 
 	ui.Debug("running terraform plan", "chdir", planChdir, "vars", len(planVars), "var-files", len(planVarFiles))
 	var content []byte
-	err = ui.Spin("No plan input found; running terraform plan…", func() error {
+	err = ui.Spin(ctx, "No plan input found; running terraform plan…", func(ctx context.Context) error {
 		var planErr error
-		content, planErr = runner.Plan(terraform.PlanOptions{Vars: planVars, VarFiles: planVarFiles})
+		content, planErr = runner.Plan(ctx, terraform.PlanOptions{Vars: planVars, VarFiles: planVarFiles})
 		return planErr
 	})
 	if err != nil {
