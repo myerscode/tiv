@@ -1,3 +1,6 @@
+// Package cmd implements the tiv commands and owns input-source
+// precedence: explicit flag, piped stdin, default files, then running
+// terraform on the user's behalf.
 package cmd
 
 import (
@@ -19,7 +22,7 @@ var (
 var rootCmd = &cobra.Command{
 	Use:   "tiv",
 	Short: "Terraform Infrastructure Viewer — visualize Terraform plans, state, and project summaries",
-	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+	PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 		// Parse errors have already printed usage. Runtime errors from
 		// here on should not.
 		cmd.SilenceUsage = true

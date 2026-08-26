@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - errcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - misspell
+    - modernize
+    - nilerr
+    - nolintlint
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+  settings:
+    errorlint:
+      errorf: false
+    gosec:
+      excludes:
+        # G304 flags opening user-supplied file paths; reading files the
+        # user names (--plan, --state) is this tool's purpose.
+        - G304
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

@@ -32,7 +32,7 @@ var planCmd = &cobra.Command{
 		"  2. piped stdin, e.g. terraform show -json plan.out | tiv plan\n" +
 		"  3. " + plan.DefaultFileName + " in the current directory\n" +
 		"  4. running terraform plan for you in the current directory",
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
 		planContent, err := readPlan(cmd.Context(), cmd)

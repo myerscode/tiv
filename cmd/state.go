@@ -30,7 +30,7 @@ var stateCmd = &cobra.Command{
 		"  2. piped stdin, e.g. terraform show -json | tiv state\n" +
 		"  3. " + state.DefaultFileName + " or " + state.RawFileName + " in the current directory\n" +
 		"  4. running terraform show for you (falling back to scanning HCL files)",
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
 		stateContent, err := readState(cmd.Context(), cmd)
@@ -106,11 +106,11 @@ func executeState(ctx context.Context) ([]byte, error) {
 			return runErr
 		})
 		if err == nil {
-			if normalized, err := state.Normalize(content); err == nil {
+			normalized, normErr := state.Normalize(content)
+			if normErr == nil {
 				return normalized, nil
-			} else {
-				showErr = err
 			}
+			showErr = normErr
 		} else {
 			showErr = err
 		}

@@ -31,7 +31,7 @@ var summaryCmd = &cobra.Command{
 		" in the current\ndirectory, then the backend via terraform show. A plan is only\n" +
 		"included when requested: --plan-file reads a saved plan JSON file,\n" +
 		"--plan runs terraform plan for you.",
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
 		wd, err := os.Getwd()

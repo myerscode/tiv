@@ -66,25 +66,25 @@ func backendLocation(backendType string, config map[string]any) string {
 		return "terraform.tfstate"
 
 	case "s3":
-		return joinNonEmpty("s3://", str("bucket"), "/", str("key"))
+		return joinNonEmpty("s3://", str("bucket"), str("key"))
 
 	case "gcs":
-		return joinNonEmpty("gs://", str("bucket"), "/", str("prefix"))
+		return joinNonEmpty("gs://", str("bucket"), str("prefix"))
 
 	case "azurerm":
-		return joinNonEmpty("", str("storage_account_name"), "/", joinNonEmpty("", str("container_name"), "/", str("key")))
+		return joinNonEmpty("", str("storage_account_name"), joinNonEmpty("", str("container_name"), str("key")))
 
 	case "remote", "cloud":
 		hostname := str("hostname")
 		if hostname == "" {
 			hostname = "app.terraform.io"
 		}
-		location := joinNonEmpty("", hostname, "/", str("organization"))
+		location := joinNonEmpty("", hostname, str("organization"))
 		if workspaces, ok := config["workspaces"].(map[string]any); ok {
 			if name, ok := workspaces["name"].(string); ok && name != "" {
-				location = joinNonEmpty("", location, "/", name)
+				location = joinNonEmpty("", location, name)
 			} else if prefix, ok := workspaces["prefix"].(string); ok && prefix != "" {
-				location = joinNonEmpty("", location, "/", prefix+"*")
+				location = joinNonEmpty("", location, prefix+"*")
 			}
 		}
 		return location
@@ -101,7 +101,7 @@ func backendLocation(backendType string, config map[string]any) string {
 		}
 
 	case "cos", "oss":
-		return joinNonEmpty("", str("bucket"), "/", firstNonEmpty(str("key"), str("prefix")))
+		return joinNonEmpty("", str("bucket"), firstNonEmpty(str("key"), str("prefix")))
 
 	case "pg":
 		return str("schema_name") // conn_str may carry credentials
@@ -110,9 +110,9 @@ func backendLocation(backendType string, config map[string]any) string {
 	return ""
 }
 
-// joinNonEmpty joins prefix+a+sep+b, dropping the separator when either
-// side is empty and returning "" when both are.
-func joinNonEmpty(prefix, a, sep, b string) string {
+// joinNonEmpty joins prefix+a+"/"+b, dropping the slash when either side
+// is empty and returning "" when both are.
+func joinNonEmpty(prefix, a, b string) string {
 	switch {
 	case a == "" && b == "":
 		return ""
@@ -121,7 +121,7 @@ func joinNonEmpty(prefix, a, sep, b string) string {
 	case b == "":
 		return prefix + a
 	}
-	return prefix + a + sep + b
+	return prefix + a + "/" + b
 }
 
 func firstNonEmpty(values ...string) string {
