@@ -13,9 +13,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
-	"os"
 	"os/exec"
-	"os/signal"
 	"runtime"
 	"time"
 
@@ -39,8 +37,8 @@ type Options struct {
 }
 
 // Serve renders the report over a temporary localhost web server, blocking
-// until interrupted.
-func Serve(report *view.Report, opts Options) error {
+// until ctx is cancelled or the server fails.
+func Serve(ctx context.Context, report *view.Report, opts Options) error {
 	e, err := newEcho(report)
 	if err != nil {
 		return err
@@ -62,9 +60,6 @@ func Serve(report *view.Report, opts Options) error {
 	}
 
 	srv := &http.Server{Handler: e, ReadHeaderTimeout: 10 * time.Second}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
 
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()

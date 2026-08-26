@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -32,7 +33,7 @@ var stateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 
-		stateContent, err := readState(cmd)
+		stateContent, err := readState(cmd.Context(), cmd)
 		if err != nil {
 			return err
 		}
@@ -47,7 +48,7 @@ var stateCmd = &cobra.Command{
 			return err
 		}
 
-		return server.Serve(report, server.Options{Port: statePort, Open: stateOpen})
+		return server.Serve(cmd.Context(), report, server.Options{Port: statePort, Open: stateOpen})
 	},
 }
 
@@ -63,7 +64,7 @@ func init() {
 // readState resolves the state source: an explicit --state flag wins, then
 // piped stdin, then default state files in the current directory, and
 // finally running terraform ourselves with an HCL scan as last resort.
-func readState(cmd *cobra.Command) ([]byte, error) {
+func readState(ctx context.Context, cmd *cobra.Command) ([]byte, error) {
 	if cmd.Flags().Changed("state") {
 		ui.Debug("reading state from flag", "path", stateFilePath)
 		return state.ReadFile(stateFilePath)
@@ -83,13 +84,13 @@ func readState(cmd *cobra.Command) ([]byte, error) {
 		ui.Warn("Ignoring unusable state file", "path", path, "reason", err)
 	}
 
-	return executeState()
+	return executeState(ctx)
 }
 
 // executeState reads state by running terraform show, falling back to
 // scanning the HCL configuration when terraform is unavailable or fails.
 // Both run in the --chdir directory when set.
-func executeState() ([]byte, error) {
+func executeState(ctx context.Context) ([]byte, error) {
 	wd, err := projectPath(stateChdir)
 	if err != nil {
 		return nil, err
@@ -99,9 +100,9 @@ func executeState() ([]byte, error) {
 	if runner, err := terraform.New(wd); err == nil {
 		ui.Debug("running terraform show", "chdir", stateChdir)
 		var content []byte
-		err := ui.Spin("No state input found; running terraform show…", func() error {
+		err := ui.Spin(ctx, "No state input found; running terraform show…", func(ctx context.Context) error {
 			var runErr error
-			content, runErr = runner.ShowState()
+			content, runErr = runner.ShowState(ctx)
 			return runErr
 		})
 		if err == nil {
