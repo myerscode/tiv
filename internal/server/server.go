@@ -7,6 +7,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -66,11 +67,14 @@ func Serve(ctx context.Context, report *view.Report, opts Options) error {
 
 	select {
 	case <-ctx.Done():
+		// The parent ctx is already cancelled at this point; deriving the
+		// grace period from it would skip the graceful drain entirely.
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
+		//nolint:contextcheck // shutdown timeout must outlive the cancelled parent
 		return srv.Shutdown(shutdownCtx)
 	case err := <-done:
-		if err == http.ErrServerClosed {
+		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
 		return err
@@ -138,7 +142,7 @@ type renderer struct {
 	pages map[string]*template.Template
 }
 
-func (r *renderer) Render(c *echo.Context, w io.Writer, name string, data any) error {
+func (r *renderer) Render(_ *echo.Context, w io.Writer, name string, data any) error {
 	page, ok := r.pages[name]
 	if !ok {
 		return fmt.Errorf("unknown report template %q", name)
@@ -151,6 +155,9 @@ func parseTemplates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
 		"json": func(v any) (template.JS, error) {
 			encoded, err := json.Marshal(v)
+			// json.Marshal escapes <, >, and & so the payload cannot
+			// break out of its <script> element.
+			//nolint:gosec // G203: input is our own marshaled view model
 			return template.JS(encoded), err
 		},
 	}
@@ -170,6 +177,8 @@ func parseTemplates() (map[string]*template.Template, error) {
 }
 
 // openBrowser opens url in the platform default browser.
+//
+//nolint:gosec // G204: url is our own loopback listener address, not user input
 func openBrowser(url string) error {
 	switch runtime.GOOS {
 	case "darwin":

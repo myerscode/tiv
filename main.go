@@ -1,3 +1,4 @@
+// Command tiv visualizes Terraform plans, state, and project summaries.
 package main
 
 import (

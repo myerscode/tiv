@@ -94,7 +94,7 @@ func Parse(content []byte) (*Graph, error) {
 		graph.Nodes = append(graph.Nodes, node)
 	}
 
-	for _, rawLine := range strings.Split(string(content), "\n") {
+	for rawLine := range strings.SplitSeq(string(content), "\n") {
 		line := strings.TrimSpace(rawLine)
 
 		// Node and edge statements start with a quoted ID. Anything else
@@ -140,13 +140,13 @@ func Parse(content []byte) (*Graph, error) {
 // splitEdge splits a DOT edge statement on "->" and returns the raw quoted
 // IDs of both endpoints.
 func splitEdge(line string) (from, to string, ok bool) {
-	idx := strings.Index(line, "->")
-	if idx == -1 {
+	before, after, found := strings.Cut(line, "->")
+	if !found {
 		return "", "", false
 	}
 
-	from, okFrom := firstQuoted(line[:idx])
-	to, okTo := firstQuoted(line[idx+2:])
+	from, okFrom := firstQuoted(before)
+	to, okTo := firstQuoted(after)
 	if !okFrom || !okTo {
 		return "", "", false
 	}

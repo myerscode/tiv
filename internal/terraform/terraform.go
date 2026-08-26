@@ -89,8 +89,10 @@ func (r *Runner) Plan(ctx context.Context, opts PlanOptions) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating temporary plan file: %w", err)
 	}
-	tmp.Close()
-	defer os.Remove(tmp.Name())
+	if err := tmp.Close(); err != nil {
+		return nil, fmt.Errorf("creating temporary plan file: %w", err)
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }() // best-effort cleanup
 
 	planOpts := []tfexec.PlanOption{tfexec.Out(tmp.Name())}
 	for _, v := range opts.Vars {
