@@ -1,4 +1,9 @@
-# tiv summary
+---
+title: "tiv summary"
+description: "A one-screen overview of a Terraform project in the terminal"
+sidebar:
+  order: 3
+---
 
 A one-screen overview of a Terraform project in the terminal: what is deployed, what a plan would change, and what the configuration declares. No browser involved.
 
