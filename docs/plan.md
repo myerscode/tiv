@@ -1,4 +1,9 @@
-# tiv plan
+---
+title: "tiv plan"
+description: "See what a Terraform plan will add, change, and destroy before you apply it"
+sidebar:
+  order: 1
+---
 
 See what a Terraform plan will do before you apply it: every change with before and after values, and a graph of how the changing resources relate.
 

@@ -1,11 +1,17 @@
-# tiv documentation
+---
+title: "tiv documentation"
+description: "Turn Terraform plans and state into interactive browser reports, with a quick project summary in the terminal"
+sidebar:
+  label: "Overview"
+  order: 0
+---
 
 `tiv` (Terraform Infrastructure Viewer) turns Terraform plans and state into interactive reports in your browser, and gives you a quick project summary in the terminal.
 
-- [`tiv plan`](plan.md): see what a plan will add, change, and destroy before you apply it
-- [`tiv state`](state.md): browse everything Terraform currently manages
-- [`tiv summary`](summary.md): a one-screen project overview in the terminal
-- [Samples](samples.md): try every command without real infrastructure
+- [`tiv plan`](plan/): see what a plan will add, change, and destroy before you apply it
+- [`tiv state`](state/): browse everything Terraform currently manages
+- [`tiv summary`](summary/): a one-screen project overview in the terminal
+- [Samples](samples/): try every command without real infrastructure
 
 ## Install
 

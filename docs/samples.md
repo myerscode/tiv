@@ -1,4 +1,9 @@
-# Samples
+---
+title: "Samples"
+description: "Try every tiv command with coffee-shop themed fixtures, no real infrastructure needed"
+sidebar:
+  order: 4
+---
 
 The `samples/` directory lets you try every tiv command without touching real infrastructure. The fixtures tell one story: Brew & Bean, a coffee shop whose app grows one feature at a time. Every identifier is fictional (AWS account `123456789012`), and only official AWS provider resources appear.
 

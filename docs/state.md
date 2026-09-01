@@ -1,4 +1,9 @@
-# tiv state
+---
+title: "tiv state"
+description: "Browse everything Terraform currently manages, grouped by module with a dependency graph"
+sidebar:
+  order: 2
+---
 
 Browse everything Terraform currently manages: every resource with its live attribute values, grouped by module, with outputs and a dependency graph.
 
