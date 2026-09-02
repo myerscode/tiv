@@ -1,6 +1,9 @@
 # tiv: Terraform Infrastructure Viewer
 
+> tiv only supports Terraform 0.12 and later.
+
 `tiv` turns Terraform plans and state into interactive reports in your browser: attribute diffs, module grouping, and a dependency graph. A terminal summary command covers the quick questions without leaving the shell. It ships as a single self-contained binary, and reports are served from a temporary localhost web server rather than written to disk.
+
 
 ## Quick start
 

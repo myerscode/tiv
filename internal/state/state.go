@@ -77,10 +77,39 @@ func Normalize(content []byte) ([]byte, error) {
 
 	// Raw terraform.tfstate content gets transformed.
 	if probe.Lineage != "" || probe.Version != nil {
+		if err := checkRawVersion(probe.Version); err != nil {
+			return nil, err
+		}
 		return transformRaw(content)
 	}
 
 	return nil, errNotState()
+}
+
+// rawStateVersion is the raw state format tiv understands: version 4,
+// written by Terraform 0.12 and later. Older formats keep resources in a
+// different structure and would otherwise produce an empty report.
+const rawStateVersion = 4
+
+// checkRawVersion rejects raw state content whose format version is not the
+// current one.
+func checkRawVersion(raw json.RawMessage) error {
+	if raw == nil {
+		return nil
+	}
+	var version int
+	if err := json.Unmarshal(raw, &version); err != nil {
+		return errNotState()
+	}
+
+	switch {
+	case version < rawStateVersion:
+		return fmt.Errorf("state was written by Terraform older than 0.12; tiv only supports Terraform 0.12 and later")
+	case version > rawStateVersion:
+		return fmt.Errorf(
+			"state format version %d is newer than this build of tiv understands; update tiv", version)
+	}
+	return nil
 }
 
 // Meta describes provenance details of state input, useful for reporting
