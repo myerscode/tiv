@@ -494,6 +494,34 @@
                 }
               },
               "sensitive_values": {}
+            },
+            {
+              "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+              "mode": "managed",
+              "type": "aws_ssm_parameter",
+              "name": "stripe_api_key",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+                "data_type": "text",
+                "id": "/brew-and-bean/stripe-api-key",
+                "insecure_value": null,
+                "name": "/brew-and-bean/stripe-api-key",
+                "tier": "Standard",
+                "type": "SecureString",
+                "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+                "version": 3,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {
+                "value": true
+              }
             }
           ]
         },
@@ -1738,6 +1766,60 @@
         "after_sensitive": {}
       },
       "module_address": "module.storefront"
+    },
+    {
+      "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+      "module_address": "module.ordering",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "stripe_api_key",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+          "data_type": "text",
+          "id": "/brew-and-bean/stripe-api-key",
+          "insecure_value": null,
+          "name": "/brew-and-bean/stripe-api-key",
+          "tier": "Standard",
+          "type": "SecureString",
+          "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+          "version": 3,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+          "data_type": "text",
+          "id": "/brew-and-bean/stripe-api-key",
+          "insecure_value": null,
+          "name": "/brew-and-bean/stripe-api-key",
+          "tier": "Standard",
+          "type": "SecureString",
+          "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+          "version": 3,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "value": true
+        },
+        "after_sensitive": {
+          "value": true
+        }
+      }
     }
   ],
   "output_changes": {
@@ -2296,6 +2378,34 @@
                   }
                 },
                 "sensitive_values": {}
+              },
+              {
+                "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+                "mode": "managed",
+                "type": "aws_ssm_parameter",
+                "name": "stripe_api_key",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+                  "data_type": "text",
+                  "id": "/brew-and-bean/stripe-api-key",
+                  "insecure_value": null,
+                  "name": "/brew-and-bean/stripe-api-key",
+                  "tier": "Standard",
+                  "type": "SecureString",
+                  "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+                  "version": 3,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {
+                  "value": true
+                }
               }
             ]
           },

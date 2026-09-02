@@ -171,9 +171,10 @@ type rawResource struct {
 }
 
 type rawInstance struct {
-	IndexKey     any            `json:"index_key"`
-	Attributes   map[string]any `json:"attributes"`
-	Dependencies []string       `json:"dependencies"`
+	IndexKey            any             `json:"index_key"`
+	Attributes          map[string]any  `json:"attributes"`
+	SensitiveAttributes []sensitivePath `json:"sensitive_attributes"`
+	Dependencies        []string        `json:"dependencies"`
 }
 
 type rawOutput struct {
@@ -181,16 +182,33 @@ type rawOutput struct {
 	Sensitive bool `json:"sensitive"`
 }
 
+// sensitivePath is one entry in a raw instance's sensitive_attributes list:
+// an ordered walk from the attribute root to a sensitive leaf.
+type sensitivePath []sensitiveStep
+
+// sensitiveStep is one step within a sensitivePath. Terraform emits two
+// kinds: `get_attr` (Value is a JSON string naming an attribute) and
+// `index` (Value is the collection key, typically a string or number).
+type sensitiveStep struct {
+	Type  string          `json:"type"`
+	Value json.RawMessage `json:"value"`
+}
+
+const (
+	sensitiveGetAttr = "get_attr"
+)
+
 // repResource is a resource in the state representation format.
 type repResource struct {
-	Address      string         `json:"address"`
-	Mode         string         `json:"mode"`
-	Type         string         `json:"type"`
-	Name         string         `json:"name"`
-	Index        any            `json:"index,omitempty"`
-	ProviderName string         `json:"provider_name"`
-	Values       map[string]any `json:"values"`
-	DependsOn    []string       `json:"depends_on,omitempty"`
+	Address         string         `json:"address"`
+	Mode            string         `json:"mode"`
+	Type            string         `json:"type"`
+	Name            string         `json:"name"`
+	Index           any            `json:"index,omitempty"`
+	ProviderName    string         `json:"provider_name"`
+	Values          map[string]any `json:"values"`
+	SensitiveValues map[string]any `json:"sensitive_values,omitempty"`
+	DependsOn       []string       `json:"depends_on,omitempty"`
 }
 
 // transformRaw converts raw terraform.tfstate content into the canonical
@@ -219,14 +237,15 @@ func transformRaw(content []byte) ([]byte, error) {
 			}
 
 			resources = append(resources, repResource{
-				Address:      address,
-				Mode:         r.Mode,
-				Type:         r.Type,
-				Name:         r.Name,
-				Index:        inst.IndexKey,
-				ProviderName: providerName(r.Provider),
-				Values:       inst.Attributes,
-				DependsOn:    inst.Dependencies,
+				Address:         address,
+				Mode:            r.Mode,
+				Type:            r.Type,
+				Name:            r.Name,
+				Index:           inst.IndexKey,
+				ProviderName:    providerName(r.Provider),
+				Values:          inst.Attributes,
+				SensitiveValues: buildSensitiveValues(inst.SensitiveAttributes, inst.Attributes),
+				DependsOn:       inst.Dependencies,
 			})
 		}
 	}
@@ -266,4 +285,109 @@ func providerName(provider string) string {
 		return provider
 	}
 	return provider[start+2 : end]
+}
+
+// buildSensitiveValues converts the raw sensitive_attributes list into the
+// sensitive_values tree that `terraform show -json` emits: a structure
+// mirroring the attribute shape with `true` at each sensitive leaf.
+//
+// Each path is walked step-by-step against the attributes. Pure get_attr
+// chains descending through object attributes are mirrored exactly. Any
+// step that cannot be resolved cleanly (an index into a list, a missing
+// attribute, a type mismatch) falls back to marking the top-level
+// attribute wholly sensitive. Masking too much is safe; too little is not.
+func buildSensitiveValues(paths []sensitivePath, attrs map[string]any) map[string]any {
+	if len(paths) == 0 {
+		return nil
+	}
+	tree := map[string]any{}
+	for _, path := range paths {
+		markSensitivePath(tree, attrs, path)
+	}
+	if len(tree) == 0 {
+		return nil
+	}
+	return tree
+}
+
+// markSensitivePath places `true` markers into tree for one sensitive
+// path, using attrs to keep the sensitive-values tree shaped the same as
+// the attribute tree.
+func markSensitivePath(tree, attrs map[string]any, path sensitivePath) {
+	if len(path) == 0 {
+		return
+	}
+	firstName, ok := getAttrName(path[0])
+	if !ok {
+		// Terraform state paths always begin with get_attr against the
+		// attribute map. Anything else is malformed; skip it.
+		return
+	}
+	// A branch already flagged fully sensitive cannot be refined by a
+	// deeper path on the same branch.
+	if existing, isBool := tree[firstName].(bool); isBool && existing {
+		return
+	}
+	child, exists := attrs[firstName]
+	if !exists || len(path) == 1 {
+		tree[firstName] = true
+		return
+	}
+	if !descendSensitive(tree, firstName, child, path[1:]) {
+		tree[firstName] = true
+	}
+}
+
+// descendSensitive follows the remaining path steps, mirroring the
+// attribute shape into the sensitive-values tree. Returns false when a
+// step can't be resolved cleanly and the caller should fall back to
+// masking a wider subtree.
+func descendSensitive(parent map[string]any, key string, child any, rest sensitivePath) bool {
+	if len(rest) == 0 {
+		parent[key] = true
+		return true
+	}
+	step := rest[0]
+	// Only descend through get_attr into an object attribute. Index steps
+	// (list/map indices) and non-object children fall back to the
+	// safe-superset mask handled by the caller.
+	if step.Type != sensitiveGetAttr {
+		return false
+	}
+	childMap, isMap := child.(map[string]any)
+	if !isMap {
+		return false
+	}
+	name, ok := getAttrName(step)
+	if !ok {
+		return false
+	}
+	nested, isMap := parent[key].(map[string]any)
+	if !isMap {
+		nested = map[string]any{}
+		parent[key] = nested
+	}
+	if existing, isBool := nested[name].(bool); isBool && existing {
+		return true
+	}
+	nextChild, exists := childMap[name]
+	if !exists {
+		nested[name] = true
+		return true
+	}
+	return descendSensitive(nested, name, nextChild, rest[1:])
+}
+
+// getAttrName reads the attribute name from a get_attr step. Returns
+// ok=false when the step is a different kind or its value is not a JSON
+// string.
+func getAttrName(step sensitiveStep) (string, bool) {
+	if step.Type != sensitiveGetAttr {
+		return "", false
+	}
+	var name string
+	if err := json.Unmarshal(step.Value, &name); err != nil {
+		return "", false
+	}
+	return name, true
 }
