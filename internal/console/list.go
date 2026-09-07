@@ -3,7 +3,7 @@ package console
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
@@ -66,7 +66,7 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 		label = ui.Strong
 	}
 
-	row := marker + lipgloss.NewStyle().Foreground(modeColor(node.Mode)).Render("●") +
+	row := marker + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render("●") +
 		" " + label.Render(node.Address)
 	if glyph := rel.glyph(); glyph != "" {
 		row += " " + ui.Arrow.Render(glyph)

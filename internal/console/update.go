@@ -5,21 +5,25 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"github.com/myerscode/tiv/internal/ui"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		ui.ApplyTheme(msg.IsDark())
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.help.Width = msg.Width
+		m.help.SetWidth(msg.Width)
 		// Leave room for the "/" prompt and a trailing cell.
-		m.search.Width = max(msg.Width-2, 20)
+		m.search.SetWidth(max(msg.Width-2, 20))
 		m.ready = true
 		m.clampColScroll()
 		return m, nil
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		if m.searching {
 			return m.updateSearch(msg)
 		}
@@ -28,7 +32,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m model) updateSearch(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m model) updateSearch(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		// The text input swallows every key it does not recognise, so quit
@@ -52,7 +56,7 @@ func (m model) updateSearch(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m model) updateKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	keys := m.keys
 	switch {
 	case key.Matches(msg, keys.Quit):
@@ -127,7 +131,7 @@ func (m model) updateKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m.updateGraphKeys(msg)
 }
 
-func (m model) updateGraphKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m model) updateGraphKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	keys := m.keys
 	switch {
 	case key.Matches(msg, keys.Up):
@@ -150,7 +154,7 @@ func (m model) updateGraphKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m model) updateListKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m model) updateListKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	items := m.listItems()
 	keys := m.keys
 	switch {
