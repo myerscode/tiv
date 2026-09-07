@@ -16,8 +16,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/term"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/view"
@@ -41,9 +41,8 @@ func Run(ctx context.Context, report *view.Report) error {
 		return fmt.Errorf("the console report needs an interactive terminal; drop --console or use --browser")
 	}
 
-	program := tea.NewProgram(newModel(report),
-		tea.WithContext(ctx),
-		tea.WithAltScreen())
+	// The alternate screen is requested by the model's View in bubbletea v2.
+	program := tea.NewProgram(newModel(report), tea.WithContext(ctx))
 	_, err := program.Run()
 	if errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, tea.ErrInterrupted) {
 		return nil // context cancellation (ctrl+c via signal) is a clean quit
@@ -76,7 +75,7 @@ func newKeyMap() keyMap {
 		Right:          key.NewBinding(key.WithKeys("right", "l"), key.WithHelp("→/l", "to dependent")),
 		Top:            key.NewBinding(key.WithKeys("g", "home"), key.WithHelp("g", "top")),
 		Bottom:         key.NewBinding(key.WithKeys("G", "end"), key.WithHelp("G", "bottom")),
-		Expand:         key.NewBinding(key.WithKeys(" ", "enter"), key.WithHelp("space", "attributes")),
+		Expand:         key.NewBinding(key.WithKeys("space", "enter"), key.WithHelp("space", "attributes")),
 		ToggleView:     key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "graph/list")),
 		FilterMode:     key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "kind")),
 		FilterProvider: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "provider")),

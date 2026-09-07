@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"charm.land/lipgloss/v2"
 	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/state"
 	"github.com/myerscode/tiv/internal/summary"
@@ -57,7 +58,10 @@ var summaryCmd = &cobra.Command{
 			return nil
 		}
 
-		fmt.Print(s.Render())
+		ui.DetectTheme()
+		// lipgloss v2 always renders colour; its Writer downsamples or strips
+		// it to suit the destination, so piped output stays plain.
+		_, _ = lipgloss.Print(s.Render())
 		return nil
 	},
 }

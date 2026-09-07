@@ -2,9 +2,11 @@ package console
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
@@ -21,20 +23,24 @@ const (
 )
 
 // View renders the console frame: header, graph or list body, footer.
-func (m model) View() string {
-	if !m.ready {
-		return "loading…"
-	}
-	if m.showHelp {
-		return m.renderHelpOverlay()
+func (m model) View() tea.View {
+	var content string
+	switch {
+	case !m.ready:
+		content = "loading…"
+	case m.showHelp:
+		content = m.renderHelpOverlay()
+	default:
+		body := m.renderGraphBody()
+		if m.body == listBody {
+			body = m.renderListBody()
+		}
+		content = m.renderHeader() + "\n" + body + "\n" + m.renderFooter()
 	}
 
-	body := m.renderGraphBody()
-	if m.body == listBody {
-		body = m.renderListBody()
-	}
-
-	return m.renderHeader() + "\n" + body + "\n" + m.renderFooter()
+	view := tea.NewView(content)
+	view.AltScreen = true
+	return view
 }
 
 // bodyHeight is the line budget for the graph or list area. View joins the
@@ -155,8 +161,8 @@ func (m model) renderHeader() string {
 
 // renderLegend keys the colours and markers the body uses.
 func (m model) renderLegend() string {
-	swatch := func(color lipgloss.TerminalColor, label string) string {
-		return lipgloss.NewStyle().Foreground(color).Render("■") + ui.Muted.Render(" "+label+"   ")
+	swatch := func(c color.Color, label string) string {
+		return lipgloss.NewStyle().Foreground(c).Render("■") + ui.Muted.Render(" "+label+"   ")
 	}
 	return swatch(ui.ColorManaged, modeNoun(modeManaged, 1)) +
 		swatch(ui.ColorData, modeNoun(modeData, 1)) +
@@ -184,7 +190,7 @@ func (m model) renderFooter() string {
 	context := ui.Muted.Render("nothing selected")
 	if node := m.selected(); node != nil {
 		context = ui.Strong.Render(node.Address)
-		context += "  " + lipgloss.NewStyle().Foreground(modeColor(node.Mode)).Render(modeNoun(node.Mode, 1))
+		context += "  " + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render(modeNoun(node.Mode, 1))
 		if node.Provider != "" {
 			context += ui.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 		}
@@ -228,15 +234,6 @@ func (m model) renderHelpOverlay() string {
 }
 
 // --- shared helpers ------------------------------------------------------------
-
-// modeColor maps a Terraform resource mode onto the shared palette. The
-// palette owns what the colours are; the console owns which one applies.
-func modeColor(mode string) lipgloss.TerminalColor {
-	if mode == modeData {
-		return ui.ColorData
-	}
-	return ui.ColorManaged
-}
 
 // modeNoun names a resource mode for display, pluralised for count.
 //

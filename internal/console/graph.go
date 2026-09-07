@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/myerscode/tiv/internal/ui"
 )
@@ -144,7 +144,7 @@ func (m model) renderCard(card cardFrame, selected bool) string {
 		Width(cardWidth).
 		Padding(0, 1).
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(modeColor(card.node.Mode))
+		BorderForeground(ui.ModeColor(card.node.Mode))
 	if selected {
 		style = style.Border(lipgloss.ThickBorder()).Background(ui.ColorSelected)
 	}

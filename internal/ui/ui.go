@@ -4,10 +4,10 @@
 package ui
 
 import (
-	"fmt"
 	"os"
 
-	"github.com/charmbracelet/log"
+	"charm.land/lipgloss/v2"
+	"charm.land/log/v2"
 )
 
 var (
@@ -47,7 +47,7 @@ func Error(msg string, keyvals ...any) { logger.Error(msg, keyvals...) }
 // Serving prints the hero line for a running report server to stdout. It is
 // the command's primary output and prints even in quiet mode.
 func Serving(kind, url string) {
-	fmt.Printf("%s %s report %s %s\n",
+	_, _ = lipgloss.Printf("%s %s report %s %s\n",
 		Brand.Render("⬢ tiv"),
 		kind,
 		URL.Render(url),
