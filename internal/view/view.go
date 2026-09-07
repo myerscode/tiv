@@ -79,7 +79,6 @@ type AttrDiff struct {
 
 // StateView is the "show everything" report.
 type StateView struct {
-	Resources int            `json:"resources"`
 	Managed   int            `json:"managed"`
 	Data      int            `json:"data"`
 	Providers map[string]int `json:"providers"`
@@ -94,6 +93,18 @@ type ModuleResources struct {
 	Address   string          `json:"address"`
 	Label     string          `json:"label"`
 	Resources []StateResource `json:"resources"`
+}
+
+// ChildModules counts the declared modules, excluding the root grouping that
+// Modules carries for display.
+func (sv *StateView) ChildModules() int {
+	count := 0
+	for _, module := range sv.Modules {
+		if module.Address != "" {
+			count++
+		}
+	}
+	return count
 }
 
 // StateResource is one resource in state with its attribute values.
@@ -265,7 +276,6 @@ func collectModule(module *tfjson.StateModule, sv *StateView, byModule map[strin
 	}
 
 	for _, r := range module.Resources {
-		sv.Resources++
 		if r.Mode == tfjson.DataResourceMode {
 			sv.Data++
 		} else {

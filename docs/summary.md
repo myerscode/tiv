@@ -20,7 +20,7 @@ State
   Source:     backend (s3)
   Location:   s3://my-team-states/shop/terraform.tfstate
   Terraform:  1.9.8
-  Resources:  22 total — 19 managed, 3 data
+  Resources:  19, 3 data sources
   Modules:    module.notifications, module.ordering, module.storefront
 
 Plan
@@ -29,7 +29,7 @@ Plan
 Configuration (HCL)
   Path:       /Users/you/shop/infra
   Terraform:  required >= 1.5
-  Resources:  19 managed, 3 data
+  Resources:  19, 3 data sources
   Providers:  aws (hashicorp/aws ~> 5.0)
   Modules:    3 called — notifications, ordering, storefront
   Variables:  6 (2 required)
@@ -48,7 +48,7 @@ tiv summary --plan                  # run terraform plan and include the changes
 tiv summary --plan-file plan.json   # include a saved plan JSON file instead
 ```
 
-With a plan included you get change counts: `2 to add, 5 to change, 0 to destroy, 1 to replace (16 unchanged)`.
+With a plan included you get change counts: `2 to add, 5 to change, 0 to destroy, 1 to replace, 1 to read (16 unchanged)`. Data source reads are counted separately from unchanged resources, since a read is something Terraform will do.
 
 **Configuration (HCL)** scans the `.tf` files in the current directory: resource counts, required terraform version, provider requirements with version constraints, module calls, and variable counts.
 

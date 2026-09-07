@@ -19,7 +19,7 @@ If no state is reachable at all, tiv falls back to scanning your `.tf` files so 
 
 ## Reading the report
 
-- **Summary chips** across the top: resource totals, managed vs data source counts, module count, outputs.
+- **Summary chips** across the top: resource and data source counts, module count, outputs.
 - **The graph** shows every resource inside its module container, with dependency arrows drawn from state. Cross-module dependencies show as arrows between containers.
 - **The module sidebar** filters the resource list to one module. Outputs are listed beneath it, with sensitive outputs masked.
 - **Resource cards** expand to the full attribute table. Sensitive values are masked. Dependency chips ("depends on" / "used by") jump between related resources.
