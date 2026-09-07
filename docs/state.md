@@ -17,6 +17,25 @@ From a Terraform directory, tiv finds your state automatically: a local state fi
 
 If no state is reachable at all, tiv falls back to scanning your `.tf` files so you still get a picture of the configuration.
 
+## Console mode
+
+Pass `--console` to explore the same report without leaving the terminal:
+
+```sh
+tiv state --console
+```
+
+Resources are laid out in dependency columns: anything with no dependencies sits on the left, and each column depends on the ones before it. Cards are Terraform purple for resources and blue for data sources; the tiv teal is reserved for the cursor and chrome so the accent never competes with resource meaning.
+
+- `↑↓` move within a column; `←→` follow dependency edges across columns, with connector arrows drawn beside the selection
+- `space` expands the selected resource's attribute table in place (sensitive values stay masked)
+- `t` switches to a flat list view; the selection carries over
+- `/` searches by resource address and `Enter` jumps to the first match, then `n` and `N` walk forward and back through the rest; the footer shows which match you are on and how many there are
+- `m` cycles all → resources → data sources; `p` cycles providers; the two filters combine
+- `?` shows the full key reference; `q` quits
+
+`--console` and `--browser` are mutually exclusive. The browser remains the default for now.
+
 ## Reading the report
 
 - **Summary chips** across the top: resource and data source counts, module count, outputs.
@@ -44,6 +63,8 @@ Raw `.tfstate` files are transformed into the same canonical form, keeping modul
 | Flag | Default | What it does |
 |------|---------|--------------|
 | `--state` | none | Path to state JSON or a raw `.tfstate` file |
+| `--console` | false | Render the report as an interactive terminal UI |
+| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`) |
 | `--port` | 4747 | Report server port (random fallback when taken) |
 | `--open` | true | Open the report in your browser |
 | `--chdir` | none | Directory to run terraform in (like `terraform -chdir`) |
