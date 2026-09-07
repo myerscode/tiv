@@ -41,7 +41,6 @@ func Run(ctx context.Context, report *view.Report) error {
 		return fmt.Errorf("the console report needs an interactive terminal; drop --console or use --browser")
 	}
 
-	// The alternate screen is requested by the model's View in bubbletea v2.
 	program := tea.NewProgram(newModel(report), tea.WithContext(ctx))
 	_, err := program.Run()
 	if errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, tea.ErrInterrupted) {

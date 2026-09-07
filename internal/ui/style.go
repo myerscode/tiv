@@ -2,10 +2,8 @@ package ui
 
 import (
 	"image/color"
-	"os"
 
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/term"
 )
 
 // The palette mirrors the web report's CSS custom properties in
@@ -13,9 +11,6 @@ import (
 // Terraform's brand purple marks managed resources and the report's read blue
 // marks data sources; tiv's teal is kept for chrome so the accent never
 // competes with resource meaning.
-//
-// lipgloss v2 dropped AdaptiveColor, so light/dark pairs are resolved once
-// against the real terminal background in Configure rather than per render.
 var (
 	ColorBrand  = lipgloss.Color("#0d9488")
 	ColorAccent = lipgloss.Color("#0d9488")
@@ -34,7 +29,7 @@ func (p pair) pick(choose lipgloss.LightDarkFunc) color.Color {
 	return choose(lipgloss.Color(p.light), lipgloss.Color(p.dark))
 }
 
-// Colours resolved for the current terminal. Assigned by applyTheme.
+// Assigned by ApplyTheme.
 var (
 	ColorManaged  color.Color
 	ColorData     color.Color
@@ -66,13 +61,14 @@ var (
 	Badge     lipgloss.Style
 )
 
+// Dark is the common case. Never query the terminal for its real background:
+// unanswered queries stall for seconds and steal stdin from Bubble Tea.
 func init() {
 	ApplyTheme(true)
 }
 
-// ApplyTheme resolves the adaptive colours and rebuilds every style. Bubble
-// Tea programs call it from Update on tea.BackgroundColorMsg; plain text
-// output uses DetectTheme instead.
+// ApplyTheme rebuilds every style for the given background. Bubble Tea calls
+// it from Update on tea.BackgroundColorMsg.
 func ApplyTheme(isDark bool) {
 	choose := lipgloss.LightDark(isDark)
 
@@ -97,16 +93,6 @@ func ApplyTheme(isDark bool) {
 	Sensitive = lipgloss.NewStyle().Foreground(ColorMuted).Italic(true)
 	Arrow = lipgloss.NewStyle().Foreground(ColorArrow)
 	Badge = lipgloss.NewStyle().Foreground(ColorData)
-}
-
-// DetectTheme resolves the palette by querying the terminal directly. It must
-// not be called before starting a Bubble Tea program: the query reads its
-// reply from stdin and would swallow the program's first keystrokes.
-func DetectTheme() {
-	if !term.IsTerminal(os.Stdout.Fd()) {
-		return
-	}
-	ApplyTheme(lipgloss.HasDarkBackground(os.Stdin, os.Stdout))
 }
 
 // ModeColor returns the colour for a Terraform resource mode.
