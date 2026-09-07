@@ -64,7 +64,7 @@ func Spin(ctx context.Context, title string, action func(context.Context) error)
 func newSpinner() spinner.Model {
 	return spinner.New(
 		spinner.WithSpinner(spinner.MiniDot),
-		spinner.WithStyle(lipgloss.NewStyle().Foreground(brand)))
+		spinner.WithStyle(lipgloss.NewStyle().Foreground(ColorBrand)))
 }
 
 // spinModel is a minimal bubbletea model: tick the spinner until the

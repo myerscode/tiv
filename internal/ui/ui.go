@@ -7,12 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/log"
 )
-
-// brand is the tiv accent color, matching the web report.
-const brand = lipgloss.Color("#0d9488")
 
 var (
 	logger = log.NewWithOptions(os.Stderr, log.Options{
@@ -20,10 +16,6 @@ var (
 	})
 
 	quiet bool
-
-	brandStyle = lipgloss.NewStyle().Foreground(brand).Bold(true)
-	urlStyle   = lipgloss.NewStyle().Foreground(brand).Bold(true).Underline(true)
-	dimStyle   = lipgloss.NewStyle().Faint(true)
 )
 
 // Configure sets the verbosity: quiet shows errors only, verbose enables
@@ -56,8 +48,8 @@ func Error(msg string, keyvals ...any) { logger.Error(msg, keyvals...) }
 // the command's primary output and prints even in quiet mode.
 func Serving(kind, url string) {
 	fmt.Printf("%s %s report %s %s\n",
-		brandStyle.Render("⬢ tiv"),
+		Brand.Render("⬢ tiv"),
 		kind,
-		urlStyle.Render(url),
-		dimStyle.Render("(Ctrl+C to stop)"))
+		URL.Render(url),
+		Subtle.Render("(Ctrl+C to stop)"))
 }
