@@ -12,6 +12,7 @@ import (
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/myerscode/tiv/internal/ui"
 )
 
 // Summary is the full project overview. Sections are nil when their source
@@ -352,78 +353,90 @@ func BuildHCL(module *tfconfig.Module) *HCLInfo {
 func (s *Summary) Render() string {
 	var b strings.Builder
 
-	b.WriteString("State\n")
+	fmt.Fprintln(&b, ui.Header.Render("State"))
 	if s.State == nil {
-		writeLine(&b, "", s.StateNote)
+		fmt.Fprintln(&b, ui.Note.Render(s.StateNote))
 	} else {
 		st := s.State
 		source := st.Source
 		if st.Path != "" {
 			source = fmt.Sprintf("%s (%s)", st.Source, st.Path)
 		}
-		writeLine(&b, "Source", source)
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Source:"), source)
 		if st.BackendLocation != "" {
-			writeLine(&b, "Location", st.BackendLocation)
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Location:"), st.BackendLocation)
 		}
 		if st.LastModified != nil {
-			writeLine(&b, "Updated", st.LastModified.Format("2006-01-02 15:04:05"))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Updated:"), st.LastModified.Format("2006-01-02 15:04:05"))
 		}
 		if st.TerraformVersion != "" {
-			writeLine(&b, "Terraform", st.TerraformVersion)
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Terraform:"), st.TerraformVersion)
 		}
 		if st.Serial > 0 {
-			writeLine(&b, "Serial", fmt.Sprintf("%d", st.Serial))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Serial:"), fmt.Sprintf("%d", st.Serial))
 		}
-		writeLine(&b, "Resources", fmt.Sprintf("%d total — %d managed, %d data", st.ResourceCount, st.ManagedCount, st.DataCount))
+		resources := fmt.Sprintf("%d", st.ManagedCount)
+		if st.DataCount > 0 {
+			resources += fmt.Sprintf(", %d %s", st.DataCount, plural(st.DataCount, "data source"))
+		}
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Resources:"), resources)
 		if len(st.ByProvider) > 0 {
-			writeLine(&b, "Providers", formatCounts(st.ByProvider))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Providers:"), formatCounts(st.ByProvider))
 		}
 		if len(st.Modules) > 0 {
-			writeLine(&b, "Modules", strings.Join(st.Modules, ", "))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Modules:"), strings.Join(st.Modules, ", "))
 		}
 		if len(st.Outputs) > 0 {
-			writeLine(&b, "Outputs", fmt.Sprintf("%d (%s)", len(st.Outputs), strings.Join(st.Outputs, ", ")))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Outputs:"), fmt.Sprintf("%d (%s)", len(st.Outputs), strings.Join(st.Outputs, ", ")))
 		}
 	}
 
-	b.WriteString("\nPlan\n")
+	fmt.Fprintln(&b, "\n"+ui.Header.Render("Plan"))
 	if s.Plan == nil {
-		writeLine(&b, "", s.PlanNote)
+		fmt.Fprintln(&b, ui.Note.Render(s.PlanNote))
 	} else {
 		p := s.Plan
-		writeLine(&b, "Source", p.Source)
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Source:"), p.Source)
 		changes := fmt.Sprintf("%d to add, %d to change, %d to destroy", p.Add, p.Change, p.Destroy)
 		if p.Replace > 0 {
 			changes += fmt.Sprintf(", %d to replace", p.Replace)
 		}
-		if p.Unchanged > 0 || p.Read > 0 {
-			changes += fmt.Sprintf(" (%d unchanged)", p.Unchanged+p.Read)
+		// A read is an action, not a no-op.
+		if p.Read > 0 {
+			changes += fmt.Sprintf(", %d to read", p.Read)
 		}
-		writeLine(&b, "Changes", changes)
+		if p.Unchanged > 0 {
+			changes += fmt.Sprintf(" (%d unchanged)", p.Unchanged)
+		}
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Changes:"), changes)
 	}
 
-	b.WriteString("\nConfiguration (HCL)\n")
+	fmt.Fprintln(&b, "\n"+ui.Header.Render("Configuration (HCL)"))
 	if s.HCL == nil {
-		writeLine(&b, "", s.HCLNote)
+		fmt.Fprintln(&b, ui.Note.Render(s.HCLNote))
 	} else {
 		h := s.HCL
-		writeLine(&b, "Path", h.Path)
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Path:"), h.Path)
 		if len(h.RequiredCore) > 0 {
-			writeLine(&b, "Terraform", "required "+strings.Join(h.RequiredCore, ", "))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Terraform:"), "required "+strings.Join(h.RequiredCore, ", "))
 		}
-		writeLine(&b, "Resources", fmt.Sprintf("%d managed, %d data", h.ManagedCount, h.DataCount))
+		resources := fmt.Sprintf("%d", h.ManagedCount)
+		if h.DataCount > 0 {
+			resources += fmt.Sprintf(", %d %s", h.DataCount, plural(h.DataCount, "data source"))
+		}
+		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Resources:"), resources)
 		if len(h.ByType) > 0 {
-			writeLine(&b, "Types", formatCounts(h.ByType))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Types:"), formatCounts(h.ByType))
 		}
 		if len(h.RequiredProviders) > 0 {
-			writeLine(&b, "Providers", formatProviders(h.RequiredProviders))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Providers:"), formatProviders(h.RequiredProviders))
 		}
 		if len(h.ModuleCalls) > 0 {
 			var calls []string
 			for _, call := range h.ModuleCalls {
 				calls = append(calls, fmt.Sprintf("%s (%s)", call.Name, call.Source))
 			}
-			writeLine(&b, "Modules", fmt.Sprintf("%d called — %s", len(calls), strings.Join(calls, ", ")))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Modules:"), fmt.Sprintf("%d called — %s", len(calls), strings.Join(calls, ", ")))
 		}
 		if len(h.Variables) > 0 {
 			required := 0
@@ -432,25 +445,22 @@ func (s *Summary) Render() string {
 					required++
 				}
 			}
-			writeLine(&b, "Variables", fmt.Sprintf("%d (%d required)", len(h.Variables), required))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Variables:"), fmt.Sprintf("%d (%d required)", len(h.Variables), required))
 		}
 		if len(h.Outputs) > 0 {
-			writeLine(&b, "Outputs", fmt.Sprintf("%d", len(h.Outputs)))
+			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Outputs:"), fmt.Sprintf("%d", len(h.Outputs)))
 		}
 	}
 
 	return b.String()
 }
 
-func writeLine(b *strings.Builder, label, value string) {
-	if value == "" {
-		return
+// plural appends an "s" to noun unless count is exactly one.
+func plural(count int, noun string) string {
+	if count == 1 {
+		return noun
 	}
-	if label == "" {
-		fmt.Fprintf(b, "  %s\n", value)
-		return
-	}
-	fmt.Fprintf(b, "  %-11s %s\n", label+":", value)
+	return noun + "s"
 }
 
 // formatCounts renders a count map as "aws (11), random (1)", sorted by

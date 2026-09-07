@@ -1,10 +1,9 @@
 {{define "content"}}
 {{with .State}}
 <section class="chips" aria-label="State summary">
-  <span class="chip chip-brand"><span class="chip-count">{{.Resources}}</span> resources</span>
-  <span class="chip chip-muted"><span class="chip-count">{{.Managed}}</span> managed</span>
-  <span class="chip chip-muted"><span class="chip-count">{{.Data}}</span> data</span>
-  <span class="chip chip-muted"><span class="chip-count">{{len .Modules}}</span> modules</span>
+  <span class="chip chip-brand"><span class="chip-count">{{.Managed}}</span> resources</span>
+  {{if .Data}}<span class="chip chip-muted"><span class="chip-count">{{.Data}}</span> data sources</span>{{end}}
+  {{if .ChildModules}}<span class="chip chip-muted"><span class="chip-count">{{.ChildModules}}</span> modules</span>{{end}}
   {{if .Outputs}}<span class="chip chip-muted"><span class="chip-count">{{len .Outputs}}</span> outputs</span>{{end}}
 </section>
 
