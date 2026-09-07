@@ -191,15 +191,6 @@ func rawToAny(raw json.RawMessage) any {
 	return value
 }
 
-// shortAddress trims module prefixes from a resource address for display
-// inside its module group.
-func shortAddress(address, moduleAddress string) string {
-	if moduleAddress == "" {
-		return address
-	}
-	return strings.TrimPrefix(address, moduleAddress+".")
-}
-
 // moduleOf returns the module address of a resource address, "" for root.
 func moduleOf(address string) string {
 	parts := strings.Split(address, ".")

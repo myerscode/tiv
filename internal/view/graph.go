@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/myerscode/tiv/internal/terraform"
 )
 
 // Graph is the node/edge model behind the report's graph panel: module
@@ -54,7 +55,7 @@ func buildPlanGraph(plan *tfjson.Plan, pv *PlanView, changed map[string]bool) *G
 				Address:  change.Address,
 				Module:   module.Address,
 				Action:   change.Action,
-				Provider: shortProvider(change.Provider),
+				Provider: terraform.ShortProvider(change.Provider),
 				Mode:     change.Mode,
 			})
 		}
@@ -76,7 +77,7 @@ func buildStateGraph(state *tfjson.State, sv *StateView) *Graph {
 			resources = append(resources, graphResource{
 				Address:  resource.Address,
 				Module:   module.Address,
-				Provider: shortProvider(resource.Provider),
+				Provider: terraform.ShortProvider(resource.Provider),
 				Mode:     resource.Mode,
 			})
 			present[resource.Address] = true
@@ -287,13 +288,6 @@ func joinModule(parent, child string) string {
 	return parent + "." + child
 }
 
-func shortProvider(provider string) string {
-	if idx := strings.LastIndex(provider, "/"); idx != -1 {
-		return provider[idx+1:]
-	}
-	return provider
-}
-
 // assembleGraph emits one container node per module and a child node per
 // resource, both in sorted order so output is stable across runs.
 func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
@@ -324,7 +318,7 @@ func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
 		for _, member := range members {
 			graph.Nodes = append(graph.Nodes, GraphNode{
 				ID:       member.Address,
-				Label:    shortAddress(member.Address, moduleAddr),
+				Label:    terraform.ShortAddress(member.Address, moduleAddr),
 				Kind:     "resource",
 				Parent:   moduleID,
 				Action:   member.Action,
