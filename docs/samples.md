@@ -7,7 +7,9 @@ sidebar:
 
 The `samples/` directory lets you try every tiv command without touching real infrastructure. The fixtures tell one story: Brew & Bean, a coffee shop whose app grows one feature at a time. Every identifier is fictional (AWS account `123456789012`), and only official AWS provider resources appear.
 
-Each size contains a `state.json` (the current infrastructure) and a `plan.json` (a set of pending changes). Every size also ships a raw `terraform.tfstate` mirroring the same resources so you can compare tiv's two state input paths side by side.
+Each size contains a `state.json` (the current infrastructure) and a `plan.json` (a set of pending changes).
+
+Every size also ships a raw `terraform.tfstate` mirroring the same resources so you can compare tiv's two state input paths side by side.
 
 ## Try them
 
