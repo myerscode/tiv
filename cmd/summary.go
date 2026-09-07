@@ -58,9 +58,7 @@ var summaryCmd = &cobra.Command{
 			return nil
 		}
 
-		ui.DetectTheme()
-		// lipgloss v2 always renders colour; its Writer downsamples or strips
-		// it to suit the destination, so piped output stays plain.
+		// Writer strips or downsamples colour to suit the destination.
 		_, _ = lipgloss.Print(s.Render())
 		return nil
 	},
