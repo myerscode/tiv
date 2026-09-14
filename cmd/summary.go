@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 
-	"charm.land/lipgloss/v2"
 	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/state"
 	"github.com/myerscode/tiv/internal/summary"
@@ -58,8 +57,7 @@ var summaryCmd = &cobra.Command{
 			return nil
 		}
 
-		// Writer strips or downsamples colour to suit the destination.
-		_, _ = lipgloss.Print(s.Render())
+		s.Render()
 		return nil
 	},
 }

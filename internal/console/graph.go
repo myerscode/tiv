@@ -103,35 +103,35 @@ func (m model) cardLines(node *resource, rel relation) []string {
 
 	// Every card leads with its module, "root" included, so the reader always
 	// knows where a resource sits and collapsed cards share a height.
-	lines := []string{ui.Subtle.Render(truncateTo(node.Module, textW))}
+	lines := []string{ui.Style.Subtle.Render(truncateTo(node.Module, textW))}
 
 	labelW := textW
 	marker := ""
 	if glyph := rel.glyph(); glyph != "" {
-		marker = ui.Arrow.Render(glyph) + " "
+		marker = ui.Style.Arrow.Render(glyph) + " "
 		labelW -= ansi.StringWidth(glyph) + 1
 	}
 	badge := ""
 	if node.Mode == modeData {
-		badge = " " + ui.Badge.Render(modeData)
+		badge = " " + ui.Style.Badge.Render(modeData)
 		labelW -= ansi.StringWidth(modeData) + 1
 	}
-	lines = append(lines, marker+ui.Strong.Render(truncateTo(node.Label, max(labelW, 4)))+badge)
+	lines = append(lines, marker+ui.Style.Strong.Render(truncateTo(node.Label, max(labelW, 4)))+badge)
 
 	if !m.expanded[node.Address] {
 		return lines
 	}
 	if len(node.Attrs) == 0 {
-		return append(lines, ui.Muted.Render("(no attributes recorded)"))
+		return append(lines, ui.Style.Muted.Render("(no attributes recorded)"))
 	}
 	for _, attr := range node.Attrs {
 		prefix := truncateTo(attr.Name, textW/2) + " = "
-		style := ui.Muted
+		style := ui.Style.Muted
 		if attr.Sensitive {
-			style = ui.Sensitive
+			style = ui.Style.Sensitive
 		}
 		value := truncateTo(attr.Value, max(textW-ansi.StringWidth(prefix), 4))
-		lines = append(lines, ui.Subtle.Render(prefix)+style.Render(value))
+		lines = append(lines, ui.Style.Subtle.Render(prefix)+style.Render(value))
 	}
 	return lines
 }
@@ -245,7 +245,7 @@ func (m model) renderGutter(leftRows, rightRows []int, bodyH int) []string {
 			}
 			cells[gutterWidth-1] = '▶'
 		}
-		lines[y] = ui.Arrow.Render(string(cells))
+		lines[y] = ui.Style.Arrow.Render(string(cells))
 	}
 	return lines
 }

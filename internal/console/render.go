@@ -130,12 +130,12 @@ func scrollOffset(top, height, total, window int) int {
 func (m model) renderHeader() string {
 	sv := m.report.State
 
-	line1 := ui.Brand.Render("⬢ tiv") + " state console"
+	line1 := ui.Style.Brand.Render("⬢ tiv") + " state console"
 	if m.report.ProjectPath != "" {
-		line1 += ui.Muted.Render("  " + m.report.ProjectPath)
+		line1 += ui.Style.Muted.Render("  " + m.report.ProjectPath)
 	}
 	if m.report.TerraformVersion != "" {
-		line1 += ui.Subtle.Render("  ·  terraform " + m.report.TerraformVersion)
+		line1 += ui.Style.Subtle.Render("  ·  terraform " + m.report.TerraformVersion)
 	}
 
 	counts := fmt.Sprintf("%d %s", sv.Managed, modeNoun(modeManaged, sv.Managed))
@@ -145,14 +145,14 @@ func (m model) renderHeader() string {
 	if len(sv.Outputs) > 0 {
 		counts += fmt.Sprintf(" · %d outputs", len(sv.Outputs))
 	}
-	line2 := ui.Muted.Render(counts)
+	line2 := ui.Style.Muted.Render(counts)
 	if filters := m.filterSummary(); filters != "" {
-		line2 += "   " + ui.Accent.Render(filters)
+		line2 += "   " + ui.Style.Accent.Render(filters)
 	}
 	if m.body == graphBody {
 		if total := m.layout.MaxCol() + 1; total > m.columnsAcross() {
 			last := min(m.colScroll+m.columnsAcross(), total)
-			line2 += ui.Subtle.Render(fmt.Sprintf("   depth %d–%d of %d", m.colScroll, last-1, total-1))
+			line2 += ui.Style.Subtle.Render(fmt.Sprintf("   depth %d–%d of %d", m.colScroll, last-1, total-1))
 		}
 	}
 
@@ -162,12 +162,12 @@ func (m model) renderHeader() string {
 // renderLegend keys the colours and markers the body uses.
 func (m model) renderLegend() string {
 	swatch := func(c color.Color, label string) string {
-		return lipgloss.NewStyle().Foreground(c).Render("■") + ui.Muted.Render(" "+label+"   ")
+		return lipgloss.NewStyle().Foreground(c).Render("■") + ui.Style.Muted.Render(" "+label+"   ")
 	}
 	return swatch(ui.ColorManaged, modeNoun(modeManaged, 1)) +
 		swatch(ui.ColorData, modeNoun(modeData, 1)) +
-		ui.Arrow.Render(upstream.glyph()) + ui.Muted.Render(" depends on   ") +
-		ui.Arrow.Render(downstream.glyph()) + ui.Muted.Render(" used by")
+		ui.Style.Arrow.Render(upstream.glyph()) + ui.Style.Muted.Render(" depends on   ") +
+		ui.Style.Arrow.Render(downstream.glyph()) + ui.Style.Muted.Render(" used by")
 }
 
 // filterSummary names the active filters for the header.
@@ -185,20 +185,20 @@ func (m model) filterSummary() string {
 // --- footer --------------------------------------------------------------------
 
 func (m model) renderFooter() string {
-	rule := ui.Subtle.Render(strings.Repeat("─", max(m.width, 1)))
+	rule := ui.Style.Subtle.Render(strings.Repeat("─", max(m.width, 1)))
 
-	context := ui.Muted.Render("nothing selected")
+	context := ui.Style.Muted.Render("nothing selected")
 	if node := m.selected(); node != nil {
-		context = ui.Strong.Render(node.Address)
+		context = ui.Style.Strong.Render(node.Address)
 		context += "  " + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render(modeNoun(node.Mode, 1))
 		if node.Provider != "" {
-			context += ui.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
+			context += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 		}
 		if len(node.DependsOn) > 0 {
-			context += ui.Muted.Render("   depends on ") + ui.Subtle.Render(joinShort(node.DependsOn, 3))
+			context += ui.Style.Muted.Render("   depends on ") + ui.Style.Subtle.Render(joinShort(node.DependsOn, 3))
 		}
 		if len(node.UsedBy) > 0 {
-			context += ui.Muted.Render("   used by ") + ui.Subtle.Render(joinShort(node.UsedBy, 3))
+			context += ui.Style.Muted.Render("   used by ") + ui.Style.Subtle.Render(joinShort(node.UsedBy, 3))
 		}
 	}
 
@@ -207,7 +207,7 @@ func (m model) renderFooter() string {
 	case m.searching:
 		hints = m.search.View()
 	case m.searchMsg != "":
-		hints = ui.Accent.Render(m.searchMsg) + ui.Subtle.Render("  ·  / new search  ·  esc clear")
+		hints = ui.Style.Accent.Render(m.searchMsg) + ui.Style.Subtle.Render("  ·  / new search  ·  esc clear")
 	default:
 		hints = m.help.ShortHelpView(m.keys.ShortHelp())
 	}
@@ -219,16 +219,16 @@ func (m model) renderFooter() string {
 
 func (m model) renderHelpOverlay() string {
 	block := strings.Join([]string{
-		ui.Brand.Render("⬢ tiv") + " state console — keys",
+		ui.Style.Brand.Render("⬢ tiv") + " state console — keys",
 		"",
 		m.help.FullHelpView(m.keys.FullHelp()),
 		"",
-		ui.Muted.Render("/ searches addresses, then n and N walk the matches"),
-		ui.Muted.Render("m cycles all → resources → data sources · p cycles providers · filters combine"),
-		ui.Muted.Render(ui.Arrow.Render(upstream.glyph()) + " and " + ui.Arrow.Render(downstream.glyph()) +
+		ui.Style.Muted.Render("/ searches addresses, then n and N walk the matches"),
+		ui.Style.Muted.Render("m cycles all → resources → data sources · p cycles providers · filters combine"),
+		ui.Style.Muted.Render(ui.Style.Arrow.Render(upstream.glyph()) + " and " + ui.Style.Arrow.Render(downstream.glyph()) +
 			" mark the selected resource's dependencies and dependents"),
 		"",
-		ui.Subtle.Render("esc or ? to close"),
+		ui.Style.Subtle.Render("esc or ? to close"),
 	}, "\n")
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, block)
 }
@@ -255,7 +255,7 @@ func modeNoun(mode string, count int) string {
 }
 
 func (m model) centeredMessage(message string, bodyH int) string {
-	return lipgloss.Place(m.width, bodyH, lipgloss.Center, lipgloss.Center, ui.Muted.Render(message))
+	return lipgloss.Place(m.width, bodyH, lipgloss.Center, lipgloss.Center, ui.Style.Muted.Render(message))
 }
 
 // joinShort renders up to limit addresses, appending "+n more".
