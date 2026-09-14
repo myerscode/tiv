@@ -39,19 +39,25 @@ var (
 	ColorArrow    color.Color
 )
 
-// labelWidth aligns Label values into one column across every section.
-const labelWidth = 13
+// A title column of labelWidth plus the body's bodyIndent puts every value in
+// the same column, and indents body lines that have no title at all.
+const (
+	labelWidth = 12
+	bodyIndent = 2
+)
 
-// Each style carries one visual purpose, including its own indentation and
-// width, so callers render directly: ui.Header.Render("State").
-var (
+// Styles collects every terminal style under one name so the package can
+// expose print helpers like Header and Line without colliding with the styles
+// those helpers apply. Each style carries one visual purpose, including its
+// own spacing and width, so callers never add indentation themselves.
+type Styles struct {
 	Brand  lipgloss.Style
 	URL    lipgloss.Style
 	Accent lipgloss.Style
 
 	Header lipgloss.Style
 	Label  lipgloss.Style
-	Note   lipgloss.Style
+	Line   lipgloss.Style
 
 	Strong    lipgloss.Style
 	Muted     lipgloss.Style
@@ -59,7 +65,10 @@ var (
 	Sensitive lipgloss.Style
 	Arrow     lipgloss.Style
 	Badge     lipgloss.Style
-)
+}
+
+// Style is the active palette, rebuilt by ApplyTheme.
+var Style Styles
 
 // Dark is the common case. Never query the terminal for its real background:
 // unanswered queries stall for seconds and steal stdin from Bubble Tea.
@@ -79,20 +88,22 @@ func ApplyTheme(isDark bool) {
 	ColorSubtle = subtlePair.pick(choose)
 	ColorArrow = arrowPair.pick(choose)
 
-	Brand = lipgloss.NewStyle().Foreground(ColorBrand).Bold(true)
-	URL = lipgloss.NewStyle().Foreground(ColorBrand).Bold(true).Underline(true)
-	Accent = lipgloss.NewStyle().Foreground(ColorAccent).Bold(true)
+	Style = Styles{
+		Brand:  lipgloss.NewStyle().Foreground(ColorBrand).Bold(true),
+		URL:    lipgloss.NewStyle().Foreground(ColorBrand).Bold(true).Underline(true),
+		Accent: lipgloss.NewStyle().Foreground(ColorAccent).Bold(true),
 
-	Header = lipgloss.NewStyle().Bold(true)
-	Label = lipgloss.NewStyle().Foreground(ColorMuted).PaddingLeft(2).Width(labelWidth)
-	Note = lipgloss.NewStyle().Foreground(ColorMuted).PaddingLeft(2)
+		Header: lipgloss.NewStyle().Bold(true),
+		Label:  lipgloss.NewStyle().Foreground(ColorMuted).PaddingLeft(bodyIndent).Width(labelWidth),
+		Line:   lipgloss.NewStyle().PaddingLeft(bodyIndent),
 
-	Strong = lipgloss.NewStyle().Bold(true)
-	Muted = lipgloss.NewStyle().Foreground(ColorMuted)
-	Subtle = lipgloss.NewStyle().Foreground(ColorSubtle)
-	Sensitive = lipgloss.NewStyle().Foreground(ColorMuted).Italic(true)
-	Arrow = lipgloss.NewStyle().Foreground(ColorArrow)
-	Badge = lipgloss.NewStyle().Foreground(ColorData)
+		Strong:    lipgloss.NewStyle().Bold(true),
+		Muted:     lipgloss.NewStyle().Foreground(ColorMuted),
+		Subtle:    lipgloss.NewStyle().Foreground(ColorSubtle),
+		Sensitive: lipgloss.NewStyle().Foreground(ColorMuted).Italic(true),
+		Arrow:     lipgloss.NewStyle().Foreground(ColorArrow),
+		Badge:     lipgloss.NewStyle().Foreground(ColorData),
+	}
 }
 
 // ModeColor returns the colour for a Terraform resource mode.

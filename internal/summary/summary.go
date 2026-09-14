@@ -349,54 +349,63 @@ func BuildHCL(module *tfconfig.Module) *HCLInfo {
 	return info
 }
 
-// Render formats the summary as human-readable text.
-func (s *Summary) Render() string {
-	var b strings.Builder
+// Render prints the summary as human-readable text.
+func (s *Summary) Render() {
 
-	fmt.Fprintln(&b, ui.Header.Render("State"))
+	ui.Header("State")
 	if s.State == nil {
-		fmt.Fprintln(&b, ui.Note.Render(s.StateNote))
+		ui.Println("%s", ui.Style.Muted.Render(s.StateNote))
 	} else {
 		st := s.State
 		source := st.Source
 		if st.Path != "" {
 			source = fmt.Sprintf("%s (%s)", st.Source, st.Path)
 		}
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Source:"), source)
+		ui.Label("Source:")
+		ui.Println("%s", source)
 		if st.BackendLocation != "" {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Location:"), st.BackendLocation)
+			ui.Label("Location:")
+			ui.Println("%s", st.BackendLocation)
 		}
 		if st.LastModified != nil {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Updated:"), st.LastModified.Format("2006-01-02 15:04:05"))
+			ui.Label("Updated:")
+			ui.Println("%s", st.LastModified.Format("2006-01-02 15:04:05"))
 		}
 		if st.TerraformVersion != "" {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Terraform:"), st.TerraformVersion)
+			ui.Label("Terraform:")
+			ui.Println("%s", st.TerraformVersion)
 		}
 		if st.Serial > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Serial:"), fmt.Sprintf("%d", st.Serial))
+			ui.Label("Serial:")
+			ui.Println("%d", st.Serial)
 		}
 		resources := fmt.Sprintf("%d", st.ManagedCount)
 		if st.DataCount > 0 {
 			resources += fmt.Sprintf(", %d %s", st.DataCount, plural(st.DataCount, "data source"))
 		}
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Resources:"), resources)
+		ui.Label("Resources:")
+		ui.Println("%s", resources)
 		if len(st.ByProvider) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Providers:"), formatCounts(st.ByProvider))
+			ui.Label("Providers:")
+			ui.Println("%s", formatCounts(st.ByProvider))
 		}
 		if len(st.Modules) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Modules:"), strings.Join(st.Modules, ", "))
+			ui.Label("Modules:")
+			ui.Println("%s", strings.Join(st.Modules, ", "))
 		}
 		if len(st.Outputs) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Outputs:"), fmt.Sprintf("%d (%s)", len(st.Outputs), strings.Join(st.Outputs, ", ")))
+			ui.Label("Outputs:")
+			ui.Println("%d (%s)", len(st.Outputs), strings.Join(st.Outputs, ", "))
 		}
 	}
 
-	fmt.Fprintln(&b, "\n"+ui.Header.Render("Plan"))
+	ui.Header("Plan")
 	if s.Plan == nil {
-		fmt.Fprintln(&b, ui.Note.Render(s.PlanNote))
+		ui.Println("%s", ui.Style.Muted.Render(s.PlanNote))
 	} else {
 		p := s.Plan
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Source:"), p.Source)
+		ui.Label("Source:")
+		ui.Println("%s", p.Source)
 		changes := fmt.Sprintf("%d to add, %d to change, %d to destroy", p.Add, p.Change, p.Destroy)
 		if p.Replace > 0 {
 			changes += fmt.Sprintf(", %d to replace", p.Replace)
@@ -408,35 +417,42 @@ func (s *Summary) Render() string {
 		if p.Unchanged > 0 {
 			changes += fmt.Sprintf(" (%d unchanged)", p.Unchanged)
 		}
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Changes:"), changes)
+		ui.Label("Changes:")
+		ui.Println("%s", changes)
 	}
 
-	fmt.Fprintln(&b, "\n"+ui.Header.Render("Configuration (HCL)"))
+	ui.Header("Configuration (HCL)")
 	if s.HCL == nil {
-		fmt.Fprintln(&b, ui.Note.Render(s.HCLNote))
+		ui.Println("%s", ui.Style.Muted.Render(s.HCLNote))
 	} else {
 		h := s.HCL
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Path:"), h.Path)
+		ui.Label("Path:")
+		ui.Println("%s", h.Path)
 		if len(h.RequiredCore) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Terraform:"), "required "+strings.Join(h.RequiredCore, ", "))
+			ui.Label("Terraform:")
+			ui.Println("required %s", strings.Join(h.RequiredCore, ", "))
 		}
 		resources := fmt.Sprintf("%d", h.ManagedCount)
 		if h.DataCount > 0 {
 			resources += fmt.Sprintf(", %d %s", h.DataCount, plural(h.DataCount, "data source"))
 		}
-		fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Resources:"), resources)
+		ui.Label("Resources:")
+		ui.Println("%s", resources)
 		if len(h.ByType) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Types:"), formatCounts(h.ByType))
+			ui.Label("Types:")
+			ui.Println("%s", formatCounts(h.ByType))
 		}
 		if len(h.RequiredProviders) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Providers:"), formatProviders(h.RequiredProviders))
+			ui.Label("Providers:")
+			ui.Println("%s", formatProviders(h.RequiredProviders))
 		}
 		if len(h.ModuleCalls) > 0 {
 			var calls []string
 			for _, call := range h.ModuleCalls {
 				calls = append(calls, fmt.Sprintf("%s (%s)", call.Name, call.Source))
 			}
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Modules:"), fmt.Sprintf("%d called — %s", len(calls), strings.Join(calls, ", ")))
+			ui.Label("Modules:")
+			ui.Println("%d called — %s", len(calls), strings.Join(calls, ", "))
 		}
 		if len(h.Variables) > 0 {
 			required := 0
@@ -445,14 +461,15 @@ func (s *Summary) Render() string {
 					required++
 				}
 			}
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Variables:"), fmt.Sprintf("%d (%d required)", len(h.Variables), required))
+			ui.Label("Variables:")
+			ui.Println("%d (%d required)", len(h.Variables), required)
 		}
 		if len(h.Outputs) > 0 {
-			fmt.Fprintf(&b, "%s %s\n", ui.Label.Render("Outputs:"), fmt.Sprintf("%d", len(h.Outputs)))
+			ui.Label("Outputs:")
+			ui.Println("%d", len(h.Outputs))
 		}
 	}
 
-	return b.String()
 }
 
 // plural appends an "s" to noun unless count is exactly one.

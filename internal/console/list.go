@@ -62,20 +62,20 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 	marker := "  "
 	label := lipgloss.NewStyle()
 	if selected {
-		marker = ui.Accent.Render("▌ ")
-		label = ui.Strong
+		marker = ui.Style.Accent.Render("▌ ")
+		label = ui.Style.Strong
 	}
 
 	row := marker + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render("●") +
 		" " + label.Render(node.Address)
 	if glyph := rel.glyph(); glyph != "" {
-		row += " " + ui.Arrow.Render(glyph)
+		row += " " + ui.Style.Arrow.Render(glyph)
 	}
 	if node.Mode == modeData {
-		row += " " + ui.Badge.Render(modeData)
+		row += " " + ui.Style.Badge.Render(modeData)
 	}
 	if node.Provider != "" {
-		row += ui.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
+		row += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 	}
 	lines := []string{clipTo(row, m.width)}
 
@@ -83,16 +83,16 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 		return lines
 	}
 	if len(node.Attrs) == 0 {
-		return append(lines, ui.Muted.Render(indent+"(no attributes recorded)"))
+		return append(lines, ui.Style.Muted.Render(indent+"(no attributes recorded)"))
 	}
 	for _, attr := range node.Attrs {
 		prefix := indent + attr.Name + " = "
-		style := ui.Muted
+		style := ui.Style.Muted
 		if attr.Sensitive {
-			style = ui.Sensitive
+			style = ui.Style.Sensitive
 		}
 		value := truncateTo(attr.Value, max(m.width-ansi.StringWidth(prefix), 4))
-		lines = append(lines, ui.Subtle.Render(prefix)+style.Render(value))
+		lines = append(lines, ui.Style.Subtle.Render(prefix)+style.Render(value))
 	}
 	return lines
 }
