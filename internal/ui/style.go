@@ -11,6 +11,10 @@ import (
 // Terraform's brand purple marks managed resources and the report's read blue
 // marks data sources; tiv's teal is kept for chrome so the accent never
 // competes with resource meaning.
+//
+// The light value of each pair is the CSS custom property; the dark value
+// lifts it for a dark background, where the browser instead swaps to its
+// -soft fills.
 var (
 	ColorBrand  = lipgloss.Color("#0d9488")
 	ColorAccent = lipgloss.Color("#0d9488")
@@ -21,6 +25,11 @@ var (
 	mutedPair    = pair{"#64748b", "#94a3b8"}
 	subtlePair   = pair{"#94a3b8", "#475569"}
 	arrowPair    = pair{"#64748b", "#768390"}
+
+	createPair  = pair{"#16a34a", "#4ade80"}
+	updatePair  = pair{"#d97706", "#fbbf24"}
+	deletePair  = pair{"#dc2626", "#f87171"}
+	replacePair = pair{"#9333ea", "#c084fc"}
 )
 
 type pair struct{ light, dark string }
@@ -37,6 +46,12 @@ var (
 	ColorMuted    color.Color
 	ColorSubtle   color.Color
 	ColorArrow    color.Color
+
+	ColorCreate  color.Color
+	ColorUpdate  color.Color
+	ColorDelete  color.Color
+	ColorReplace color.Color
+	ColorRead    color.Color
 )
 
 // A title column of labelWidth plus the body's bodyIndent puts every value in
@@ -65,6 +80,12 @@ type Styles struct {
 	Sensitive lipgloss.Style
 	Arrow     lipgloss.Style
 	Badge     lipgloss.Style
+
+	// Diff rows: a value being removed, one being added, and one Terraform
+	// cannot know until apply.
+	Removed lipgloss.Style
+	Added   lipgloss.Style
+	Unknown lipgloss.Style
 }
 
 // Style is the active palette, rebuilt by ApplyTheme.
@@ -88,6 +109,14 @@ func ApplyTheme(isDark bool) {
 	ColorSubtle = subtlePair.pick(choose)
 	ColorArrow = arrowPair.pick(choose)
 
+	ColorCreate = createPair.pick(choose)
+	ColorUpdate = updatePair.pick(choose)
+	ColorDelete = deletePair.pick(choose)
+	ColorReplace = replacePair.pick(choose)
+	// A read is a data source refresh, so --read and the data colour are the
+	// same value in app.css and stay tied here.
+	ColorRead = ColorData
+
 	Style = Styles{
 		Brand:  lipgloss.NewStyle().Foreground(ColorBrand).Bold(true),
 		URL:    lipgloss.NewStyle().Foreground(ColorBrand).Bold(true).Underline(true),
@@ -103,6 +132,10 @@ func ApplyTheme(isDark bool) {
 		Sensitive: lipgloss.NewStyle().Foreground(ColorMuted).Italic(true),
 		Arrow:     lipgloss.NewStyle().Foreground(ColorArrow),
 		Badge:     lipgloss.NewStyle().Foreground(ColorData),
+
+		Removed: lipgloss.NewStyle().Foreground(ColorDelete),
+		Added:   lipgloss.NewStyle().Foreground(ColorCreate),
+		Unknown: lipgloss.NewStyle().Foreground(ColorReplace).Italic(true),
 	}
 }
 
@@ -112,4 +145,22 @@ func ModeColor(mode string) color.Color {
 		return ColorData
 	}
 	return ColorManaged
+}
+
+// ActionColor returns the colour for a Terraform plan action.
+func ActionColor(action string) color.Color {
+	switch action {
+	case "create":
+		return ColorCreate
+	case "update":
+		return ColorUpdate
+	case "delete":
+		return ColorDelete
+	case "replace":
+		return ColorReplace
+	case "read":
+		return ColorRead
+	default:
+		return ColorMuted
+	}
 }
