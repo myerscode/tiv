@@ -32,7 +32,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			next, cmd = m.updateKeys(msg)
 		}
 		// Repaint rather than let the frame be diffed. Bubble Tea leaves stale
-		// cells behind when a line gets shorter, and the bodies here do that
+		// cells behind when a line gets shorter, and every body here does that
 		// routinely: rows expand and collapse, the window scrolls, and the
 		// footer context changes length as the selection moves. Padding lines
 		// out cannot fix it, because trailing spaces are stripped before the
@@ -125,12 +125,17 @@ func (m model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case key.Matches(msg, keys.FilterMode):
-		m.modeFilter = nextModeFilter(m.modeFilter)
+		m.facetFilter = nextInCycle(m.facets, m.facetFilter)
 		m.settleSelection()
 		return m, nil
 
 	case key.Matches(msg, keys.FilterProvider):
 		m.providerFilter = nextInCycle(m.providers, m.providerFilter)
+		m.settleSelection()
+		return m, nil
+
+	case key.Matches(msg, keys.ShowUnchanged):
+		m.showUnchanged = !m.showUnchanged
 		m.settleSelection()
 		return m, nil
 	}

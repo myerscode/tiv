@@ -43,7 +43,9 @@ type model struct {
 
 	expanded map[string]bool
 
-	modeFilter     string   // "", modeManaged, or modeData
+	showUnchanged  bool     // reveal the resources a plan leaves alone
+	facetFilter    string   // "", or one of facets
+	facets         []string // facet values present, in display order, for cycling
 	providerFilter string   // "", or a provider type
 	providers      []string // distinct provider types, sorted, for cycling
 
@@ -62,34 +64,65 @@ func newModel(report *view.Report) model {
 	// end up non-zero: bubbles sizes its placeholder buffer to Width+1 runes,
 	// so a zero Width silently collapses the placeholder to a single letter.
 
+	// Only one of the two views is ever populated, so this must branch rather
+	// than build a default and override it: the other pointer is nil.
+	var grid *layout
+	var facetOrder []string
+	if report.Plan != nil {
+		grid, facetOrder = buildPlanLayout(report.Plan), view.PlanActions
+	} else {
+		grid, facetOrder = buildStateLayout(report.State), []string{modeManaged, modeData}
+	}
+
+	// Reading the providers off the laid-out nodes covers both report kinds
+	// and lists only what is on screen: a plan's no-ops never reach here.
 	providerSet := map[string]struct{}{}
-	for provider := range report.State.Providers {
-		providerSet[terraform.ShortProvider(provider)] = struct{}{}
+	for _, node := range grid.ByAddr {
+		if node.Provider != "" {
+			providerSet[terraform.ShortProvider(node.Provider)] = struct{}{}
+		}
 	}
 
 	m := model{
 		report:    report,
-		layout:    buildLayout(report.State),
+		layout:    grid,
 		keys:      newKeyMap(),
 		help:      help.New(),
 		search:    input,
 		expanded:  map[string]bool{},
+		facets:    facetsPresent(facetOrder, grid),
 		providers: slices.Sorted(maps.Keys(providerSet)),
 	}
 	m.col, m.row = m.firstVisible()
 	return m
 }
 
+// hasUnchanged reports whether the plan left anything alone, and so whether the
+// reveal toggle has anything to offer.
+func (m model) hasUnchanged() bool {
+	return m.isPlan() && len(m.report.Plan.Untouched) > 0
+}
+
+// isPlan reports whether the console is showing a plan. The report's populated
+// view decides, so a mislabelled Kind cannot send rendering down the wrong
+// path.
+func (m model) isPlan() bool { return m.report.Plan != nil }
+
 func (m model) Init() tea.Cmd { return nil }
 
 // --- filtering and visibility ------------------------------------------------
 
-// nodeVisible applies the mode and provider filters.
+// nodeVisible applies the facet and provider filters.
 func (m model) nodeVisible(node *resource) bool {
 	if node == nil {
 		return false
 	}
-	if m.modeFilter != "" && node.Mode != m.modeFilter {
+	// A plan is about what changes, so what it leaves alone stays out of the
+	// way until asked for.
+	if node.Action == view.ActionNoop && !m.showUnchanged {
+		return false
+	}
+	if m.facetFilter != "" && node.facet() != m.facetFilter {
 		return false
 	}
 	if m.providerFilter != "" && terraform.ShortProvider(node.Provider) != m.providerFilter {
@@ -125,8 +158,16 @@ func (m model) anyVisible() bool {
 }
 
 // emptyMessage explains an empty body: a genuinely empty report reads
-// differently from one filtered down to nothing.
+// differently from one filtered down to nothing. An empty plan is the ordinary
+// good outcome rather than an anomaly, so it is worded as such.
 func (m model) emptyMessage() string {
+	if m.isPlan() && m.report.Plan.Add+m.report.Plan.Change+m.report.Plan.Destroy+
+		m.report.Plan.Replace+m.report.Plan.Read == 0 {
+		if m.hasUnchanged() && !m.showUnchanged {
+			return "No changes. This plan does nothing. Press u to see what it leaves alone."
+		}
+		return "No changes. This plan does nothing."
+	}
 	if len(m.layout.ByAddr) == 0 {
 		return "This state contains no resources."
 	}
@@ -224,18 +265,6 @@ func (m model) relations() map[string]relation {
 }
 
 // --- small helpers -------------------------------------------------------------
-
-// nextModeFilter cycles all → managed → data → all.
-func nextModeFilter(current string) string {
-	switch current {
-	case "":
-		return modeManaged
-	case modeManaged:
-		return modeData
-	default:
-		return ""
-	}
-}
 
 // nextInCycle cycles "" → values… → "".
 func nextInCycle(values []string, current string) string {

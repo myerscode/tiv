@@ -53,6 +53,16 @@ type PlanView struct {
 
 	// Modules groups the changes by module, root first.
 	Modules []ModuleChanges `json:"modules"`
+
+	// Untouched groups the resources the plan leaves alone, in the same shape
+	// as Modules and counted by Unchanged. They are kept apart so the change
+	// list and the dependency graph stay about what changes; a reader who wants
+	// the wider picture asks for them.
+	//
+	// It stays out of the JSON because only the terminal console reads it, and
+	// every attribute of every untouched resource would more than double the
+	// browser report's payload for data that page never touches.
+	Untouched []ModuleChanges `json:"-"`
 }
 
 // ModuleChanges is the set of planned changes within one module.
@@ -161,6 +171,7 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 
 	pv := &PlanView{}
 	byModule := map[string][]ResourceChange{}
+	untouchedByModule := map[string][]ResourceChange{}
 	changed := map[string]bool{} // addresses that appear in the graph
 
 	for _, rc := range plan.ResourceChanges {
@@ -182,7 +193,6 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 			pv.Read++
 		default:
 			pv.Unchanged++
-			continue // no-ops stay out of the list and graph
 		}
 
 		change := ResourceChange{
@@ -196,11 +206,19 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 		}
 		change.Rows, change.HiddenUnchanged = buildDiff(rc.Change, action)
 
+		// No-ops are recorded but kept out of the change list and the graph, so
+		// both keep describing what the plan will do.
+		if action == ActionNoop {
+			untouchedByModule[rc.ModuleAddress] = append(untouchedByModule[rc.ModuleAddress], change)
+			continue
+		}
+
 		byModule[rc.ModuleAddress] = append(byModule[rc.ModuleAddress], change)
 		changed[rc.Address] = true
 	}
 
 	pv.Modules = groupChanges(byModule)
+	pv.Untouched = groupChanges(untouchedByModule)
 
 	report := &Report{
 		Kind:             "plan",

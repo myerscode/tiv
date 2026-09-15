@@ -3,13 +3,16 @@ package console
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
 )
 
 // Geometry of the layered graph body.
@@ -132,9 +135,7 @@ func scrollOffset(top, height, total, window int) int {
 // --- header --------------------------------------------------------------------
 
 func (m model) renderHeader() string {
-	sv := m.report.State
-
-	line1 := ui.Style.Brand.Render("⬢ tiv") + " state console"
+	line1 := ui.Style.Brand.Render("⬢ tiv") + " " + m.title()
 	if m.report.ProjectPath != "" {
 		line1 += ui.Style.Muted.Render("  " + m.report.ProjectPath)
 	}
@@ -142,14 +143,7 @@ func (m model) renderHeader() string {
 		line1 += ui.Style.Subtle.Render("  ·  terraform " + m.report.TerraformVersion)
 	}
 
-	counts := fmt.Sprintf("%d %s", sv.Managed, modeNoun(modeManaged, sv.Managed))
-	if sv.Data > 0 {
-		counts += fmt.Sprintf(" · %d %s", sv.Data, modeNoun(modeData, sv.Data))
-	}
-	if len(sv.Outputs) > 0 {
-		counts += fmt.Sprintf(" · %d outputs", len(sv.Outputs))
-	}
-	line2 := ui.Style.Muted.Render(counts)
+	line2 := m.renderCounts()
 	if filters := m.filterSummary(); filters != "" {
 		line2 += "   " + ui.Style.Accent.Render(filters)
 	}
@@ -163,25 +157,84 @@ func (m model) renderHeader() string {
 	return clipTo(line1, m.width) + "\n" + clipTo(line2, m.width) + "\n" + clipTo(m.renderLegend(), m.width)
 }
 
-// renderLegend keys the colours and markers the body uses.
-func (m model) renderLegend() string {
-	swatch := func(c color.Color, label string) string {
-		return lipgloss.NewStyle().Foreground(c).Render("■") + ui.Style.Muted.Render(" "+label+"   ")
+// renderCounts summarises the report: what a plan will do, or what state holds.
+func (m model) renderCounts() string {
+	if m.isPlan() {
+		return m.renderPlanCounts()
 	}
-	return swatch(ui.ColorManaged, modeNoun(modeManaged, 1)) +
-		swatch(ui.ColorData, modeNoun(modeData, 1)) +
-		ui.Style.Arrow.Render(upstream.glyph()) + ui.Style.Muted.Render(" depends on   ") +
-		ui.Style.Arrow.Render(downstream.glyph()) + ui.Style.Muted.Render(" used by")
+
+	sv := m.report.State
+	counts := fmt.Sprintf("%d %s", sv.Managed, modeNoun(modeManaged, sv.Managed))
+	if sv.Data > 0 {
+		counts += fmt.Sprintf(" · %d %s", sv.Data, modeNoun(modeData, sv.Data))
+	}
+	if len(sv.Outputs) > 0 {
+		counts += fmt.Sprintf(" · %d outputs", len(sv.Outputs))
+	}
+	return ui.Style.Muted.Render(counts)
+}
+
+// renderPlanCounts mirrors the browser's change chips, signs and all, so the
+// two reports read alike. Add, change, destroy, and replace show even at zero,
+// where an absent count would read as a missing fact rather than a settled one.
+func (m model) renderPlanCounts() string {
+	pv := m.report.Plan
+	parts := []string{
+		countChip(view.ActionCreate, "+", pv.Add, "add"),
+		countChip(view.ActionUpdate, "~", pv.Change, "change"),
+		countChip(view.ActionDelete, "−", pv.Destroy, "destroy"),
+		countChip(view.ActionReplace, "±", pv.Replace, "replace"),
+	}
+	if pv.Read > 0 {
+		parts = append(parts, countChip(view.ActionRead, "", pv.Read, "read"))
+	}
+	if pv.Unchanged > 0 {
+		// Name the key that reveals them, so the count is an invitation rather
+		// than a dead end.
+		unchanged := fmt.Sprintf("%d unchanged", pv.Unchanged)
+		if !m.showUnchanged {
+			unchanged += " (u)"
+		}
+		parts = append(parts, ui.Style.Muted.Render(unchanged))
+	}
+	return strings.Join(parts, ui.Style.Muted.Render(" · "))
+}
+
+// countChip is one action's count, coloured like its chip in the browser.
+func countChip(action, sign string, count int, noun string) string {
+	value := lipgloss.NewStyle().Foreground(ui.ActionColor(action)).Render(fmt.Sprintf("%s%d", sign, count))
+	return value + ui.Style.Muted.Render(" "+noun)
+}
+
+// renderLegend keys the colours and markers the body uses. It keys only the
+// facets the report contains, so it never explains a colour that is not on
+// screen and stays within one line as the action set grows.
+func (m model) renderLegend() string {
+	var out strings.Builder
+	for _, facet := range m.facets {
+		out.WriteString(lipgloss.NewStyle().Foreground(m.facetColor(facet)).Render("■"))
+		out.WriteString(ui.Style.Muted.Render(" " + m.facetNoun(facet, 1) + "   "))
+	}
+	if m.showUnchanged {
+		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("■"))
+		out.WriteString(ui.Style.Muted.Render(" unchanged   "))
+	}
+	out.WriteString(ui.Style.Arrow.Render(upstream.glyph()) + ui.Style.Muted.Render(" depends on   "))
+	out.WriteString(ui.Style.Arrow.Render(downstream.glyph()) + ui.Style.Muted.Render(" used by"))
+	return out.String()
 }
 
 // filterSummary names the active filters for the header.
 func (m model) filterSummary() string {
 	var parts []string
-	if m.modeFilter != "" {
-		parts = append(parts, modeNoun(m.modeFilter, 2)+" only")
+	if m.facetFilter != "" {
+		parts = append(parts, m.facetNoun(m.facetFilter, 2)+" only")
 	}
 	if m.providerFilter != "" {
 		parts = append(parts, "provider:"+m.providerFilter)
+	}
+	if m.showUnchanged {
+		parts = append(parts, "unchanged shown")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -194,9 +247,12 @@ func (m model) renderFooter() string {
 	context := ui.Style.Muted.Render("nothing selected")
 	if node := m.selected(); node != nil {
 		context = ui.Style.Strong.Render(node.Address)
-		context += "  " + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render(modeNoun(node.Mode, 1))
+		context += "  " + lipgloss.NewStyle().Foreground(m.facetColor(node.facet())).Render(m.nodeLabel(node))
 		if node.Provider != "" {
 			context += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
+		}
+		if m.isPlan() {
+			context += ui.Style.Muted.Render("   " + m.changeSummary(node))
 		}
 		if len(node.DependsOn) > 0 {
 			context += ui.Style.Muted.Render("   depends on ") + ui.Style.Subtle.Render(joinShort(node.DependsOn, 3))
@@ -213,22 +269,43 @@ func (m model) renderFooter() string {
 	case m.searchMsg != "":
 		hints = ui.Style.Accent.Render(m.searchMsg) + ui.Style.Subtle.Render("  ·  / new search  ·  esc clear")
 	default:
-		hints = m.help.ShortHelpView(m.keys.ShortHelp())
+		hints = m.help.ShortHelpView(m.shortHelp())
 	}
 
 	return rule + "\n" + clipTo(context, m.width) + "\n" + clipTo(hints, m.width)
 }
 
+// changeSummary counts what a planned change touches, so walking the graph
+// says how much moves without expanding every card.
+func (m model) changeSummary(node *resource) string {
+	if len(node.Rows) == 0 && node.HiddenUnchanged == 0 {
+		return "no attribute detail"
+	}
+	summary := fmt.Sprintf("%d %s", len(node.Rows), ui.Plural(len(node.Rows), "attribute"))
+	if node.HiddenUnchanged > 0 {
+		summary += fmt.Sprintf(" · %d unchanged hidden", node.HiddenUnchanged)
+	}
+	return summary
+}
+
 // --- help overlay --------------------------------------------------------------
 
 func (m model) renderHelpOverlay() string {
+	// The filter line is built from the facets actually present, so it can
+	// never advertise a cycle step the report does not have.
+	nouns := make([]string, 0, len(m.facets)+1)
+	nouns = append(nouns, "all")
+	for _, facet := range m.facets {
+		nouns = append(nouns, m.facetNoun(facet, 2))
+	}
+
 	block := strings.Join([]string{
-		ui.Style.Brand.Render("⬢ tiv") + " state console — keys",
+		ui.Style.Brand.Render("⬢ tiv") + " " + m.title() + " — keys",
 		"",
 		m.help.FullHelpView(m.keys.FullHelp()),
 		"",
 		ui.Style.Muted.Render("/ searches addresses, then n and N walk the matches"),
-		ui.Style.Muted.Render("m cycles all → resources → data sources · p cycles providers · filters combine"),
+		ui.Style.Muted.Render("m cycles " + strings.Join(nouns, " → ") + " · p cycles providers · filters combine"),
 		ui.Style.Muted.Render(ui.Style.Arrow.Render(upstream.glyph()) + " and " + ui.Style.Arrow.Render(downstream.glyph()) +
 			" mark the selected resource's dependencies and dependents"),
 		"",
@@ -238,6 +315,51 @@ func (m model) renderHelpOverlay() string {
 }
 
 // --- shared helpers ------------------------------------------------------------
+
+// shortHelp is the footer key list, offering the unchanged toggle only on a
+// plan that has something to reveal.
+func (m model) shortHelp() []key.Binding {
+	hints := m.keys.ShortHelp()
+	if !m.hasUnchanged() {
+		return hints
+	}
+	return slices.Insert(hints, len(hints)-2, m.keys.ShowUnchanged)
+}
+
+// title names the console for the header and the help overlay.
+func (m model) title() string {
+	if m.isPlan() {
+		return "plan console"
+	}
+	return "state console"
+}
+
+// facetColor is the colour keyed to a facet value: an action for a plan, a
+// resource mode for state.
+func (m model) facetColor(facet string) color.Color {
+	if m.isPlan() {
+		return ui.ActionColor(facet)
+	}
+	return ui.ModeColor(facet)
+}
+
+// facetNoun names a facet value for display, pluralised for count. Action names
+// already read as labels, so a plan uses them as they are.
+func (m model) facetNoun(facet string, count int) string {
+	if m.isPlan() {
+		return facet
+	}
+	return modeNoun(facet, count)
+}
+
+// nodeLabel says what one node is: what the plan will do to it, or what kind of
+// resource it is in state.
+func (m model) nodeLabel(node *resource) string {
+	if m.isPlan() {
+		return node.ActionLabel
+	}
+	return modeNoun(node.Mode, 1)
+}
 
 // modeNoun names a resource mode for display, pluralised for count.
 //

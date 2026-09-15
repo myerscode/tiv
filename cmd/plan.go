@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/terraform"
@@ -20,18 +21,21 @@ var (
 	planChdir    string
 	planVars     []string
 	planVarFiles []string
+	planConsole  bool
+	planBrowser  bool
 )
 
 var planCmd = &cobra.Command{
 	Use:   "plan",
-	Short: "Visualize a Terraform plan in the browser",
+	Short: "Visualize a Terraform plan in the browser or the terminal",
 	Long: "Visualize a Terraform plan in the browser: what will be added,\n" +
 		"changed, and destroyed, with attribute diffs and a dependency graph.\n\n" +
 		"The plan is read from (in order of precedence):\n" +
 		"  1. the --plan flag\n" +
 		"  2. piped stdin, e.g. terraform show -json plan.out | tiv plan\n" +
 		"  3. " + plan.DefaultFileName + " in the current directory\n" +
-		"  4. running terraform plan for you in the current directory",
+		"  4. running terraform plan for you in the current directory\n\n" +
+		"Pass --console to read the report in the terminal instead of the browser.",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
@@ -50,6 +54,12 @@ var planCmd = &cobra.Command{
 			return err
 		}
 
+		if planConsole {
+			if cmd.Flags().Changed("port") || cmd.Flags().Changed("open") {
+				ui.Debug("ignoring --port and --open; they only apply to the browser report")
+			}
+			return console.Run(cmd.Context(), report)
+		}
 		return server.Serve(cmd.Context(), report, server.Options{Port: planPort, Open: planOpen})
 	},
 }
@@ -61,6 +71,9 @@ func init() {
 	planCmd.Flags().StringVar(&planChdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
 	planCmd.Flags().StringArrayVar(&planVars, "var", nil, "set a Terraform input variable, e.g. --var 'region=eu-west-1' (repeatable, passed through to terraform plan)")
 	planCmd.Flags().StringArrayVar(&planVarFiles, "var-file", nil, "path to a Terraform variable file (repeatable, passed through to terraform plan)")
+	planCmd.Flags().BoolVar(&planConsole, "console", false, "render the report as an interactive terminal UI")
+	planCmd.Flags().BoolVar(&planBrowser, "browser", false, "serve the report in the browser (the current default)")
+	planCmd.MarkFlagsMutuallyExclusive("console", "browser")
 
 	rootCmd.AddCommand(planCmd)
 }

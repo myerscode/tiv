@@ -25,14 +25,15 @@ var (
 
 var stateCmd = &cobra.Command{
 	Use:   "state",
-	Short: "Visualize Terraform state in the browser",
+	Short: "Visualize Terraform state in the browser or the terminal",
 	Long: "Visualize Terraform state in the browser: every resource with its\n" +
 		"attributes, grouped by module, with outputs and a dependency graph.\n\n" +
 		"The state is read from (in order of precedence):\n" +
 		"  1. the --state flag (state JSON or a raw .tfstate file)\n" +
 		"  2. piped stdin, e.g. terraform show -json | tiv state\n" +
 		"  3. " + state.DefaultFileName + " or " + state.RawFileName + " in the current directory\n" +
-		"  4. running terraform show for you (falling back to scanning HCL files)",
+		"  4. running terraform show for you (falling back to scanning HCL files)\n\n" +
+		"Pass --console to read the report in the terminal instead of the browser.",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 

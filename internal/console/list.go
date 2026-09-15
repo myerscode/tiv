@@ -66,7 +66,7 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 		label = ui.Style.Strong
 	}
 
-	row := marker + lipgloss.NewStyle().Foreground(ui.ModeColor(node.Mode)).Render("●") +
+	row := marker + lipgloss.NewStyle().Foreground(m.facetColor(node.facet())).Render(m.nodeMark(node)) +
 		" " + label.Render(node.Address)
 	if glyph := rel.glyph(); glyph != "" {
 		row += " " + ui.Style.Arrow.Render(glyph)
@@ -82,20 +82,11 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 	if !m.expanded[node.Address] {
 		return lines
 	}
-	if len(node.Attrs) == 0 {
-		return append(lines, ui.Style.Muted.Render(indent+"(no attributes recorded)"))
-	}
-	// Every line has to occupy exactly one screen row: renderListBody measures a
+	// Every line must occupy exactly one screen row: renderListBody measures a
 	// row by the number of lines it is given, so one that wrapped would shift
 	// everything below it out of step with the scroll maths.
-	for _, attr := range node.Attrs {
-		prefix := indent + attr.Name + " = "
-		style := ui.Style.Muted
-		if attr.Sensitive {
-			style = ui.Style.Sensitive
-		}
-		value := truncateTo(attr.Value, max(m.width-ansi.StringWidth(prefix), 4))
-		lines = append(lines, clipTo(ui.Style.Subtle.Render(prefix)+style.Render(value), m.width))
+	for _, line := range m.detailLines(node, indent, max(m.width-ansi.StringWidth(indent), 8)) {
+		lines = append(lines, clipTo(line, m.width))
 	}
 	return lines
 }
