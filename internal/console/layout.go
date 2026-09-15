@@ -8,14 +8,25 @@ import (
 	"github.com/myerscode/tiv/internal/view"
 )
 
-// resource is one state resource placed in the layered layout.
+// resource is one entry in the layered layout: a resource in state, or a
+// planned change to one.
 type resource struct {
 	Address  string
 	Label    string // display name: address with the module prefix trimmed
 	Module   string // owning module's display name, "root" at the root
 	Mode     string // managed or data
 	Provider string
-	Attrs    []view.Attr
+
+	// Attrs holds state values and Rows holds a plan's attribute diff, so
+	// whichever report built the layout decides which one is populated.
+	Attrs []view.Attr
+	Rows  []view.AttrDiff
+
+	// Action, ActionLabel, and HiddenUnchanged describe a planned change and
+	// are empty for a state report.
+	Action          string
+	ActionLabel     string
+	HiddenUnchanged int
 
 	// DependsOn and UsedBy mirror the view model's dependency chips and
 	// drive both the ←/→ navigation and the connector arrows.
@@ -25,25 +36,20 @@ type resource struct {
 	Col, Row int // position in the layered layout
 }
 
-// layout is the layered arrangement of a state report: resources
-// with no dependencies in column 0, each dependent to the right of what it
-// depends on.
+// layout is the layered arrangement of a report: resources with no
+// dependencies in column 0, each dependent to the right of what it depends on.
 type layout struct {
 	Columns [][]*resource
 	ByAddr  map[string]*resource
 }
 
-// buildLayout flattens a StateView into layered columns. The layer
-// of a resource is one past the deepest of its dependencies, considering
-// only dependencies that are themselves in the report.
-func buildLayout(sv *view.StateView) *layout {
-	grid := &layout{ByAddr: map[string]*resource{}}
-
+// buildStateLayout lays out the resources held in state.
+func buildStateLayout(sv *view.StateView) *layout {
 	var nodes []*resource
 	for _, module := range sv.Modules {
 		for i := range module.Resources {
 			r := &module.Resources[i]
-			node := &resource{
+			nodes = append(nodes, &resource{
 				Address:   r.Address,
 				Label:     terraform.ShortAddress(r.Address, module.Address),
 				Module:    module.Label,
@@ -52,10 +58,70 @@ func buildLayout(sv *view.StateView) *layout {
 				Attrs:     r.Attributes,
 				DependsOn: r.DependsOn,
 				UsedBy:    r.UsedBy,
-			}
-			nodes = append(nodes, node)
-			grid.ByAddr[node.Address] = node
+			})
 		}
+	}
+	return newLayout(nodes)
+}
+
+// buildPlanLayout lays out what a plan will do. The untouched resources are
+// laid out alongside the changes so the kind filter can reveal them without
+// rebuilding anything; they start hidden.
+func buildPlanLayout(pv *view.PlanView) *layout {
+	var nodes []*resource
+	for _, group := range [][]view.ModuleChanges{pv.Modules, pv.Untouched} {
+		for _, module := range group {
+			for i := range module.Changes {
+				nodes = append(nodes, planNode(&module.Changes[i], module))
+			}
+		}
+	}
+	return newLayout(nodes)
+}
+
+// planNode turns one planned change into a layout node.
+func planNode(c *view.ResourceChange, module view.ModuleChanges) *resource {
+	node := &resource{
+		Address:     c.Address,
+		Label:       terraform.ShortAddress(c.Address, module.Address),
+		Module:      module.Label,
+		Mode:        c.Mode,
+		Provider:    c.Provider,
+		Action:      c.Action,
+		ActionLabel: c.ActionLabel,
+		DependsOn:   c.DependsOn,
+		UsedBy:      c.UsedBy,
+	}
+
+	// Nothing is happening to an untouched resource, so a before-and-after
+	// reading of it would be noise. It carries plain values instead, the same
+	// way a resource in state does.
+	if c.Action == view.ActionNoop {
+		node.Attrs = currentValues(c.Rows)
+		return node
+	}
+
+	node.Rows = c.Rows
+	node.HiddenUnchanged = c.HiddenUnchanged
+	return node
+}
+
+// currentValues reads the settled side of a diff whose sides are equal.
+func currentValues(rows []view.AttrDiff) []view.Attr {
+	values := make([]view.Attr, 0, len(rows))
+	for _, row := range rows {
+		values = append(values, view.Attr{Name: row.Name, Value: row.Before, Sensitive: row.Sensitive})
+	}
+	return values
+}
+
+// newLayout arranges nodes into layered columns. The layer of a resource is
+// one past the deepest of its dependencies, considering only dependencies
+// that are themselves in the report.
+func newLayout(nodes []*resource) *layout {
+	grid := &layout{ByAddr: make(map[string]*resource, len(nodes))}
+	for _, node := range nodes {
+		grid.ByAddr[node.Address] = node
 	}
 
 	depth := layerDepths(grid.ByAddr)
@@ -81,7 +147,7 @@ func buildLayout(sv *view.StateView) *layout {
 
 // layerDepths computes each resource's column: 0 for resources with no
 // in-report dependencies, otherwise one past the deepest dependency. A
-// visited set guards against dependency cycles, which valid state should
+// visited set guards against dependency cycles, which a valid report should
 // not contain.
 func layerDepths(byAddr map[string]*resource) map[string]int {
 	depth := map[string]int{}
@@ -110,6 +176,33 @@ func layerDepths(byAddr map[string]*resource) map[string]int {
 		walk(addr, map[string]bool{})
 	}
 	return depth
+}
+
+// facet is the node's primary classification and the axis the kind filter
+// works on: the action a plan will take on it, or its mode in state. Action is
+// only ever set by a plan report.
+func (r *resource) facet() string {
+	if r.Action != "" {
+		return r.Action
+	}
+	return r.Mode
+}
+
+// facetsPresent lists the facet values the report actually contains, keeping
+// the given display order, so cycling the filter never lands on a value that
+// would hide everything.
+func facetsPresent(order []string, grid *layout) []string {
+	present := make(map[string]bool, len(order))
+	for _, node := range grid.ByAddr {
+		present[node.facet()] = true
+	}
+	var values []string
+	for _, value := range order {
+		if present[value] {
+			values = append(values, value)
+		}
+	}
+	return values
 }
 
 // MaxCol returns the index of the rightmost column, -1 when empty.

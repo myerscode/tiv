@@ -32,10 +32,10 @@ const (
 )
 
 // Run renders a report as an interactive terminal UI, blocking until the
-// user quits. Only state reports are supported so far; plan support follows.
+// user quits.
 func Run(ctx context.Context, report *view.Report) error {
-	if report.State == nil {
-		return fmt.Errorf("the console report supports state only for now; run tiv plan without --console")
+	if report.Plan == nil && report.State == nil {
+		return fmt.Errorf("the report has neither plan nor state to show")
 	}
 	if !term.IsTerminal(os.Stdout.Fd()) {
 		return fmt.Errorf("the console report needs an interactive terminal; drop --console or use --browser")
@@ -58,6 +58,7 @@ type keyMap struct {
 	ToggleView            key.Binding
 	FilterMode            key.Binding
 	FilterProvider        key.Binding
+	ShowUnchanged         key.Binding
 	Search                key.Binding
 	NextMatch, PrevMatch  key.Binding
 	Collapse              key.Binding
@@ -78,6 +79,7 @@ func newKeyMap() keyMap {
 		ToggleView:     key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "graph/list")),
 		FilterMode:     key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "kind")),
 		FilterProvider: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "provider")),
+		ShowUnchanged:  key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "unchanged")),
 		Search:         key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
 		NextMatch:      key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next match")),
 		PrevMatch:      key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "previous match")),
@@ -99,6 +101,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 		{k.Up, k.Down, k.Left, k.Right, k.Top, k.Bottom},
 		{k.Expand, k.Collapse, k.ToggleView},
 		{k.Search, k.NextMatch, k.PrevMatch},
-		{k.FilterMode, k.FilterProvider, k.Help, k.Close, k.Quit},
+		{k.FilterMode, k.FilterProvider, k.ShowUnchanged},
+		{k.Help, k.Close, k.Quit},
 	}
 }

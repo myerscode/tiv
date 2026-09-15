@@ -111,6 +111,12 @@ func (m model) cardLines(node *resource, rel relation) []string {
 		marker = ui.Style.Arrow.Render(glyph) + " "
 		labelW -= ansi.StringWidth(glyph) + 1
 	}
+	// A plan leads with its action sign, so the change survives a terminal
+	// that renders the border colour poorly or not at all.
+	if sign := actionSign(node.Action); sign != "" {
+		marker += lipgloss.NewStyle().Foreground(ui.ActionColor(node.Action)).Render(sign) + " "
+		labelW -= ansi.StringWidth(sign) + 1
+	}
 	badge := ""
 	if node.Mode == modeData {
 		badge = " " + ui.Style.Badge.Render(modeData)
@@ -121,19 +127,7 @@ func (m model) cardLines(node *resource, rel relation) []string {
 	if !m.expanded[node.Address] {
 		return lines
 	}
-	if len(node.Attrs) == 0 {
-		return append(lines, ui.Style.Muted.Render("(no attributes recorded)"))
-	}
-	for _, attr := range node.Attrs {
-		prefix := truncateTo(attr.Name, textW/2) + " = "
-		style := ui.Style.Muted
-		if attr.Sensitive {
-			style = ui.Style.Sensitive
-		}
-		value := truncateTo(attr.Value, max(textW-ansi.StringWidth(prefix), 4))
-		lines = append(lines, ui.Style.Subtle.Render(prefix)+style.Render(value))
-	}
-	return lines
+	return append(lines, m.detailLines(node, "", textW)...)
 }
 
 // renderCard boxes a card's precomputed lines. Selection fills the interior
@@ -144,7 +138,7 @@ func (m model) renderCard(card cardFrame, selected bool) string {
 		Width(cardWidth).
 		Padding(0, 1).
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(ui.ModeColor(card.node.Mode))
+		BorderForeground(m.facetColor(card.node.facet()))
 	if selected {
 		style = style.Border(lipgloss.ThickBorder()).Background(ui.ColorSelected)
 	}
