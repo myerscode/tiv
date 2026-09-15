@@ -85,3 +85,11 @@ func inline(text string) {
 func line(text string) {
 	_, _ = lipgloss.Println(text)
 }
+
+// Plural appends an "s" to noun unless count is exactly one.
+func Plural(count int, noun string) string {
+	if count == 1 {
+		return noun
+	}
+	return noun + "s"
+}
