@@ -24,10 +24,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clampColScroll()
 		return m, nil
 	case tea.KeyPressMsg:
+		var next tea.Model
+		var cmd tea.Cmd
 		if m.searching {
-			return m.updateSearch(msg)
+			next, cmd = m.updateSearch(msg)
+		} else {
+			next, cmd = m.updateKeys(msg)
 		}
-		return m.updateKeys(msg)
+		// Repaint rather than let the frame be diffed. Bubble Tea leaves stale
+		// cells behind when a line gets shorter, and the bodies here do that
+		// routinely: rows expand and collapse, the window scrolls, and the
+		// footer context changes length as the selection moves. Padding lines
+		// out cannot fix it, because trailing spaces are stripped before the
+		// diff runs. A frame this size costs nothing to redraw.
+		return next, tea.Batch(cmd, tea.ClearScreen)
 	}
 	return m, nil
 }
