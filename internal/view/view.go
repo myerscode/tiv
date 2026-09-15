@@ -25,6 +25,23 @@ type Report struct {
 	Graph *Graph     `json:"graph"`
 }
 
+// The actions a plan can take on a resource. Terraform expresses a replace as
+// a delete and a create together, so ActionReplace has no tfjson equivalent
+// and is derived. These are the display vocabulary shared by the browser
+// report, the terminal console, and the summary.
+const (
+	ActionCreate  = "create"
+	ActionUpdate  = "update"
+	ActionDelete  = "delete"
+	ActionReplace = "replace"
+	ActionRead    = "read"
+	ActionNoop    = "no-op"
+)
+
+// PlanActions lists the actions in report order, the order the browser shows
+// its chips and the console cycles its filter.
+var PlanActions = []string{ActionCreate, ActionUpdate, ActionDelete, ActionReplace, ActionRead}
+
 // PlanView is the "what will change" report.
 type PlanView struct {
 	Add       int `json:"add"`
@@ -153,15 +170,15 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 
 		action, label := classifyActions(rc.Change.Actions)
 		switch action {
-		case "create":
+		case ActionCreate:
 			pv.Add++
-		case "update":
+		case ActionUpdate:
 			pv.Change++
-		case "delete":
+		case ActionDelete:
 			pv.Destroy++
-		case "replace":
+		case ActionReplace:
 			pv.Replace++
-		case "read":
+		case ActionRead:
 			pv.Read++
 		default:
 			pv.Unchanged++
@@ -307,19 +324,19 @@ func classifyActions(actions tfjson.Actions) (string, string) {
 	switch {
 	case actions.Replace():
 		if actions.CreateBeforeDestroy() {
-			return "replace", "replace (create then delete)"
+			return ActionReplace, "replace (create then delete)"
 		}
-		return "replace", "replace (delete then create)"
+		return ActionReplace, "replace (delete then create)"
 	case actions.Create():
-		return "create", "create"
+		return ActionCreate, ActionCreate
 	case actions.Update():
-		return "update", "update"
+		return ActionUpdate, ActionUpdate
 	case actions.Delete():
-		return "delete", "delete"
+		return ActionDelete, ActionDelete
 	case actions.Read():
-		return "read", "read"
+		return ActionRead, ActionRead
 	default:
-		return "no-op", "no changes"
+		return ActionNoop, "no changes"
 	}
 }
 

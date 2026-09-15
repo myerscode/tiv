@@ -62,7 +62,7 @@ func buildDiff(change *tfjson.Change, action string) ([]AttrDiff, int) {
 		row.Changed = row.Before != row.After || row.Unknown
 
 		// Updates and replaces only show what changes.
-		if (action == "update" || action == "replace") && !row.Changed {
+		if (action == ActionUpdate || action == ActionReplace) && !row.Changed {
 			hidden++
 			continue
 		}
