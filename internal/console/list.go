@@ -85,6 +85,9 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 	if len(node.Attrs) == 0 {
 		return append(lines, ui.Style.Muted.Render(indent+"(no attributes recorded)"))
 	}
+	// Every line has to occupy exactly one screen row: renderListBody measures a
+	// row by the number of lines it is given, so one that wrapped would shift
+	// everything below it out of step with the scroll maths.
 	for _, attr := range node.Attrs {
 		prefix := indent + attr.Name + " = "
 		style := ui.Style.Muted
@@ -92,7 +95,7 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 			style = ui.Style.Sensitive
 		}
 		value := truncateTo(attr.Value, max(m.width-ansi.StringWidth(prefix), 4))
-		lines = append(lines, ui.Style.Subtle.Render(prefix)+style.Render(value))
+		lines = append(lines, clipTo(ui.Style.Subtle.Render(prefix)+style.Render(value), m.width))
 	}
 	return lines
 }
