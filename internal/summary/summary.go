@@ -381,7 +381,7 @@ func (s *Summary) Render() {
 		}
 		resources := fmt.Sprintf("%d", st.ManagedCount)
 		if st.DataCount > 0 {
-			resources += fmt.Sprintf(", %d %s", st.DataCount, plural(st.DataCount, "data source"))
+			resources += fmt.Sprintf(", %d %s", st.DataCount, ui.Plural(st.DataCount, "data source"))
 		}
 		ui.Label("Resources:")
 		ui.Println("%s", resources)
@@ -434,7 +434,7 @@ func (s *Summary) Render() {
 		}
 		resources := fmt.Sprintf("%d", h.ManagedCount)
 		if h.DataCount > 0 {
-			resources += fmt.Sprintf(", %d %s", h.DataCount, plural(h.DataCount, "data source"))
+			resources += fmt.Sprintf(", %d %s", h.DataCount, ui.Plural(h.DataCount, "data source"))
 		}
 		ui.Label("Resources:")
 		ui.Println("%s", resources)
@@ -470,14 +470,6 @@ func (s *Summary) Render() {
 		}
 	}
 
-}
-
-// plural appends an "s" to noun unless count is exactly one.
-func plural(count int, noun string) string {
-	if count == 1 {
-		return noun
-	}
-	return noun + "s"
 }
 
 // formatCounts renders a count map as "aws (11), random (1)", sorted by
