@@ -73,7 +73,7 @@ func (f frame) scrollFor(col, row, bodyH int) int {
 // renderColumn produces exactly bodyH lines for one column, drawing only the
 // cards that intersect the window.
 func (m model) renderColumn(column columnFrame, selected *resource, scroll, bodyH int) []string {
-	blank := strings.Repeat(" ", cardOuter)
+	blank := strings.Repeat(" ", cardWidth)
 	lines := make([]string, bodyH)
 	for i := range lines {
 		lines[i] = blank
@@ -99,7 +99,7 @@ func (m model) renderColumn(column columnFrame, selected *resource, scroll, body
 // cardLines builds a card's interior: module context, the resource label with
 // its relationship marker, and the attribute table when expanded.
 func (m model) cardLines(node *resource, rel relation) []string {
-	textW := cardWidth - 2 // one space of padding each side
+	textW := cardText
 
 	// Every card leads with its module, "root" included, so the reader always
 	// knows where a resource sits and collapsed cards share a height.
