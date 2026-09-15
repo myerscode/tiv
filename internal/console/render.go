@@ -14,10 +14,14 @@ import (
 
 // Geometry of the layered graph body.
 const (
-	cardWidth   = 34            // interior width of a card
-	cardOuter   = cardWidth + 2 // plus left/right border
-	gutterWidth = 5             // gap between columns, room for connectors
-	colStride   = cardOuter + gutterWidth
+	// cardWidth is the card's total rendered width. lipgloss counts the border
+	// and padding inside Width, so the text budget is four cells less: one
+	// border and one pad on each side. Emitting a wider line would wrap it,
+	// and newFrame measures a card as one screen row per line it is given.
+	cardWidth   = 34
+	cardText    = cardWidth - 4
+	gutterWidth = 5 // gap between columns, room for connectors
+	colStride   = cardWidth + gutterWidth
 	headerRows  = 3
 	footerRows  = 3
 )
