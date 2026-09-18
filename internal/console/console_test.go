@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/teatest/v2"
+	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/fixtures"
 	"github.com/myerscode/tiv/internal/view"
@@ -25,10 +26,9 @@ const (
 )
 
 // start runs the console for a report at the standard size.
-func start(t *testing.T, report *view.Report, opts ...teatest.TestOption) *teatest.TestModel {
+func start(t *testing.T, report *view.Report) *teatest.TestModel {
 	t.Helper()
-	opts = append([]teatest.TestOption{teatest.WithInitialTermSize(width, height)}, opts...)
-	return teatest.NewTestModel(t, console.NewModel(report), opts...)
+	return teatest.NewTestModel(t, console.NewModel(report), teatest.WithInitialTermSize(width, height))
 }
 
 // press sends one key. Printable keys carry their text, as a terminal would
@@ -59,6 +59,78 @@ func frame(t *testing.T, tm *teatest.TestModel) string {
 	return ansi.Strip(model.View().Content)
 }
 
+// lines splits a frame, right-trimmed, dropping the empty tail a final
+// newline leaves behind.
+func lines(f string) []string {
+	out := strings.Split(f, "\n")
+	for i := range out {
+		out[i] = strings.TrimRight(out[i], " ")
+	}
+	if len(out) > 0 && out[len(out)-1] == "" {
+		out = out[:len(out)-1]
+	}
+	return out
+}
+
+// footer is the line naming the current selection: the one just under the
+// rule that separates the body from the hints.
+func footer(t *testing.T, f string) string {
+	t.Helper()
+	ls := lines(f)
+	for i := len(ls) - 1; i > 0; i-- {
+		if strings.HasPrefix(ls[i], "─") {
+			return ls[i+1]
+		}
+	}
+	t.Fatal("frame has no footer rule")
+	return ""
+}
+
+// smallState is three resources across two modules with one cross-module
+// dependency, so every test knows exactly where each card sits:
+//
+//	column 0: aws_s3_bucket.assets (root), module.cdn.aws_acm_certificate.site
+//	column 1: module.cdn.aws_cloudfront_kvs.site (depends on both)
+func smallState(t *testing.T) *view.Report {
+	t.Helper()
+	report, err := view.BuildState(fixtures.State(t, &tfjson.StateModule{
+		Resources: []*tfjson.StateResource{
+			fixtures.Resource("aws_s3_bucket.assets", map[string]any{"bucket": "brew-and-bean-assets", "region": "us-east-1"}),
+		},
+		ChildModules: []*tfjson.StateModule{{
+			Address: "module.cdn",
+			Resources: []*tfjson.StateResource{
+				fixtures.Resource("module.cdn.aws_acm_certificate.site", map[string]any{"domain_name": "brewandbean.coffee"}),
+				fixtures.Resource("module.cdn.aws_cloudfront_kvs.site", map[string]any{"enabled": true},
+					"aws_s3_bucket.assets", "module.cdn.aws_acm_certificate.site"),
+			},
+		}},
+	}, nil), "/work/shop")
+	if err != nil {
+		t.Fatalf("building state report: %v", err)
+	}
+	return report
+}
+
+// smallPlan is one change of each visible kind plus a no-op, across two
+// modules.
+func smallPlan(t *testing.T) *view.Report {
+	t.Helper()
+	before := map[string]any{"name": "old", "tags": "a"}
+	after := map[string]any{"name": "new", "tags": "a"}
+	report, err := view.BuildPlan(fixtures.Plan(t,
+		fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionCreate}, nil, after),
+		fixtures.Change("aws_budgets_budget.monthly", tfjson.Actions{tfjson.ActionDelete}, before, nil),
+		fixtures.Change("module.cdn.aws_cloudfront_kvs.site", tfjson.Actions{tfjson.ActionUpdate}, before, after),
+		fixtures.Change("module.cdn.aws_cloudfront_function.rw", tfjson.Actions{tfjson.ActionDelete, tfjson.ActionCreate}, before, after),
+		fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop}, before, before),
+	), "/work/shop")
+	if err != nil {
+		t.Fatalf("building plan report: %v", err)
+	}
+	return report
+}
+
 func TestConsole_stateRendersReport(t *testing.T) {
 	t.Parallel()
 
@@ -82,5 +154,154 @@ func TestConsole_stateRendersReport(t *testing.T) {
 	}
 	if !strings.Contains(f, "┏") {
 		t.Error("no card is drawn as selected")
+	}
+}
+
+func TestConsole_planRendersChanges(t *testing.T) {
+	t.Parallel()
+
+	tm := start(t, smallPlan(t))
+	f := frame(t, tm)
+
+	for _, want := range []string{
+		"plan console",
+		"+1 add", "~1 change", "−1 destroy", "±1 replace", "1 unchanged (u)",
+		// The legend keys only the actions present.
+		"■ create", "■ update", "■ delete", "■ replace",
+		// Cards lead with their action sign.
+		"+ aws_s3_bucket.assets",
+		"− aws_budgets_budget.monthly",
+		"~ aws_cloudfront_kvs.site",
+		"± aws_cloudfront_function.rw",
+	} {
+		if !strings.Contains(f, want) {
+			t.Errorf("frame is missing %q", want)
+		}
+	}
+	if strings.Contains(f, "■ read") {
+		t.Error("legend keys read, which this plan does not have")
+	}
+	if strings.Contains(f, "aws_route53_zone.shop") {
+		t.Error("the no-op is shown without being asked for")
+	}
+}
+
+func TestConsole_expandShowsAttributes(t *testing.T) {
+	t.Parallel()
+
+	t.Run("state resource shows its values", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallState(t))
+		press(tm, "space")
+		f := frame(t, tm)
+		for _, want := range []string{"bucket = brew-and-bean-assets", "region = us-east-1"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("expanded card is missing %q", want)
+			}
+		}
+	})
+
+	t.Run("plan change shows before and after", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallPlan(t))
+		// First card is the delete in root: only a before side.
+		press(tm, "space")
+		f := frame(t, tm)
+		if !strings.Contains(f, "- old") {
+			t.Error("delete is missing its before value")
+		}
+		if strings.Contains(f, "+ old") || strings.Contains(f, "+ new") {
+			t.Error("delete shows an after side it cannot have")
+		}
+	})
+
+	t.Run("x collapses everything", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallState(t))
+		press(tm, "space", "j", "space", "x")
+		f := frame(t, tm)
+		if strings.Contains(f, " = ") {
+			t.Error("attributes are still shown after collapsing all")
+		}
+	})
+}
+
+func TestConsole_navigation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		keys []string
+		want string // address the footer names afterwards
+	}{
+		{name: "starts on the first card", keys: nil, want: "aws_s3_bucket.assets"},
+		{name: "j moves down the column", keys: []string{"j"}, want: "module.cdn.aws_acm_certificate.site"},
+		{name: "k moves back up", keys: []string{"j", "k"}, want: "aws_s3_bucket.assets"},
+		{name: "k at the top stays put", keys: []string{"k"}, want: "aws_s3_bucket.assets"},
+		{name: "l follows a dependency to the right", keys: []string{"l"}, want: "module.cdn.aws_cloudfront_kvs.site"},
+		{name: "h follows it back", keys: []string{"l", "h"}, want: "aws_s3_bucket.assets"},
+		{name: "G jumps to the bottom of the column", keys: []string{"G"}, want: "module.cdn.aws_acm_certificate.site"},
+		{name: "g jumps back to the top", keys: []string{"G", "g"}, want: "aws_s3_bucket.assets"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tm := start(t, smallState(t))
+			press(tm, tt.keys...)
+			if got := footer(t, frame(t, tm)); !strings.HasPrefix(got, tt.want) {
+				t.Errorf("footer = %q, want it to name %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestConsole_cycleBodies(t *testing.T) {
+	t.Parallel()
+
+	// Start on the key-value store, the only resource in column 1, so each
+	// body has an unambiguous place for the selection to land.
+	tests := []struct {
+		name       string
+		keys       []string
+		wantFooter string
+		wantBody   string // something only that body draws
+	}{
+		{
+			name:       "t once is the flat list, same resource",
+			keys:       []string{"l", "t"},
+			wantFooter: "module.cdn.aws_cloudfront_kvs.site",
+			wantBody:   "▌ ●",
+		},
+		{
+			name:       "t twice is the modules, landing on the owner",
+			keys:       []string{"l", "t", "t"},
+			wantFooter: "module.cdn  2 resources",
+			wantBody:   "┃ module.cdn",
+		},
+		{
+			// Leaving the module view lands on the module's first resource by
+			// address, not the one the reader came from: the certificate, not
+			// the key-value store.
+			name:       "t three times is the graph again, on the module's first resource",
+			keys:       []string{"l", "t", "t", "t"},
+			wantFooter: "module.cdn.aws_acm_certificate.site",
+			wantBody:   "╭",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tm := start(t, smallState(t))
+			press(tm, tt.keys...)
+			f := frame(t, tm)
+			if got := footer(t, f); !strings.HasPrefix(got, tt.wantFooter) {
+				t.Errorf("footer = %q, want it to start %q", got, tt.wantFooter)
+			}
+			if !strings.Contains(f, tt.wantBody) {
+				t.Errorf("frame does not look like the expected body; missing %q", tt.wantBody)
+			}
+		})
 	}
 }
