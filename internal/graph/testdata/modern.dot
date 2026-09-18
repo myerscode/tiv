@@ -1,0 +1,15 @@
+digraph G {
+  rankdir = "RL";
+  node [shape = rect, fontname = "sans-serif"];
+  "aws_route53_record.www" [label="aws_route53_record.www"];
+  "aws_route53_zone.shop" [label="aws_route53_zone.shop"];
+  "aws_s3_bucket.website" [label="aws_s3_bucket.website"];
+  "aws_s3_bucket_policy.website" [label="aws_s3_bucket_policy.website"];
+  "aws_s3_bucket_website_configuration.website" [label="aws_s3_bucket_website_configuration.website"];
+  "data.aws_caller_identity.current" [label="data.aws_caller_identity.current"];
+  "aws_route53_record.www" -> "aws_route53_zone.shop";
+  "aws_route53_record.www" -> "aws_s3_bucket_website_configuration.website";
+  "aws_s3_bucket_policy.website" -> "aws_s3_bucket.website";
+  "aws_s3_bucket_policy.website" -> "data.aws_caller_identity.current";
+  "aws_s3_bucket_website_configuration.website" -> "aws_s3_bucket.website";
+}

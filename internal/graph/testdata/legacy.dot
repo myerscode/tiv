@@ -1,0 +1,29 @@
+digraph {
+	compound = "true"
+	newrank = "true"
+	subgraph "root" {
+		"[root] aws_route53_record.www (expand)" [label = "aws_route53_record.www", shape = "box"]
+		"[root] aws_route53_zone.shop (expand)" [label = "aws_route53_zone.shop", shape = "box"]
+		"[root] aws_s3_bucket.website (expand)" [label = "aws_s3_bucket.website", shape = "box"]
+		"[root] aws_s3_bucket_policy.website (expand)" [label = "aws_s3_bucket_policy.website", shape = "box"]
+		"[root] aws_s3_bucket_website_configuration.website (expand)" [label = "aws_s3_bucket_website_configuration.website", shape = "box"]
+		"[root] data.aws_caller_identity.current (expand)" [label = "data.aws_caller_identity.current", shape = "box"]
+		"[root] output.website_url" [label = "output.website_url", shape = "note"]
+		"[root] provider[\"registry.terraform.io/hashicorp/aws\"]" [label = "provider[\"registry.terraform.io/hashicorp/aws\"]", shape = "diamond"]
+		"[root] var.bucket_name" [label = "var.bucket_name", shape = "note"]
+		"[root] aws_route53_record.www (expand)" -> "[root] aws_route53_zone.shop (expand)"
+		"[root] aws_route53_record.www (expand)" -> "[root] aws_s3_bucket_website_configuration.website (expand)"
+		"[root] aws_route53_zone.shop (expand)" -> "[root] provider[\"registry.terraform.io/hashicorp/aws\"]"
+		"[root] aws_s3_bucket.website (expand)" -> "[root] provider[\"registry.terraform.io/hashicorp/aws\"]"
+		"[root] aws_s3_bucket.website (expand)" -> "[root] var.bucket_name"
+		"[root] aws_s3_bucket_policy.website (expand)" -> "[root] aws_s3_bucket.website (expand)"
+		"[root] aws_s3_bucket_policy.website (expand)" -> "[root] data.aws_caller_identity.current (expand)"
+		"[root] aws_s3_bucket_website_configuration.website (expand)" -> "[root] aws_s3_bucket.website (expand)"
+		"[root] data.aws_caller_identity.current (expand)" -> "[root] provider[\"registry.terraform.io/hashicorp/aws\"]"
+		"[root] output.website_url" -> "[root] aws_s3_bucket_website_configuration.website (expand)"
+		"[root] provider[\"registry.terraform.io/hashicorp/aws\"] (close)" -> "[root] aws_route53_record.www (expand)"
+		"[root] provider[\"registry.terraform.io/hashicorp/aws\"] (close)" -> "[root] aws_s3_bucket_policy.website (expand)"
+		"[root] root" -> "[root] output.website_url"
+		"[root] root" -> "[root] provider[\"registry.terraform.io/hashicorp/aws\"] (close)"
+	}
+}
