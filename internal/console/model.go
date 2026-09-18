@@ -18,6 +18,7 @@ type bodyView int
 const (
 	graphBody bodyView = iota
 	listBody
+	moduleBody
 )
 
 // model is the bubbletea model for the console report.
@@ -27,11 +28,12 @@ const (
 // mutators in update.go take pointer receivers so they can act on that copy
 // in place; they are never called on a shared instance.
 type model struct {
-	report *view.Report
-	layout *layout
-	keys   keyMap
-	help   help.Model
-	search textinput.Model
+	report   *view.Report
+	layout   *layout // resources
+	byModule *layout // the same resources condensed to one node per module
+	keys     keyMap
+	help     help.Model
+	search   textinput.Model
 
 	width, height int
 	ready         bool
@@ -86,6 +88,7 @@ func newModel(report *view.Report) model {
 	m := model{
 		report:    report,
 		layout:    grid,
+		byModule:  buildModuleLayout(grid, wiringOf(report)),
 		keys:      newKeyMap(),
 		help:      help.New(),
 		search:    input,
@@ -103,6 +106,31 @@ func (m model) hasUnchanged() bool {
 	return m.isPlan() && len(m.report.Plan.Untouched) > 0
 }
 
+// grid is the layout the active body reads: resources, or the same resources
+// condensed into their modules. Everything downstream of this — layering,
+// windowing, navigation, connectors, search — works the same either way.
+func (m model) grid() *layout {
+	if m.body == moduleBody {
+		return m.byModule
+	}
+	return m.layout
+}
+
+// wiringOf keys each module's wiring by its display label, which is how the
+// layout names modules. Only a plan records any.
+func wiringOf(report *view.Report) map[string]view.ModuleWiring {
+	wiring := map[string]view.ModuleWiring{}
+	if report.Plan == nil {
+		return wiring
+	}
+	for _, group := range [][]view.ModuleChanges{report.Plan.Modules, report.Plan.Untouched} {
+		for _, module := range group {
+			wiring[module.Label] = module.Wiring
+		}
+	}
+	return wiring
+}
+
 // isPlan reports whether the console is showing a plan. The report's populated
 // view decides, so a mislabelled Kind cannot send rendering down the wrong
 // path.
@@ -112,10 +140,15 @@ func (m model) Init() tea.Cmd { return nil }
 
 // --- filtering and visibility ------------------------------------------------
 
-// nodeVisible applies the facet and provider filters.
+// nodeVisible applies the facet and provider filters. A module stands or falls
+// with its contents, so filtering by action or provider narrows the module view
+// to the modules that still hold something.
 func (m model) nodeVisible(node *resource) bool {
 	if node == nil {
 		return false
+	}
+	if node.Members != nil {
+		return slices.ContainsFunc(node.Members, m.nodeVisible)
 	}
 	// A plan is about what changes, so what it leaves alone stays out of the
 	// way until asked for.
@@ -135,11 +168,11 @@ func (m model) nodeVisible(node *resource) bool {
 // Navigation uses it between frames; rendering uses the precomputed frame in
 // render.go instead, which already knows the same set.
 func (m model) visibleRows(col int) []int {
-	if col < 0 || col > m.layout.MaxCol() {
+	if col < 0 || col > m.grid().MaxCol() {
 		return nil
 	}
 	var rows []int
-	for row, node := range m.layout.Columns[col] {
+	for row, node := range m.grid().Columns[col] {
 		if m.nodeVisible(node) {
 			rows = append(rows, row)
 		}
@@ -149,7 +182,7 @@ func (m model) visibleRows(col int) []int {
 
 // anyVisible reports whether any resource survives the active filters.
 func (m model) anyVisible() bool {
-	for _, column := range m.layout.Columns {
+	for _, column := range m.grid().Columns {
 		if slices.ContainsFunc(column, m.nodeVisible) {
 			return true
 		}
@@ -168,7 +201,7 @@ func (m model) emptyMessage() string {
 		}
 		return "No changes. This plan does nothing."
 	}
-	if len(m.layout.ByAddr) == 0 {
+	if len(m.grid().ByAddr) == 0 {
 		return "This state contains no resources."
 	}
 	return "No resources match the active filters. Press m or p to clear them."
@@ -177,7 +210,7 @@ func (m model) emptyMessage() string {
 // listItems flattens visible resources in column order for list mode.
 func (m model) listItems() []*resource {
 	var items []*resource
-	for _, column := range m.layout.Columns {
+	for _, column := range m.grid().Columns {
 		for _, node := range column {
 			if m.nodeVisible(node) {
 				items = append(items, node)
@@ -188,7 +221,7 @@ func (m model) listItems() []*resource {
 }
 
 func (m model) firstVisible() (int, int) {
-	for col := 0; col <= m.layout.MaxCol(); col++ {
+	for col := 0; col <= m.grid().MaxCol(); col++ {
 		if rows := m.visibleRows(col); len(rows) > 0 {
 			return col, rows[0]
 		}
@@ -205,19 +238,31 @@ func (m model) selected() *resource {
 		}
 		return nil
 	}
-	return m.layout.At(m.col, m.row)
+	return m.grid().At(m.col, m.row)
 }
 
-// matchList returns the visible resources whose address contains query, in
-// the same order the list body shows them. query must already be lowercased.
+// matchList returns the visible nodes whose address contains query, in the same
+// order the list body shows them. query must already be lowercased.
+//
+// A module matches on the resources it holds as well as its own name, so
+// searching for a resource still finds it while reading the module view.
 func (m model) matchList(query string) []*resource {
 	var out []*resource
 	for _, node := range m.listItems() {
-		if strings.Contains(strings.ToLower(node.Address), query) {
+		if matchesQuery(node, query) {
 			out = append(out, node)
 		}
 	}
 	return out
+}
+
+func matchesQuery(node *resource, query string) bool {
+	if strings.Contains(strings.ToLower(node.Address), query) {
+		return true
+	}
+	return slices.ContainsFunc(node.Members, func(member *resource) bool {
+		return strings.Contains(strings.ToLower(member.Address), query)
+	})
 }
 
 // --- relationships ------------------------------------------------------------

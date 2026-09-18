@@ -105,13 +105,10 @@ func (m model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case key.Matches(msg, keys.ToggleView):
-		if m.body == graphBody {
-			m.syncListToGraph()
-			m.body = listBody
-		} else {
-			m.syncGraphToList()
-			m.body = graphBody
-		}
+		m.cycleBody()
+		// The match count described the layout just left. n and N recompute
+		// it against the new one, so until then the footer says nothing false.
+		m.searchMsg = ""
 		return m, nil
 
 	case key.Matches(msg, keys.Expand):
@@ -207,7 +204,7 @@ func (m *model) step(delta int) {
 // still reachable; the closest wins. With nothing connected in that
 // direction the cursor steps to the nearest row of the next occupied column.
 func (m *model) jumpAcross(direction int) {
-	current := m.layout.At(m.col, m.row)
+	current := m.grid().At(m.col, m.row)
 	if current == nil {
 		return
 	}
@@ -219,7 +216,7 @@ func (m *model) jumpAcross(direction int) {
 
 	var target *resource
 	for _, addr := range addrs {
-		node := m.layout.ByAddr[addr]
+		node := m.grid().ByAddr[addr]
 		if node == nil || !m.nodeVisible(node) {
 			continue
 		}
@@ -237,7 +234,7 @@ func (m *model) jumpAcross(direction int) {
 		return
 	}
 
-	for col := m.col + direction; col >= 0 && col <= m.layout.MaxCol(); col += direction {
+	for col := m.col + direction; col >= 0 && col <= m.grid().MaxCol(); col += direction {
 		if rows := m.visibleRows(col); len(rows) > 0 {
 			m.col, m.row = col, nearestInt(rows, m.row)
 			m.clampColScroll()
@@ -248,7 +245,7 @@ func (m *model) jumpAcross(direction int) {
 
 // settleSelection re-homes the cursor after a filter change hides it.
 func (m *model) settleSelection() {
-	if m.nodeVisible(m.layout.At(m.col, m.row)) {
+	if m.nodeVisible(m.grid().At(m.col, m.row)) {
 		m.clampListSelection()
 		return
 	}
@@ -283,7 +280,7 @@ func (m *model) clampColScroll() {
 // --- body sync ----------------------------------------------------------------
 
 func (m *model) syncListToGraph() {
-	selected := m.layout.At(m.col, m.row)
+	selected := m.grid().At(m.col, m.row)
 	if selected == nil {
 		m.listSel = 0
 		return
@@ -297,14 +294,48 @@ func (m *model) syncListToGraph() {
 	m.listSel = 0
 }
 
-func (m *model) syncGraphToList() {
-	items := m.listItems()
-	if m.listSel < 0 || m.listSel >= len(items) {
-		return
+// cycleBody steps through the three readings of a report: the dependency graph,
+// the flat list, and the modules those resources sit in. The selection follows,
+// so whatever the reader was looking at stays under the cursor: entering the
+// module view lands on the module owning the selected resource, and leaving it
+// lands on that module's first resource.
+func (m *model) cycleBody() {
+	switch m.body {
+	case graphBody:
+		m.syncListToGraph()
+		m.body = listBody
+	case listBody:
+		selected := m.selected()
+		m.body = moduleBody
+		m.selectOwningModule(selected)
+	default:
+		selected := m.selected()
+		m.body = graphBody
+		m.selectFirstMember(selected)
 	}
-	node := items[m.listSel]
-	m.col, m.row = node.Col, node.Row
-	m.clampColScroll()
+}
+
+// selectOwningModule puts the cursor on the module that holds a resource, or
+// re-homes it when there is nothing to follow.
+func (m *model) selectOwningModule(resource *resource) {
+	if resource != nil {
+		if module := m.grid().ByAddr[resource.Module]; module != nil {
+			m.col, m.row = module.Col, module.Row
+		}
+	}
+	m.settleSelection()
+}
+
+// selectFirstMember puts the cursor on the first visible resource inside a
+// module, or re-homes it when there is nothing to follow.
+func (m *model) selectFirstMember(module *resource) {
+	if module != nil {
+		if at := slices.IndexFunc(module.Members, m.nodeVisible); at >= 0 {
+			m.selectResource(module.Members[at])
+			return
+		}
+	}
+	m.settleSelection()
 }
 
 // --- search -------------------------------------------------------------------

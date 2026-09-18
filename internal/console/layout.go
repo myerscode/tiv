@@ -2,6 +2,7 @@ package console
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 
 	"github.com/myerscode/tiv/internal/terraform"
@@ -21,6 +22,12 @@ type resource struct {
 	// whichever report built the layout decides which one is populated.
 	Attrs []view.Attr
 	Rows  []view.AttrDiff
+
+	// Members are the resources inside a module and Wiring is what the module is
+	// passed and declares. Both are set only on the module nodes that
+	// buildModuleLayout produces, and only a plan records any wiring.
+	Members []*resource
+	Wiring  view.ModuleWiring
 
 	// Action, ActionLabel, and HiddenUnchanged describe a planned change and
 	// are empty for a state report.
@@ -61,7 +68,7 @@ func buildStateLayout(sv *view.StateView) *layout {
 			})
 		}
 	}
-	return newLayout(nodes)
+	return newLayout(nodes, compareResources)
 }
 
 // buildPlanLayout lays out what a plan will do. The untouched resources are
@@ -76,7 +83,7 @@ func buildPlanLayout(pv *view.PlanView) *layout {
 			}
 		}
 	}
-	return newLayout(nodes)
+	return newLayout(nodes, compareResources)
 }
 
 // planNode turns one planned change into a layout node.
@@ -115,10 +122,10 @@ func currentValues(rows []view.AttrDiff) []view.Attr {
 	return values
 }
 
-// newLayout arranges nodes into layered columns. The layer of a resource is
-// one past the deepest of its dependencies, considering only dependencies
-// that are themselves in the report.
-func newLayout(nodes []*resource) *layout {
+// newLayout arranges nodes into layered columns, ordering each column by
+// compare. The layer of a node is one past the deepest of its dependencies,
+// considering only dependencies that are themselves in the report.
+func newLayout(nodes []*resource, compare func(a, b *resource) int) *layout {
 	grid := &layout{ByAddr: make(map[string]*resource, len(nodes))}
 	for _, node := range nodes {
 		grid.ByAddr[node.Address] = node
@@ -137,7 +144,7 @@ func newLayout(nodes []*resource) *layout {
 		grid.Columns[col] = append(grid.Columns[col], node)
 	}
 	for _, column := range grid.Columns {
-		slices.SortFunc(column, func(a, b *resource) int { return cmp.Compare(a.Address, b.Address) })
+		slices.SortFunc(column, compare)
 		for row, node := range column {
 			node.Row = row
 		}
@@ -176,6 +183,81 @@ func layerDepths(byAddr map[string]*resource) map[string]int {
 		walk(addr, map[string]bool{})
 	}
 	return depth
+}
+
+// buildModuleLayout condenses a resource layout into one module per node, with
+// an edge wherever a resource in one module depends on a resource in another.
+// Aggregating the laid-out resources rather than the report means this serves
+// state and plans alike, and every module node is a resource node as far as the
+// geometry, navigation, and connector code is concerned.
+func buildModuleLayout(grid *layout, wiring map[string]view.ModuleWiring) *layout {
+	var nodes []*resource
+	byLabel := map[string]*resource{}
+
+	// Walk resources by address so members list in the order a reader scans
+	// for, not the dependency-depth order the columns happen to hold.
+	for _, addr := range slices.Sorted(maps.Keys(grid.ByAddr)) {
+		member := grid.ByAddr[addr]
+		module, ok := byLabel[member.Module]
+		if !ok {
+			// The label doubles as the address: it is already unique per module
+			// and is what the reader sees. A module is its own Module so that
+			// the cursor can round-trip between the two views through one field.
+			// It has no Provider: its members may well disagree.
+			module = &resource{
+				Address: member.Module,
+				Label:   member.Module,
+				Module:  member.Module,
+				Wiring:  wiring[member.Module],
+			}
+			byLabel[member.Module] = module
+			nodes = append(nodes, module)
+		}
+		module.Members = append(module.Members, member)
+	}
+
+	for _, module := range nodes {
+		dependsOn := map[string]bool{}
+		usedBy := map[string]bool{}
+		for _, member := range module.Members {
+			collectModules(grid, member.DependsOn, module.Address, dependsOn)
+			collectModules(grid, member.UsedBy, module.Address, usedBy)
+		}
+		module.DependsOn = slices.Sorted(maps.Keys(dependsOn))
+		module.UsedBy = slices.Sorted(maps.Keys(usedBy))
+	}
+
+	return newLayout(nodes, compareModules)
+}
+
+// compareModules orders a column with the root module first and the rest by
+// address, matching the browser report and the summary.
+func compareModules(a, b *resource) int {
+	switch {
+	case a.Address == view.RootLabel:
+		return -1
+	case b.Address == view.RootLabel:
+		return 1
+	default:
+		return cmp.Compare(a.Address, b.Address)
+	}
+}
+
+// compareResources orders a column by address.
+func compareResources(a, b *resource) int {
+	return cmp.Compare(a.Address, b.Address)
+}
+
+// collectModules records the modules owning the given addresses, skipping the
+// module doing the asking so a module never depends on itself.
+func collectModules(grid *layout, addrs []string, own string, into map[string]bool) {
+	for _, addr := range addrs {
+		node := grid.ByAddr[addr]
+		if node == nil || node.Module == own {
+			continue
+		}
+		into[node.Module] = true
+	}
 }
 
 // facet is the node's primary classification and the axis the kind filter

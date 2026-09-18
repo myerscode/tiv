@@ -21,9 +21,9 @@ func (m model) renderGraphBody() string {
 	scroll := f.scrollFor(m.col, m.row, bodyH)
 
 	first := m.colScroll
-	last := min(first+m.columnsAcross(), m.layout.MaxCol()+1)
+	last := min(first+m.columnsAcross(), m.grid().MaxCol()+1)
 
-	selected := m.layout.At(m.col, m.row)
+	selected := m.grid().At(m.col, m.row)
 	buffers := make([][]string, 0, last-first)
 	for col := first; col < last; col++ {
 		buffers = append(buffers, m.renderColumn(f[col], selected, scroll, bodyH))
@@ -99,6 +99,10 @@ func (m model) renderColumn(column columnFrame, selected *resource, scroll, body
 // cardLines builds a card's interior: module context, the resource label with
 // its relationship marker, and the attribute table when expanded.
 func (m model) cardLines(node *resource, rel relation) []string {
+	if node.Members != nil {
+		return m.moduleCardLines(node, rel)
+	}
+
 	textW := cardText
 
 	// Every card leads with its module, "root" included, so the reader always

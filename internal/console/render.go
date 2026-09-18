@@ -60,7 +60,7 @@ func (m model) bodyHeight() int {
 // columnsAcross is how many layout columns fit the current width.
 func (m model) columnsAcross() int {
 	across := max((m.width+gutterWidth)/colStride, 1)
-	return min(across, m.layout.MaxCol()+1)
+	return min(across, m.grid().MaxCol()+1)
 }
 
 // --- frame ---------------------------------------------------------------------
@@ -105,8 +105,8 @@ type frame []columnFrame
 // newFrame renders every visible card once and records its extent.
 func (m model) newFrame() frame {
 	rels := m.relations()
-	columns := make(frame, len(m.layout.Columns))
-	for col, column := range m.layout.Columns {
+	columns := make(frame, len(m.grid().Columns))
+	for col, column := range m.grid().Columns {
 		y := 0
 		var cards []cardFrame
 		for row, node := range column {
@@ -148,7 +148,7 @@ func (m model) renderHeader() string {
 		line2 += "   " + ui.Style.Accent.Render(filters)
 	}
 	if m.body == graphBody {
-		if total := m.layout.MaxCol() + 1; total > m.columnsAcross() {
+		if total := m.grid().MaxCol() + 1; total > m.columnsAcross() {
 			last := min(m.colScroll+m.columnsAcross(), total)
 			line2 += ui.Style.Subtle.Render(fmt.Sprintf("   depth %d–%d of %d", m.colScroll, last-1, total-1))
 		}
@@ -247,12 +247,17 @@ func (m model) renderFooter() string {
 	context := ui.Style.Muted.Render("nothing selected")
 	if node := m.selected(); node != nil {
 		context = ui.Style.Strong.Render(node.Address)
-		context += "  " + lipgloss.NewStyle().Foreground(m.facetColor(node.facet())).Render(m.nodeLabel(node))
-		if node.Provider != "" {
-			context += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
-		}
-		if m.isPlan() {
-			context += ui.Style.Muted.Render("   " + m.changeSummary(node))
+		switch {
+		case node.Members != nil:
+			context += "  " + m.moduleSummary(node, m.width/2)
+		default:
+			context += "  " + lipgloss.NewStyle().Foreground(m.facetColor(node.facet())).Render(m.nodeLabel(node))
+			if node.Provider != "" {
+				context += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
+			}
+			if m.isPlan() {
+				context += ui.Style.Muted.Render("   " + m.changeSummary(node))
+			}
 		}
 		if len(node.DependsOn) > 0 {
 			context += ui.Style.Muted.Render("   depends on ") + ui.Style.Subtle.Render(joinShort(node.DependsOn, 3))

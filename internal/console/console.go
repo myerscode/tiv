@@ -1,7 +1,7 @@
 // Package console renders a view.Report as an interactive terminal UI: a
 // dependency-layered graph of columns you can walk with the arrow keys,
-// expanding any resource in place to read its attributes, plus a flat list
-// view, filters, and search.
+// expanding any resource in place to read its attributes, plus a flat list, a
+// module-grouped reading of the same report, filters, and search.
 //
 // It is the terminal counterpart to internal/server. Both take a ready
 // view.Report and only render it: the view model stays authoritative for
@@ -76,7 +76,7 @@ func newKeyMap() keyMap {
 		Top:            key.NewBinding(key.WithKeys("g", "home"), key.WithHelp("g", "top")),
 		Bottom:         key.NewBinding(key.WithKeys("G", "end"), key.WithHelp("G", "bottom")),
 		Expand:         key.NewBinding(key.WithKeys("space", "enter"), key.WithHelp("space", "attributes")),
-		ToggleView:     key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "graph/list")),
+		ToggleView:     key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "graph/list/modules")),
 		FilterMode:     key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "kind")),
 		FilterProvider: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "provider")),
 		ShowUnchanged:  key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "unchanged")),

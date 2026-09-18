@@ -6,6 +6,8 @@ package view
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
@@ -69,9 +71,15 @@ type PlanView struct {
 type ModuleChanges struct {
 	// Address is the module address, "" for the root module.
 	Address string `json:"address"`
-	// Label is the display name, "root" for the root module.
+	// Label is the display name, RootLabel for the root module.
 	Label   string           `json:"label"`
 	Changes []ResourceChange `json:"changes"`
+
+	// Wiring is what the module is passed and what it declares, read from the
+	// plan's configuration. A state file records neither, so a state report has
+	// no equivalent. It stays out of the JSON for the same reason as Untouched:
+	// only the terminal console reads it.
+	Wiring ModuleWiring `json:"-"`
 }
 
 // ResourceChange is one planned resource change with its attribute diff.
@@ -220,6 +228,14 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 	pv.Modules = groupChanges(byModule)
 	pv.Untouched = groupChanges(untouchedByModule)
 
+	if plan.Config != nil && plan.Config.RootModule != nil {
+		wiring := map[string]ModuleWiring{}
+		collectModuleWiring("", plan.Config.RootModule.ModuleCalls, wiring)
+		wiring[""] = ModuleWiring{Outputs: slices.Sorted(maps.Keys(plan.Config.RootModule.Outputs))}
+		applyModuleWiring(pv.Modules, wiring)
+		applyModuleWiring(pv.Untouched, wiring)
+	}
+
 	report := &Report{
 		Kind:             "plan",
 		ProjectPath:      projectPath,
@@ -336,6 +352,40 @@ func collectModule(module *tfjson.StateModule, sv *StateView, byModule map[strin
 	}
 }
 
+// ModuleWiring is what one module is handed and what it hands back.
+type ModuleWiring struct {
+	Inputs  []string
+	Outputs []string
+}
+
+// collectModuleWiring walks the configuration's module calls, keying each
+// module's wiring by its address so nested calls line up with the addresses the
+// rest of the report uses.
+func collectModuleWiring(prefix string, calls map[string]*tfjson.ModuleCall, out map[string]ModuleWiring) {
+	for name, call := range calls {
+		address := "module." + name
+		if prefix != "" {
+			address = prefix + ".module." + name
+		}
+
+		wiring := ModuleWiring{Inputs: slices.Sorted(maps.Keys(call.Expressions))}
+		if call.Module != nil {
+			wiring.Outputs = slices.Sorted(maps.Keys(call.Module.Outputs))
+			collectModuleWiring(address, call.Module.ModuleCalls, out)
+		}
+		out[address] = wiring
+	}
+}
+
+// applyModuleWiring copies the collected wiring onto the grouped modules.
+func applyModuleWiring(modules []ModuleChanges, wiring map[string]ModuleWiring) {
+	for i := range modules {
+		if found, ok := wiring[modules[i].Address]; ok {
+			modules[i].Wiring = found
+		}
+	}
+}
+
 // classifyActions maps tfjson change actions to a single action name and a
 // display label.
 func classifyActions(actions tfjson.Actions) (string, string) {
@@ -389,10 +439,13 @@ func moduleLess(a, b string) bool {
 	return a < b
 }
 
+// RootLabel is the display name of the root module, whose address is empty.
+const RootLabel = "root"
+
 // moduleLabel is the display name for a module address.
 func moduleLabel(address string) string {
 	if address == "" {
-		return "root"
+		return RootLabel
 	}
 	return address
 }
