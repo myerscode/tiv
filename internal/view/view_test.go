@@ -1,56 +1,13 @@
 package view_test
 
 import (
-	"encoding/json"
 	"reflect"
-	"strings"
 	"testing"
 
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/fixtures"
 	"github.com/myerscode/tiv/internal/view"
 )
-
-const aws = "registry.terraform.io/hashicorp/aws"
-
-// planOf marshals a plan the way terraform show -json would emit it.
-func planOf(t *testing.T, changes ...*tfjson.ResourceChange) []byte {
-	t.Helper()
-	return marshal(t, tfjson.Plan{
-		FormatVersion:    "1.2",
-		TerraformVersion: "1.9.8",
-		ResourceChanges:  changes,
-	})
-}
-
-// change is one planned resource change. The module address is derived from
-// the resource address the way terraform derives it.
-func change(address string, actions tfjson.Actions, before, after map[string]any) *tfjson.ResourceChange {
-	rc := &tfjson.ResourceChange{
-		Address:       address,
-		ModuleAddress: moduleOf(address),
-		Mode:          tfjson.ManagedResourceMode,
-		ProviderName:  aws,
-		Change:        &tfjson.Change{Actions: actions},
-	}
-	if before != nil {
-		rc.Change.Before = before
-	}
-	if after != nil {
-		rc.Change.After = after
-	}
-	return rc
-}
-
-// moduleOf is the module address of a resource address one module deep, which
-// is as deep as these fixtures go.
-func moduleOf(address string) string {
-	parts := strings.SplitN(address, ".", 3)
-	if len(parts) == 3 && parts[0] == "module" {
-		return parts[0] + "." + parts[1]
-	}
-	return ""
-}
 
 // counts is the comparable projection of a plan's headline numbers.
 type counts struct{ Add, Change, Destroy, Replace, Read, Unchanged int }
@@ -59,23 +16,14 @@ func countsOf(pv *view.PlanView) counts {
 	return counts{pv.Add, pv.Change, pv.Destroy, pv.Replace, pv.Read, pv.Unchanged}
 }
 
-func marshal(t *testing.T, v any) []byte {
-	t.Helper()
-	content, err := json.Marshal(v)
-	if err != nil {
-		t.Fatalf("marshalling fixture: %v", err)
-	}
-	return content
-}
-
 func TestBuildPlan(t *testing.T) {
 	t.Parallel()
 
-	content := planOf(t,
-		change("module.ordering.aws_sqs_queue.orders", tfjson.Actions{tfjson.ActionUpdate}, map[string]any{"fifo": "false"}, map[string]any{"fifo": "true"}),
-		change("aws_s3_bucket.website", tfjson.Actions{tfjson.ActionCreate}, nil, map[string]any{"bucket": "brew-and-bean-site"}),
-		change("module.ordering.aws_lambda_function.take_order", tfjson.Actions{tfjson.ActionDelete}, map[string]any{"runtime": "python3.12"}, nil),
-		change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop}, map[string]any{"name": "brewandbean.coffee"}, map[string]any{"name": "brewandbean.coffee"}),
+	content := fixtures.Plan(t,
+		fixtures.Change("module.ordering.aws_sqs_queue.orders", tfjson.Actions{tfjson.ActionUpdate}, map[string]any{"fifo": "false"}, map[string]any{"fifo": "true"}),
+		fixtures.Change("aws_s3_bucket.website", tfjson.Actions{tfjson.ActionCreate}, nil, map[string]any{"bucket": "brew-and-bean-site"}),
+		fixtures.Change("module.ordering.aws_lambda_function.take_order", tfjson.Actions{tfjson.ActionDelete}, map[string]any{"runtime": "python3.12"}, nil),
+		fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop}, map[string]any{"name": "brewandbean.coffee"}, map[string]any{"name": "brewandbean.coffee"}),
 	)
 
 	report, err := view.BuildPlan(content, "/work/shop")
@@ -195,7 +143,7 @@ func TestBuildPlan_actions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			report, err := view.BuildPlan(planOf(t, change("aws_sqs_queue.orders", tt.actions, tt.before, tt.after)), ".")
+			report, err := view.BuildPlan(fixtures.Plan(t, fixtures.Change("aws_sqs_queue.orders", tt.actions, tt.before, tt.after)), ".")
 			if err != nil {
 				t.Fatalf("BuildPlan() unexpected error: %v", err)
 			}
@@ -222,7 +170,7 @@ func TestBuildPlan_noOp(t *testing.T) {
 	t.Parallel()
 
 	same := map[string]any{"name": "brewandbean.coffee"}
-	report, err := view.BuildPlan(planOf(t, change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop}, same, same)), ".")
+	report, err := view.BuildPlan(fixtures.Plan(t, fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop}, same, same)), ".")
 	if err != nil {
 		t.Fatalf("BuildPlan() unexpected error: %v", err)
 	}
@@ -307,7 +255,7 @@ func TestBuildPlan_diffRows(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			report, err := view.BuildPlan(planOf(t, change("aws_sqs_queue.orders", tt.actions, tt.before, tt.after)), ".")
+			report, err := view.BuildPlan(fixtures.Plan(t, fixtures.Change("aws_sqs_queue.orders", tt.actions, tt.before, tt.after)), ".")
 			if err != nil {
 				t.Fatalf("BuildPlan() unexpected error: %v", err)
 			}
@@ -366,43 +314,22 @@ func addressesOf(changes []view.ResourceChange) []string {
 	return addresses
 }
 
-// stateOf marshals a state the way terraform show -json would emit it.
-func stateOf(t *testing.T, root *tfjson.StateModule, outputs map[string]*tfjson.StateOutput) []byte {
-	t.Helper()
-	return marshal(t, tfjson.State{
-		FormatVersion:    "1.0",
-		TerraformVersion: "1.9.8",
-		Values:           &tfjson.StateValues{RootModule: root, Outputs: outputs},
-	})
-}
-
-// resource is one resource in state.
-func resource(address string, mode tfjson.ResourceMode, values map[string]any, dependsOn ...string) *tfjson.StateResource {
-	return &tfjson.StateResource{
-		Address:         address,
-		Mode:            mode,
-		ProviderName:    aws,
-		AttributeValues: values,
-		DependsOn:       dependsOn,
-	}
-}
-
 func TestBuildState(t *testing.T) {
 	t.Parallel()
 
-	content := stateOf(t,
+	content := fixtures.State(t,
 		&tfjson.StateModule{
 			Address: "",
 			Resources: []*tfjson.StateResource{
-				resource("aws_route53_zone.shop", tfjson.ManagedResourceMode, map[string]any{"name": "brewandbean.coffee"}),
-				resource("data.aws_region.current", tfjson.DataResourceMode, map[string]any{"name": "us-east-1"}),
+				fixtures.Resource("aws_route53_zone.shop", map[string]any{"name": "brewandbean.coffee"}),
+				fixtures.Resource("data.aws_region.current", map[string]any{"name": "us-east-1"}),
 			},
 			ChildModules: []*tfjson.StateModule{
 				{
 					Address: "module.ordering",
 					Resources: []*tfjson.StateResource{
-						resource("module.ordering.aws_sqs_queue.orders", tfjson.ManagedResourceMode, map[string]any{"fifo": false}),
-						resource("module.ordering.aws_dynamodb_table.preorders", tfjson.ManagedResourceMode, map[string]any{"name": "preorders"}),
+						fixtures.Resource("module.ordering.aws_sqs_queue.orders", map[string]any{"fifo": false}),
+						fixtures.Resource("module.ordering.aws_dynamodb_table.preorders", map[string]any{"name": "preorders"}),
 					},
 				},
 			},
@@ -432,7 +359,7 @@ func TestBuildState(t *testing.T) {
 	if sv.Managed != 3 || sv.Data != 1 {
 		t.Errorf("counts = %d managed, %d data; want 3 and 1", sv.Managed, sv.Data)
 	}
-	if got := sv.Providers[aws]; got != 4 {
+	if got := sv.Providers[fixtures.AWS]; got != 4 {
 		t.Errorf("Providers[aws] = %d, want 4", got)
 	}
 
@@ -463,11 +390,11 @@ func TestBuildState(t *testing.T) {
 func TestBuildState_dependencies(t *testing.T) {
 	t.Parallel()
 
-	content := stateOf(t, &tfjson.StateModule{
+	content := fixtures.State(t, &tfjson.StateModule{
 		Resources: []*tfjson.StateResource{
-			resource("aws_s3_bucket.website", tfjson.ManagedResourceMode, nil),
-			resource("aws_s3_bucket_policy.website", tfjson.ManagedResourceMode, nil, "aws_s3_bucket.website"),
-			resource("aws_s3_bucket_website_configuration.website", tfjson.ManagedResourceMode, nil, "aws_s3_bucket.website"),
+			fixtures.Resource("aws_s3_bucket.website", nil),
+			fixtures.Resource("aws_s3_bucket_policy.website", nil, "aws_s3_bucket.website"),
+			fixtures.Resource("aws_s3_bucket_website_configuration.website", nil, "aws_s3_bucket.website"),
 		},
 	}, nil)
 
