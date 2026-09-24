@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -435,3 +437,70 @@ func TestReadFile_missing(t *testing.T) {
 }
 
 var errBroken = errors.New("broken pipe")
+
+// TestNormalize_rawAddresses checks that every kind of instance address the raw
+// format can hold comes out spelled the way Terraform spells it, since those
+// addresses have to match depends_on entries and plan addresses exactly.
+func TestNormalize_rawAddresses(t *testing.T) {
+	t.Parallel()
+
+	raw, err := os.ReadFile("testdata/raw-indexed.tfstate")
+	if err != nil {
+		t.Fatalf("reading fixture: %v", err)
+	}
+	got, err := state.Normalize(raw)
+	if err != nil {
+		t.Fatalf("Normalize() unexpected error: %v", err)
+	}
+
+	var canonical tfjson.State
+	if err := json.Unmarshal(got, &canonical); err != nil {
+		t.Fatalf("result is not canonical state: %v", err)
+	}
+	byAddress := map[string]*tfjson.StateResource{}
+	for _, r := range canonical.Values.RootModule.Resources {
+		byAddress[r.Address] = r
+	}
+
+	tests := []struct {
+		name      string
+		address   string
+		wantIndex any
+		wantMode  tfjson.ResourceMode
+	}{
+		{name: "plain resource", address: "aws_route53_zone.shop", wantMode: tfjson.ManagedResourceMode},
+		{name: "for_each string key is quoted", address: `aws_route53_record.www["a"]`, wantIndex: "a", wantMode: tfjson.ManagedResourceMode},
+		{name: "second for_each key", address: `aws_route53_record.www["aaaa"]`, wantIndex: "aaaa", wantMode: tfjson.ManagedResourceMode},
+		{name: "count index is bare", address: "aws_subnet.private[0]", wantIndex: float64(0), wantMode: tfjson.ManagedResourceMode},
+		{name: "second count index", address: "aws_subnet.private[1]", wantIndex: float64(1), wantMode: tfjson.ManagedResourceMode},
+		{name: "for_each key inside a module", address: `module.storefront.aws_s3_object.asset["index.html"]`, wantIndex: "index.html", wantMode: tfjson.ManagedResourceMode},
+		{name: "data source", address: "data.aws_availability_zones.available", wantMode: tfjson.DataResourceMode},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			r, ok := byAddress[tt.address]
+			if !ok {
+				t.Fatalf("no resource at %q; got %v", tt.address, slices.Sorted(maps.Keys(byAddress)))
+			}
+			if r.Mode != tt.wantMode {
+				t.Errorf("Mode = %q, want %q", r.Mode, tt.wantMode)
+			}
+			if !reflect.DeepEqual(r.Index, tt.wantIndex) {
+				t.Errorf("Index = %#v, want %#v", r.Index, tt.wantIndex)
+			}
+		})
+	}
+
+	if len(byAddress) != len(tests) {
+		t.Errorf("got %d resources, want %d: %v", len(byAddress), len(tests), slices.Sorted(maps.Keys(byAddress)))
+	}
+
+	// The dependency on the indexed record must resolve: that is the whole
+	// reason the spelling has to match.
+	asset := byAddress[`module.storefront.aws_s3_object.asset["index.html"]`]
+	if asset != nil && !slices.Contains(asset.DependsOn, "aws_route53_record.www") {
+		t.Errorf("asset DependsOn = %v, want it to name aws_route53_record.www", asset.DependsOn)
+	}
+}

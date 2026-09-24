@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -233,7 +234,7 @@ func transformRaw(content []byte) ([]byte, error) {
 		for _, inst := range r.Instances {
 			address := base
 			if inst.IndexKey != nil {
-				address = fmt.Sprintf("%s[%v]", base, inst.IndexKey)
+				address = base + "[" + indexKey(inst.IndexKey) + "]"
 			}
 
 			resources = append(resources, repResource{
@@ -274,6 +275,16 @@ func transformRaw(content []byte) ([]byte, error) {
 		return nil, fmt.Errorf("encoding state representation: %w", err)
 	}
 	return out, nil
+}
+
+// indexKey spells an instance key the way Terraform does in an address: a
+// for_each string key is quoted, a count index is not. Anything else would
+// fail to match depends_on entries, graph node IDs and plan addresses.
+func indexKey(key any) string {
+	if s, ok := key.(string); ok {
+		return strconv.Quote(s)
+	}
+	return fmt.Sprintf("%v", key)
 }
 
 // providerName extracts the provider source address from a raw state
