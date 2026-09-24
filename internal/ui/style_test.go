@@ -81,3 +81,38 @@ func TestModeColor(t *testing.T) {
 		t.Error("data sources and managed resources must not share a colour")
 	}
 }
+
+// TestApplyTheme mutates the package's colours and styles, so it runs
+// sequentially and restores the default theme afterwards.
+func TestApplyTheme(t *testing.T) {
+	t.Cleanup(func() { ui.ApplyTheme(true) })
+
+	ui.ApplyTheme(true)
+	dark := map[string]color.Color{
+		"managed": ui.ColorManaged, "data": ui.ColorData, "muted": ui.ColorMuted,
+		"create": ui.ColorCreate, "delete": ui.ColorDelete,
+	}
+	darkLabel := ui.Style.Label.Render("Source:")
+
+	ui.ApplyTheme(false)
+	for name, was := range dark {
+		now := map[string]color.Color{
+			"managed": ui.ColorManaged, "data": ui.ColorData, "muted": ui.ColorMuted,
+			"create": ui.ColorCreate, "delete": ui.ColorDelete,
+		}[name]
+		if sameColor(was, now) {
+			t.Errorf("%s colour did not change between dark and light themes", name)
+		}
+	}
+	if ui.Style.Label.Render("Source:") == darkLabel {
+		t.Error("styles were not rebuilt for the light theme")
+	}
+
+	// The relationships the rest of the code relies on hold in both themes.
+	if sameColor(ui.ColorData, ui.ColorManaged) {
+		t.Error("light theme: data and managed share a colour")
+	}
+	if !sameColor(ui.ActionColor(view.ActionRead), ui.ColorData) {
+		t.Error("light theme: read no longer matches the data colour")
+	}
+}
