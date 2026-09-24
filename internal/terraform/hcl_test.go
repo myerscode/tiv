@@ -3,6 +3,8 @@ package terraform_test
 import (
 	"encoding/json"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -119,4 +121,77 @@ func TestScanHCL(t *testing.T) {
 	if len(byAddress) != len(tests) {
 		t.Errorf("ScanHCL returned %d resources, want %d: %v", len(byAddress), len(tests), slices.Sorted(maps.Keys(byAddress)))
 	}
+}
+
+func TestInspectHCL_errors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		dir  func(t *testing.T) string
+	}{
+		{name: "directory does not exist", dir: func(t *testing.T) string { t.Helper(); return filepath.Join(t.TempDir(), "missing") }},
+		{name: "configuration does not parse", dir: func(t *testing.T) string { t.Helper(); return hclDir(t, `resource "aws_s3_bucket" {`) }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if module, err := terraform.InspectHCL(tt.dir(t)); err == nil {
+				t.Errorf("InspectHCL() = %+v, want an error", module)
+			}
+		})
+	}
+}
+
+func TestScanHCL_errors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		dir      func(t *testing.T) string
+		wantHint string
+	}{
+		{
+			name:     "configuration does not parse",
+			dir:      func(t *testing.T) string { t.Helper(); return hclDir(t, `resource "aws_s3_bucket" {`) },
+			wantHint: "loading terraform module",
+		},
+		{
+			name: "configuration declares no resources",
+			dir: func(t *testing.T) string {
+				t.Helper()
+				return hclDir(t, "variable \"region\" {\n  type = string\n}\n")
+			},
+			wantHint: "no resources found",
+		},
+		{
+			name:     "directory is empty",
+			dir:      func(t *testing.T) string { t.Helper(); return t.TempDir() },
+			wantHint: "no resources found",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			out, err := terraform.ScanHCL(tt.dir(t))
+			if err == nil {
+				t.Fatalf("ScanHCL() = %s, want an error", out)
+			}
+			if !strings.Contains(err.Error(), tt.wantHint) {
+				t.Errorf("error %q does not say %q", err, tt.wantHint)
+			}
+		})
+	}
+}
+
+// hclDir writes one main.tf with the given body and returns its directory.
+func hclDir(t *testing.T, body string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(body), 0o600); err != nil {
+		t.Fatalf("writing main.tf: %v", err)
+	}
+	return dir
 }
