@@ -492,3 +492,56 @@ func TestRun_notATerminal(t *testing.T) {
 		}
 	}
 }
+
+// TestConsole_largeReport is the first scale check: five hundred resources
+// through every body, with the frame still exactly the terminal's size. It
+// says nothing about speed yet, only that volume does not break the geometry.
+func TestConsole_largeReport(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		counts string // what the header says about the volume
+		report func(t *testing.T) *view.Report
+	}{
+		{name: "state", counts: "450 resources · 50 data sources", report: func(t *testing.T) *view.Report {
+			t.Helper()
+			report, err := view.BuildState(fixtures.LargeState(t, 500), "/work/chain")
+			if err != nil {
+				t.Fatalf("building large state: %v", err)
+			}
+			return report
+		}},
+		{name: "plan", counts: "+126 add · ~126 change · −62 destroy · ±62 replace", report: func(t *testing.T) *view.Report {
+			t.Helper()
+			report, err := view.BuildPlan(fixtures.LargePlan(t, 500), "/work/chain")
+			if err != nil {
+				t.Fatalf("building large plan: %v", err)
+			}
+			return report
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tm := start(t, tt.report(t))
+			// Walk a little, expand one, visit every body, search, and come back.
+			press(tm, "j", "j", "space", "l", "t", "j", "t", "space", "t", "/", "b12", "enter", "G")
+			f := frame(t, tm)
+
+			ls := lines(f)
+			if len(ls) != height {
+				t.Errorf("frame has %d lines, want %d", len(ls), height)
+			}
+			for i, l := range ls {
+				if w := ansi.StringWidth(l); w > width {
+					t.Errorf("line %d is %d cells wide, want at most %d", i, w, width)
+				}
+			}
+			if !strings.Contains(f, tt.counts) {
+				t.Errorf("frame does not show %q", tt.counts)
+			}
+		})
+	}
+}

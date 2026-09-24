@@ -1,0 +1,5295 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "variables": {},
+  "planned_values": {
+    "outputs": {},
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_dynamodb_table.preorders",
+          "mode": "managed",
+          "type": "aws_dynamodb_table",
+          "name": "preorders",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/preorders",
+            "attribute": [
+              {
+                "name": "order_id",
+                "type": "S"
+              }
+            ],
+            "billing_mode": "PAY_PER_REQUEST",
+            "deletion_protection_enabled": false,
+            "hash_key": "order_id",
+            "id": "preorders",
+            "name": "preorders",
+            "stream_enabled": false,
+            "tags": {
+              "app": "brew-and-bean"
+            },
+            "tags_all": {
+              "app": "brew-and-bean"
+            },
+            "ttl": [
+              {
+                "attribute_name": "",
+                "enabled": false
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_route53_zone.shop",
+          "mode": "managed",
+          "type": "aws_route53_zone",
+          "name": "shop",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+            "comment": "Managed by Terraform",
+            "force_destroy": false,
+            "id": "Z0123456789ABCDEFGHIJ",
+            "name": "brewandbean.coffee",
+            "name_servers": [
+              "ns-101.awsdns-101.org",
+              "ns-202.awsdns-202.org",
+              "ns-303.awsdns-303.org",
+              "ns-404.awsdns-404.org"
+            ],
+            "primary_name_server": "ns-101.awsdns-01.org",
+            "tags": {
+              "app": "brew-and-bean"
+            },
+            "tags_all": {
+              "app": "brew-and-bean"
+            },
+            "zone_id": "Z0123456789ABCDEFGHIJ"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_ssm_parameter.store_hours[\"airport\"]",
+          "mode": "managed",
+          "type": "aws_ssm_parameter",
+          "name": "store_hours",
+          "index": "airport",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "allowed_pattern": "",
+            "data_type": "text",
+            "description": "Opening hours for the airport store",
+            "insecure_value": null,
+            "key_id": "",
+            "name": "/brew-and-bean/stores/airport/hours",
+            "overwrite": null,
+            "tags": {
+              "app": "brew-and-bean",
+              "store": "airport"
+            },
+            "tags_all": {
+              "app": "brew-and-bean",
+              "store": "airport"
+            },
+            "tier": "Standard",
+            "type": "String",
+            "value": "05:00-22:00"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_ssm_parameter.store_hours[\"downtown\"]",
+          "mode": "managed",
+          "type": "aws_ssm_parameter",
+          "name": "store_hours",
+          "index": "downtown",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "allowed_pattern": "",
+            "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/downtown/hours",
+            "data_type": "text",
+            "description": "Opening hours for the downtown store",
+            "id": "/brew-and-bean/stores/downtown/hours",
+            "insecure_value": null,
+            "key_id": "",
+            "name": "/brew-and-bean/stores/downtown/hours",
+            "overwrite": null,
+            "tags": {
+              "app": "brew-and-bean",
+              "store": "downtown"
+            },
+            "tags_all": {
+              "app": "brew-and-bean",
+              "store": "downtown"
+            },
+            "tier": "Standard",
+            "type": "String",
+            "value": "07:00-19:00",
+            "version": 1
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_ssm_parameter.store_hours[\"uptown\"]",
+          "mode": "managed",
+          "type": "aws_ssm_parameter",
+          "name": "store_hours",
+          "index": "uptown",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "allowed_pattern": "",
+            "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/uptown/hours",
+            "data_type": "text",
+            "description": "Opening hours for the uptown store",
+            "id": "/brew-and-bean/stores/uptown/hours",
+            "insecure_value": null,
+            "key_id": "",
+            "name": "/brew-and-bean/stores/uptown/hours",
+            "overwrite": null,
+            "tags": {
+              "app": "brew-and-bean",
+              "store": "uptown"
+            },
+            "tags_all": {
+              "app": "brew-and-bean",
+              "store": "uptown"
+            },
+            "tier": "Standard",
+            "type": "String",
+            "value": "06:30-20:00",
+            "version": 1
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "data.aws_caller_identity.current",
+          "mode": "data",
+          "type": "aws_caller_identity",
+          "name": "current",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "account_id": "123456789012",
+            "arn": "arn:aws:iam::123456789012:root",
+            "id": "123456789012",
+            "user_id": "123456789012"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "data.aws_iam_policy_document.lambda_assume",
+          "mode": "data",
+          "type": "aws_iam_policy_document",
+          "name": "lambda_assume",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "id": "2690255455",
+            "json": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"\", \"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Resource\": []}]}",
+            "override_policy_documents": null,
+            "policy_id": null,
+            "source_policy_documents": null,
+            "statement": [
+              {
+                "actions": [
+                  "sts:AssumeRole"
+                ],
+                "effect": "Allow",
+                "resources": [],
+                "sid": ""
+              }
+            ],
+            "version": "2012-10-17"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "data.aws_region.current",
+          "mode": "data",
+          "type": "aws_region",
+          "name": "current",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "description": "US East (N. Virginia)",
+            "endpoint": "ec2.us-east-1.amazonaws.com",
+            "id": "us-east-1",
+            "name": "us-east-1"
+          },
+          "sensitive_values": {}
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.analytics",
+          "resources": [
+            {
+              "address": "module.analytics.aws_iam_role.export_orders",
+              "mode": "managed",
+              "type": "aws_iam_role",
+              "name": "export_orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:iam::123456789012:role/export-orders",
+                "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+                "create_date": "2026-08-01T08:00:00Z",
+                "id": "export-orders",
+                "max_session_duration": 3600,
+                "name": "export-orders",
+                "path": "/",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "unique_id": "AROAXAMPLE0EXPORTER0"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "data.aws_iam_policy_document.lambda_assume"
+              ]
+            },
+            {
+              "address": "module.analytics.aws_iam_role_policy.export_orders",
+              "mode": "managed",
+              "type": "aws_iam_role_policy",
+              "name": "export_orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "id": "export-orders:export-orders",
+                "name": "export-orders",
+                "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"DrainAlerts\", \"Effect\": \"Allow\", \"Action\": [\"sqs:ReceiveMessage\", \"sqs:DeleteMessage\", \"sqs:GetQueueAttributes\"], \"Resource\": [\"arn:aws:sqs:us-east-1:123456789012:barista-alerts\"]}, {\"Sid\": \"FillTheLake\", \"Effect\": \"Allow\", \"Action\": [\"s3:PutObject\"], \"Resource\": [\"arn:aws:s3:::brew-and-bean-data-lake/*\"]}]}",
+                "role": "export-orders"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.analytics.aws_iam_role.export_orders",
+                "module.analytics.aws_s3_bucket.data_lake",
+                "module.notifications.aws_sqs_queue.barista_alerts"
+              ]
+            },
+            {
+              "address": "module.analytics.aws_lambda_event_source_mapping.export_orders",
+              "mode": "managed",
+              "type": "aws_lambda_event_source_mapping",
+              "name": "export_orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "batch_size": 10,
+                "enabled": true,
+                "function_name": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+                "function_response_types": [],
+                "id": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d",
+                "state": "Enabled",
+                "uuid": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.analytics.aws_lambda_function.export_orders",
+                "module.notifications.aws_sqs_queue.barista_alerts"
+              ]
+            },
+            {
+              "address": "module.analytics.aws_lambda_function.export_orders",
+              "mode": "managed",
+              "type": "aws_lambda_function",
+              "name": "export_orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "architectures": [
+                  "arm64"
+                ],
+                "arn": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+                "environment": [
+                  {
+                    "variables": {
+                      "DATA_LAKE_BUCKET": "brew-and-bean-data-lake"
+                    }
+                  }
+                ],
+                "function_name": "export-orders",
+                "handler": "index.handler",
+                "id": "export-orders",
+                "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:export-orders/invocations",
+                "last_modified": "2026-08-01T08:05:00.000+0000",
+                "memory_size": 128,
+                "publish": false,
+                "role": "arn:aws:iam::123456789012:role/export-orders",
+                "runtime": "nodejs20.x",
+                "source_code_hash": "vJ2q0Yh3xkGf5D8mC1nWbA7eT4rL6sP9uKQiZjXoE0M=",
+                "timeout": 15,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "version": "$LATEST"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.analytics.aws_iam_role.export_orders",
+                "module.analytics.aws_s3_bucket.data_lake"
+              ]
+            },
+            {
+              "address": "module.analytics.aws_s3_bucket.data_lake",
+              "mode": "managed",
+              "type": "aws_s3_bucket",
+              "name": "data_lake",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:s3:::brew-and-bean-data-lake",
+                "bucket": "brew-and-bean-data-lake",
+                "bucket_domain_name": "brew-and-bean-data-lake.s3.amazonaws.com",
+                "bucket_regional_domain_name": "brew-and-bean-data-lake.s3.us-east-1.amazonaws.com",
+                "force_destroy": false,
+                "id": "brew-and-bean-data-lake",
+                "region": "us-east-1",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.analytics.aws_s3_bucket_lifecycle_configuration.data_lake",
+              "mode": "managed",
+              "type": "aws_s3_bucket_lifecycle_configuration",
+              "name": "data_lake",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "bucket": "brew-and-bean-data-lake",
+                "expected_bucket_owner": "",
+                "rule": [
+                  {
+                    "id": "espresso-yourself-to-glacier",
+                    "status": "Enabled",
+                    "filter": [],
+                    "transition": [
+                      {
+                        "days": 90,
+                        "storage_class": "GLACIER"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "sensitive_values": {}
+            }
+          ]
+        },
+        {
+          "address": "module.notifications",
+          "resources": [
+            {
+              "address": "module.notifications.aws_cloudwatch_event_rule.order_placed",
+              "mode": "managed",
+              "type": "aws_cloudwatch_event_rule",
+              "name": "order_placed",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:events:us-east-1:123456789012:rule/order-placed",
+                "description": "",
+                "event_bus_name": "default",
+                "event_pattern": "{\"source\": [\"shop.orders\"], \"detail-type\": [\"OrderPlaced\"]}",
+                "id": "order-placed",
+                "is_enabled": true,
+                "name": "order-placed",
+                "state": "ENABLED",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.notifications.aws_cloudwatch_event_target.alerts",
+              "mode": "managed",
+              "type": "aws_cloudwatch_event_target",
+              "name": "alerts",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "event_bus_name": "default",
+                "id": "order-placed-barista-alerts",
+                "rule": "order-placed",
+                "target_id": "barista-alerts"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.notifications.aws_cloudwatch_event_rule.order_placed",
+                "module.notifications.aws_sqs_queue.barista_alerts"
+              ]
+            },
+            {
+              "address": "module.notifications.aws_cloudwatch_metric_alarm.alert_backlog",
+              "mode": "managed",
+              "type": "aws_cloudwatch_metric_alarm",
+              "name": "alert_backlog",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "actions_enabled": true,
+                "alarm_actions": [],
+                "alarm_description": "Orders are piling up faster than the baristas can pour",
+                "alarm_name": "barista-alerts-backlog",
+                "arn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:barista-alerts-backlog",
+                "comparison_operator": "GreaterThanThreshold",
+                "dimensions": {
+                  "QueueName": "barista-alerts.fifo"
+                },
+                "evaluation_periods": 2,
+                "id": "barista-alerts-backlog",
+                "metric_name": "ApproximateNumberOfMessagesVisible",
+                "namespace": "AWS/SQS",
+                "period": 300,
+                "statistic": "Sum",
+                "threshold": 25,
+                "treat_missing_data": "notBreaching",
+                "tags": {},
+                "tags_all": {}
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.notifications.aws_sqs_queue.barista_alerts"
+              ]
+            },
+            {
+              "address": "module.notifications.aws_sqs_queue.barista_alerts",
+              "mode": "managed",
+              "type": "aws_sqs_queue",
+              "name": "barista_alerts",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "delay_seconds": 0,
+                "fifo_queue": true,
+                "max_message_size": 262144,
+                "message_retention_seconds": 345600,
+                "name": "barista-alerts.fifo",
+                "receive_wait_time_seconds": 0,
+                "redrive_policy": "",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "visibility_timeout_seconds": 30
+              },
+              "sensitive_values": {}
+            }
+          ]
+        },
+        {
+          "address": "module.ordering",
+          "resources": [
+            {
+              "address": "module.ordering.aws_apigatewayv2_api.orders",
+              "mode": "managed",
+              "type": "aws_apigatewayv2_api",
+              "name": "orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "api_endpoint": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+                "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5",
+                "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5",
+                "id": "a1b2c3d4e5",
+                "name": "brew-and-bean-orders",
+                "protocol_type": "HTTP",
+                "route_selection_expression": "$request.method $request.path",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.ordering.aws_apigatewayv2_stage.orders",
+              "mode": "managed",
+              "type": "aws_apigatewayv2_stage",
+              "name": "orders",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "api_id": "a1b2c3d4e5",
+                "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5/stages/$default",
+                "auto_deploy": true,
+                "default_route_settings": [
+                  {
+                    "data_trace_enabled": false,
+                    "detailed_metrics_enabled": false,
+                    "logging_level": "",
+                    "throttling_burst_limit": 0,
+                    "throttling_rate_limit": 0
+                  }
+                ],
+                "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/$default",
+                "id": "$default",
+                "invoke_url": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/",
+                "name": "$default",
+                "tags": {},
+                "tags_all": {}
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.ordering.aws_apigatewayv2_api.orders"
+              ]
+            },
+            {
+              "address": "module.ordering.aws_cloudwatch_log_group.take_order",
+              "mode": "managed",
+              "type": "aws_cloudwatch_log_group",
+              "name": "take_order",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/take-order",
+                "id": "/aws/lambda/take-order",
+                "log_group_class": "STANDARD",
+                "name": "/aws/lambda/take-order",
+                "retention_in_days": 14,
+                "skip_destroy": false,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.ordering.aws_dynamodb_table.loyalty_cards",
+              "mode": "managed",
+              "type": "aws_dynamodb_table",
+              "name": "loyalty_cards",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/loyalty-cards",
+                "attribute": [
+                  {
+                    "name": "customer_id",
+                    "type": "S"
+                  }
+                ],
+                "billing_mode": "PAY_PER_REQUEST",
+                "deletion_protection_enabled": false,
+                "hash_key": "customer_id",
+                "id": "loyalty-cards",
+                "name": "loyalty-cards",
+                "stream_enabled": false,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "ttl": [
+                  {
+                    "attribute_name": "",
+                    "enabled": false
+                  }
+                ]
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.ordering.aws_iam_role.take_order",
+              "mode": "managed",
+              "type": "aws_iam_role",
+              "name": "take_order",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:iam::123456789012:role/take-order",
+                "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+                "create_date": "2026-08-01T08:00:00Z",
+                "id": "take-order",
+                "max_session_duration": 3600,
+                "name": "take-order",
+                "path": "/",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "unique_id": "AROAXAMPLE0TAKEORDER"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "data.aws_iam_policy_document.lambda_assume"
+              ]
+            },
+            {
+              "address": "module.ordering.aws_iam_role_policy.take_order",
+              "mode": "managed",
+              "type": "aws_iam_role_policy",
+              "name": "take_order",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "id": "take-order:take-order",
+                "name": "take-order",
+                "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"TakeOrders\", \"Effect\": \"Allow\", \"Action\": [\"dynamodb:PutItem\", \"dynamodb:GetItem\"], \"Resource\": [\"arn:aws:dynamodb:us-east-1:123456789012:table/preorders\"]}, {\"Sid\": \"AnnounceOrders\", \"Effect\": \"Allow\", \"Action\": [\"sns:Publish\"], \"Resource\": [\"arn:aws:sns:us-east-1:123456789012:order-placed\"]}]}",
+                "role": "take-order"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.ordering.aws_iam_role.take_order",
+                "aws_dynamodb_table.preorders",
+                "aws_dynamodb_table.loyalty_cards"
+              ]
+            },
+            {
+              "address": "module.ordering.aws_lambda_function.take_order",
+              "mode": "managed",
+              "type": "aws_lambda_function",
+              "name": "take_order",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "architectures": [
+                  "arm64"
+                ],
+                "arn": "arn:aws:lambda:us-east-1:123456789012:function:take-order",
+                "environment": [
+                  {
+                    "variables": {
+                      "ORDERS_TABLE": "preorders",
+                      "LOYALTY_TABLE": "loyalty-cards",
+                      "EVENT_SOURCE": "shop.orders"
+                    }
+                  }
+                ],
+                "function_name": "take-order",
+                "handler": "index.handler",
+                "id": "take-order",
+                "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:take-order/invocations",
+                "memory_size": 256,
+                "publish": false,
+                "role": "arn:aws:iam::123456789012:role/take-order",
+                "runtime": "nodejs20.x",
+                "timeout": 15,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                },
+                "version": "$LATEST"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.ordering.aws_iam_role.take_order",
+                "aws_dynamodb_table.preorders",
+                "aws_dynamodb_table.loyalty_cards"
+              ]
+            },
+            {
+              "address": "module.ordering.aws_lambda_permission.api_invoke",
+              "mode": "managed",
+              "type": "aws_lambda_permission",
+              "name": "api_invoke",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "action": "lambda:InvokeFunction",
+                "function_name": "take-order",
+                "id": "AllowOrdersApi",
+                "principal": "apigateway.amazonaws.com",
+                "source_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/*/*",
+                "statement_id": "AllowOrdersApi"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.ordering.aws_lambda_function.take_order",
+                "module.ordering.aws_apigatewayv2_api.orders"
+              ]
+            },
+            {
+              "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+              "mode": "managed",
+              "type": "aws_ssm_parameter",
+              "name": "stripe_api_key",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+                "data_type": "text",
+                "id": "/brew-and-bean/stripe-api-key",
+                "insecure_value": null,
+                "name": "/brew-and-bean/stripe-api-key",
+                "tier": "Standard",
+                "type": "SecureString",
+                "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+                "version": 3,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "address": "module.platform",
+          "resources": [
+            {
+              "address": "module.platform.aws_kms_key.data",
+              "mode": "managed",
+              "type": "aws_kms_key",
+              "name": "data",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:kms:us-east-1:123456789012:key/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                "bypass_policy_lockout_safety_check": false,
+                "custom_key_store_id": "",
+                "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+                "deletion_window_in_days": 30,
+                "description": "Brew & Bean data at rest",
+                "enable_key_rotation": true,
+                "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                "is_enabled": true,
+                "key_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                "key_usage": "ENCRYPT_DECRYPT",
+                "multi_region": false,
+                "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Enable IAM policies\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+                "rotation_period_in_days": 365,
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            }
+          ],
+          "child_modules": [
+            {
+              "address": "module.platform.module.network",
+              "resources": [
+                {
+                  "address": "module.platform.module.network.aws_subnet.private[0]",
+                  "mode": "managed",
+                  "type": "aws_subnet",
+                  "name": "private",
+                  "index": 0,
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "schema_version": 1,
+                  "values": {
+                    "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60001",
+                    "assign_ipv6_address_on_creation": false,
+                    "availability_zone": "us-east-1a",
+                    "availability_zone_id": "use1-az1",
+                    "cidr_block": "10.42.1.0/24",
+                    "customer_owned_ipv4_pool": "",
+                    "enable_dns64": false,
+                    "enable_lni_at_device_index": 0,
+                    "enable_resource_name_dns_a_record_on_launch": false,
+                    "enable_resource_name_dns_aaaa_record_on_launch": false,
+                    "id": "subnet-0a1b2c3d4e5f60001",
+                    "ipv6_cidr_block": "",
+                    "ipv6_cidr_block_association_id": "",
+                    "ipv6_native": false,
+                    "map_customer_owned_ip_on_launch": false,
+                    "map_public_ip_on_launch": false,
+                    "outpost_arn": "",
+                    "owner_id": "123456789012",
+                    "private_dns_hostname_type_on_launch": "ip-name",
+                    "tags": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-0"
+                    },
+                    "tags_all": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-0"
+                    },
+                    "timeouts": null,
+                    "vpc_id": "vpc-0a1b2c3d4e5f60718"
+                  },
+                  "sensitive_values": {},
+                  "depends_on": [
+                    "module.platform.module.network.aws_vpc.main",
+                    "module.platform.module.network.data.aws_availability_zones.available"
+                  ]
+                },
+                {
+                  "address": "module.platform.module.network.aws_subnet.private[1]",
+                  "mode": "managed",
+                  "type": "aws_subnet",
+                  "name": "private",
+                  "index": 1,
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "schema_version": 1,
+                  "values": {
+                    "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60002",
+                    "assign_ipv6_address_on_creation": false,
+                    "availability_zone": "us-east-1b",
+                    "availability_zone_id": "use1-az2",
+                    "cidr_block": "10.42.2.0/24",
+                    "customer_owned_ipv4_pool": "",
+                    "enable_dns64": false,
+                    "enable_lni_at_device_index": 0,
+                    "enable_resource_name_dns_a_record_on_launch": false,
+                    "enable_resource_name_dns_aaaa_record_on_launch": false,
+                    "id": "subnet-0a1b2c3d4e5f60002",
+                    "ipv6_cidr_block": "",
+                    "ipv6_cidr_block_association_id": "",
+                    "ipv6_native": false,
+                    "map_customer_owned_ip_on_launch": false,
+                    "map_public_ip_on_launch": false,
+                    "outpost_arn": "",
+                    "owner_id": "123456789012",
+                    "private_dns_hostname_type_on_launch": "ip-name",
+                    "tags": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-1"
+                    },
+                    "tags_all": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-1"
+                    },
+                    "timeouts": null,
+                    "vpc_id": "vpc-0a1b2c3d4e5f60718"
+                  },
+                  "sensitive_values": {},
+                  "depends_on": [
+                    "module.platform.module.network.aws_vpc.main",
+                    "module.platform.module.network.data.aws_availability_zones.available"
+                  ]
+                },
+                {
+                  "address": "module.platform.module.network.aws_subnet.private[2]",
+                  "mode": "managed",
+                  "type": "aws_subnet",
+                  "name": "private",
+                  "index": 2,
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "schema_version": 1,
+                  "values": {
+                    "assign_ipv6_address_on_creation": false,
+                    "availability_zone": "us-east-1c",
+                    "cidr_block": "10.42.3.0/24",
+                    "customer_owned_ipv4_pool": "",
+                    "enable_dns64": false,
+                    "enable_resource_name_dns_a_record_on_launch": false,
+                    "enable_resource_name_dns_aaaa_record_on_launch": false,
+                    "ipv6_native": false,
+                    "map_customer_owned_ip_on_launch": false,
+                    "map_public_ip_on_launch": false,
+                    "tags": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-2"
+                    },
+                    "tags_all": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean-private-2"
+                    },
+                    "timeouts": null,
+                    "vpc_id": "vpc-0a1b2c3d4e5f60718"
+                  },
+                  "sensitive_values": {}
+                },
+                {
+                  "address": "module.platform.module.network.aws_vpc.main",
+                  "mode": "managed",
+                  "type": "aws_vpc",
+                  "name": "main",
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "schema_version": 1,
+                  "values": {
+                    "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0a1b2c3d4e5f60718",
+                    "assign_generated_ipv6_cidr_block": false,
+                    "cidr_block": "10.42.0.0/16",
+                    "default_network_acl_id": "acl-0f1e2d3c4b5a69788",
+                    "default_route_table_id": "rtb-0123456789abcdef0",
+                    "default_security_group_id": "sg-0a9b8c7d6e5f43210",
+                    "dhcp_options_id": "dopt-0abc1234def567890",
+                    "enable_dns_hostnames": true,
+                    "enable_dns_support": true,
+                    "enable_network_address_usage_metrics": false,
+                    "id": "vpc-0a1b2c3d4e5f60718",
+                    "instance_tenancy": "default",
+                    "ipv6_cidr_block": "",
+                    "main_route_table_id": "rtb-0123456789abcdef0",
+                    "owner_id": "123456789012",
+                    "tags": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean"
+                    },
+                    "tags_all": {
+                      "app": "brew-and-bean",
+                      "Name": "brew-and-bean"
+                    }
+                  },
+                  "sensitive_values": {}
+                },
+                {
+                  "address": "module.platform.module.network.data.aws_availability_zones.available",
+                  "mode": "data",
+                  "type": "aws_availability_zones",
+                  "name": "available",
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "schema_version": 0,
+                  "values": {
+                    "all_availability_zones": null,
+                    "exclude_names": null,
+                    "exclude_zone_ids": null,
+                    "filter": null,
+                    "group_names": [
+                      "us-east-1"
+                    ],
+                    "id": "us-east-1",
+                    "names": [
+                      "us-east-1a",
+                      "us-east-1b",
+                      "us-east-1c"
+                    ],
+                    "state": "available",
+                    "timeouts": null,
+                    "zone_ids": [
+                      "use1-az1",
+                      "use1-az2",
+                      "use1-az4"
+                    ]
+                  },
+                  "sensitive_values": {}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "address": "module.storefront",
+          "resources": [
+            {
+              "address": "module.storefront.aws_route53_record.www",
+              "mode": "managed",
+              "type": "aws_route53_record",
+              "name": "www",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "alias": [
+                  {
+                    "evaluate_target_health": false,
+                    "name": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com",
+                    "zone_id": "Z3AQBSTGFYJSTF"
+                  }
+                ],
+                "fqdn": "www.brewandbean.coffee",
+                "id": "Z0123456789ABCDEFGHIJ_www.brewandbean.coffee_A",
+                "name": "www.brewandbean.coffee",
+                "records": [],
+                "ttl": 0,
+                "type": "A",
+                "zone_id": "Z0123456789ABCDEFGHIJ"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "aws_route53_zone.shop",
+                "module.storefront.aws_s3_bucket_website_configuration.website"
+              ]
+            },
+            {
+              "address": "module.storefront.aws_s3_bucket.website",
+              "mode": "managed",
+              "type": "aws_s3_bucket",
+              "name": "website",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "arn": "arn:aws:s3:::brew-and-bean-site",
+                "bucket": "brew-and-bean-site",
+                "bucket_domain_name": "brew-and-bean-site.s3.amazonaws.com",
+                "bucket_regional_domain_name": "brew-and-bean-site.s3.us-east-1.amazonaws.com",
+                "force_destroy": false,
+                "id": "brew-and-bean-site",
+                "region": "us-east-1",
+                "tags": {
+                  "app": "brew-and-bean"
+                },
+                "tags_all": {
+                  "app": "brew-and-bean"
+                }
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.storefront.aws_s3_bucket_policy.website",
+              "mode": "managed",
+              "type": "aws_s3_bucket_policy",
+              "name": "website",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "bucket": "brew-and-bean-site",
+                "id": "brew-and-bean-site",
+                "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"PublicRead\", \"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::brew-and-bean-site/*\"}]}"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.storefront.aws_s3_bucket.website"
+              ]
+            },
+            {
+              "address": "module.storefront.aws_s3_bucket_website_configuration.website",
+              "mode": "managed",
+              "type": "aws_s3_bucket_website_configuration",
+              "name": "website",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "bucket": "brew-and-bean-site",
+                "id": "brew-and-bean-site",
+                "index_document": [
+                  {
+                    "suffix": "index.html"
+                  }
+                ],
+                "error_document": [
+                  {
+                    "key": "error.html"
+                  }
+                ],
+                "website_domain": "s3-website-us-east-1.amazonaws.com",
+                "website_endpoint": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com"
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.storefront.aws_s3_bucket.website"
+              ]
+            },
+            {
+              "address": "module.storefront.aws_s3_object.app_config",
+              "mode": "managed",
+              "type": "aws_s3_object",
+              "name": "app_config",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "bucket": "brew-and-bean-site",
+                "content": "{\"apiEndpoint\": \"https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com\", \"menuVersion\": 5}",
+                "content_type": "application/json",
+                "id": "config.json",
+                "key": "config.json",
+                "server_side_encryption": "AES256",
+                "storage_class": "STANDARD",
+                "tags": {},
+                "tags_all": {}
+              },
+              "sensitive_values": {},
+              "depends_on": [
+                "module.storefront.aws_s3_bucket.website",
+                "module.ordering.aws_apigatewayv2_api.orders"
+              ]
+            },
+            {
+              "address": "module.storefront.random_id.suffix",
+              "mode": "managed",
+              "type": "random_id",
+              "name": "suffix",
+              "provider_name": "registry.terraform.io/hashicorp/random",
+              "schema_version": 0,
+              "values": {
+                "b64_std": "wP/uZlt8",
+                "b64_url": "wP_uZlt8",
+                "byte_length": 6,
+                "dec": "212233095150460",
+                "hex": "c0ffee6a5b7c",
+                "id": "wP_uZlt8",
+                "keepers": {
+                  "bucket": "brew-and-bean-site"
+                },
+                "prefix": null
+              },
+              "sensitive_values": {}
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "module.notifications.aws_sqs_queue.barista_alerts",
+      "mode": "managed",
+      "type": "aws_sqs_queue",
+      "name": "barista_alerts",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete",
+          "create"
+        ],
+        "before": {
+          "arn": "arn:aws:sqs:us-east-1:123456789012:barista-alerts",
+          "delay_seconds": 0,
+          "fifo_queue": false,
+          "id": "https://sqs.us-east-1.amazonaws.com/123456789012/barista-alerts",
+          "max_message_size": 262144,
+          "message_retention_seconds": 345600,
+          "name": "barista-alerts",
+          "receive_wait_time_seconds": 0,
+          "redrive_policy": "",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "url": "https://sqs.us-east-1.amazonaws.com/123456789012/barista-alerts",
+          "visibility_timeout_seconds": 30
+        },
+        "after": {
+          "delay_seconds": 0,
+          "fifo_queue": true,
+          "max_message_size": 262144,
+          "message_retention_seconds": 345600,
+          "name": "barista-alerts.fifo",
+          "receive_wait_time_seconds": 0,
+          "redrive_policy": "",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "visibility_timeout_seconds": 30
+        },
+        "after_unknown": {
+          "arn": true,
+          "id": true,
+          "url": true,
+          "tags_all": true
+        },
+        "before_sensitive": {},
+        "after_sensitive": {},
+        "replace_paths": [
+          [
+            "fifo_queue"
+          ]
+        ]
+      },
+      "module_address": "module.notifications",
+      "action_reason": "replace_because_cannot_update"
+    },
+    {
+      "address": "module.notifications.aws_cloudwatch_event_target.alerts",
+      "mode": "managed",
+      "type": "aws_cloudwatch_event_target",
+      "name": "alerts",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:sqs:us-east-1:123456789012:barista-alerts",
+          "event_bus_name": "default",
+          "id": "order-placed-barista-alerts",
+          "rule": "order-placed",
+          "target_id": "barista-alerts"
+        },
+        "after": {
+          "event_bus_name": "default",
+          "id": "order-placed-barista-alerts",
+          "rule": "order-placed",
+          "target_id": "barista-alerts"
+        },
+        "after_unknown": {
+          "arn": true
+        },
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.notifications"
+    },
+    {
+      "address": "module.notifications.aws_cloudwatch_metric_alarm.alert_backlog",
+      "mode": "managed",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "alert_backlog",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "actions_enabled": true,
+          "alarm_actions": [],
+          "alarm_description": "Orders are piling up faster than the baristas can pour",
+          "alarm_name": "barista-alerts-backlog",
+          "arn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:barista-alerts-backlog",
+          "comparison_operator": "GreaterThanThreshold",
+          "dimensions": {
+            "QueueName": "barista-alerts"
+          },
+          "evaluation_periods": 2,
+          "id": "barista-alerts-backlog",
+          "metric_name": "ApproximateNumberOfMessagesVisible",
+          "namespace": "AWS/SQS",
+          "period": 300,
+          "statistic": "Sum",
+          "threshold": 25,
+          "treat_missing_data": "notBreaching",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after": {
+          "actions_enabled": true,
+          "alarm_actions": [],
+          "alarm_description": "Orders are piling up faster than the baristas can pour",
+          "alarm_name": "barista-alerts-backlog",
+          "arn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:barista-alerts-backlog",
+          "comparison_operator": "GreaterThanThreshold",
+          "dimensions": {
+            "QueueName": "barista-alerts.fifo"
+          },
+          "evaluation_periods": 2,
+          "id": "barista-alerts-backlog",
+          "metric_name": "ApproximateNumberOfMessagesVisible",
+          "namespace": "AWS/SQS",
+          "period": 300,
+          "statistic": "Sum",
+          "threshold": 25,
+          "treat_missing_data": "notBreaching",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.notifications"
+    },
+    {
+      "address": "module.analytics.aws_lambda_event_source_mapping.export_orders",
+      "mode": "managed",
+      "type": "aws_lambda_event_source_mapping",
+      "name": "export_orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "batch_size": 10,
+          "enabled": true,
+          "event_source_arn": "arn:aws:sqs:us-east-1:123456789012:barista-alerts",
+          "function_name": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+          "function_response_types": [],
+          "id": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d",
+          "state": "Enabled",
+          "uuid": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d"
+        },
+        "after": {
+          "batch_size": 10,
+          "enabled": true,
+          "function_name": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+          "function_response_types": [],
+          "id": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d",
+          "state": "Enabled",
+          "uuid": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d"
+        },
+        "after_unknown": {
+          "event_source_arn": true
+        },
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "module.storefront.aws_s3_object.app_config",
+      "mode": "managed",
+      "type": "aws_s3_object",
+      "name": "app_config",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "bucket": "brew-and-bean-site",
+          "content": "{\"apiEndpoint\": \"https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com\", \"menuVersion\": 4}",
+          "content_type": "application/json",
+          "etag": "9b2cf535f27731c974343645a3985328",
+          "id": "config.json",
+          "key": "config.json",
+          "server_side_encryption": "AES256",
+          "storage_class": "STANDARD",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after": {
+          "bucket": "brew-and-bean-site",
+          "content": "{\"apiEndpoint\": \"https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com\", \"menuVersion\": 5}",
+          "content_type": "application/json",
+          "id": "config.json",
+          "key": "config.json",
+          "server_side_encryption": "AES256",
+          "storage_class": "STANDARD",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_unknown": {
+          "etag": true
+        },
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.ordering.aws_lambda_function.take_order",
+      "mode": "managed",
+      "type": "aws_lambda_function",
+      "name": "take_order",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:us-east-1:123456789012:function:take-order",
+          "environment": [
+            {
+              "variables": {
+                "ORDERS_TABLE": "preorders",
+                "LOYALTY_TABLE": "loyalty-cards"
+              }
+            }
+          ],
+          "function_name": "take-order",
+          "handler": "index.handler",
+          "id": "take-order",
+          "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:take-order/invocations",
+          "last_modified": "2026-08-01T08:05:00.000+0000",
+          "memory_size": 256,
+          "publish": false,
+          "role": "arn:aws:iam::123456789012:role/take-order",
+          "runtime": "nodejs20.x",
+          "source_code_hash": "vJ2q0Yh3xkGf5D8mC1nWbA7eT4rL6sP9uKQiZjXoE0M=",
+          "timeout": 15,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "version": "$LATEST"
+        },
+        "after": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:us-east-1:123456789012:function:take-order",
+          "environment": [
+            {
+              "variables": {
+                "ORDERS_TABLE": "preorders",
+                "LOYALTY_TABLE": "loyalty-cards",
+                "EVENT_SOURCE": "shop.orders"
+              }
+            }
+          ],
+          "function_name": "take-order",
+          "handler": "index.handler",
+          "id": "take-order",
+          "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:take-order/invocations",
+          "memory_size": 256,
+          "publish": false,
+          "role": "arn:aws:iam::123456789012:role/take-order",
+          "runtime": "nodejs20.x",
+          "timeout": 15,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "version": "$LATEST"
+        },
+        "after_unknown": {
+          "last_modified": true,
+          "source_code_hash": true
+        },
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.analytics.aws_s3_bucket_lifecycle_configuration.data_lake",
+      "mode": "managed",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "data_lake",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bucket": "brew-and-bean-data-lake",
+          "expected_bucket_owner": "",
+          "rule": [
+            {
+              "id": "espresso-yourself-to-glacier",
+              "status": "Enabled",
+              "filter": [],
+              "transition": [
+                {
+                  "days": 90,
+                  "storage_class": "GLACIER"
+                }
+              ]
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "aws_budgets_budget.monthly",
+      "mode": "managed",
+      "type": "aws_budgets_budget",
+      "name": "monthly",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "account_id": "123456789012",
+          "budget_type": "COST",
+          "id": "123456789012:brew-and-bean-monthly",
+          "limit_amount": "120.0",
+          "limit_unit": "USD",
+          "name": "brew-and-bean-monthly",
+          "time_unit": "MONTHLY"
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": false
+      },
+      "action_reason": "delete_because_no_resource_config"
+    },
+    {
+      "address": "aws_route53_zone.shop",
+      "mode": "managed",
+      "type": "aws_route53_zone",
+      "name": "shop",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+          "comment": "Managed by Terraform",
+          "force_destroy": false,
+          "id": "Z0123456789ABCDEFGHIJ",
+          "name": "brewandbean.coffee",
+          "name_servers": [
+            "ns-101.awsdns-101.org",
+            "ns-202.awsdns-202.org",
+            "ns-303.awsdns-303.org",
+            "ns-404.awsdns-404.org"
+          ],
+          "primary_name_server": "ns-101.awsdns-01.org",
+          "tags": {
+            "app": "brew-and-bean-chain",
+            "owner": "ops"
+          },
+          "tags_all": {
+            "app": "brew-and-bean-chain",
+            "owner": "ops"
+          },
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after": {
+          "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+          "comment": "Managed by Terraform",
+          "force_destroy": false,
+          "id": "Z0123456789ABCDEFGHIJ",
+          "name": "brewandbean.coffee",
+          "name_servers": [
+            "ns-101.awsdns-101.org",
+            "ns-202.awsdns-202.org",
+            "ns-303.awsdns-303.org",
+            "ns-404.awsdns-404.org"
+          ],
+          "primary_name_server": "ns-101.awsdns-01.org",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_dynamodb_table.preorders",
+      "mode": "managed",
+      "type": "aws_dynamodb_table",
+      "name": "preorders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/preorders",
+          "attribute": [
+            {
+              "name": "order_id",
+              "type": "S"
+            }
+          ],
+          "billing_mode": "PAY_PER_REQUEST",
+          "deletion_protection_enabled": false,
+          "hash_key": "order_id",
+          "id": "preorders",
+          "name": "preorders",
+          "stream_enabled": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "ttl": [
+            {
+              "attribute_name": "",
+              "enabled": false
+            }
+          ]
+        },
+        "after": {
+          "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/preorders",
+          "attribute": [
+            {
+              "name": "order_id",
+              "type": "S"
+            }
+          ],
+          "billing_mode": "PAY_PER_REQUEST",
+          "deletion_protection_enabled": false,
+          "hash_key": "order_id",
+          "id": "preorders",
+          "name": "preorders",
+          "stream_enabled": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "ttl": [
+            {
+              "attribute_name": "",
+              "enabled": false
+            }
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.ordering.aws_dynamodb_table.loyalty_cards",
+      "previous_address": "aws_dynamodb_table.loyalty_cards",
+      "mode": "managed",
+      "type": "aws_dynamodb_table",
+      "name": "loyalty_cards",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/loyalty-cards",
+          "attribute": [
+            {
+              "name": "customer_id",
+              "type": "S"
+            }
+          ],
+          "billing_mode": "PAY_PER_REQUEST",
+          "deletion_protection_enabled": false,
+          "hash_key": "customer_id",
+          "id": "loyalty-cards",
+          "name": "loyalty-cards",
+          "stream_enabled": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "ttl": [
+            {
+              "attribute_name": "",
+              "enabled": false
+            }
+          ]
+        },
+        "after": {
+          "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/loyalty-cards",
+          "attribute": [
+            {
+              "name": "customer_id",
+              "type": "S"
+            }
+          ],
+          "billing_mode": "PAY_PER_REQUEST",
+          "deletion_protection_enabled": false,
+          "hash_key": "customer_id",
+          "id": "loyalty-cards",
+          "name": "loyalty-cards",
+          "stream_enabled": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "ttl": [
+            {
+              "attribute_name": "",
+              "enabled": false
+            }
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "data.aws_region.current",
+      "mode": "data",
+      "type": "aws_region",
+      "name": "current",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "description": "US East (N. Virginia)",
+          "endpoint": "ec2.us-east-1.amazonaws.com",
+          "id": "us-east-1",
+          "name": "us-east-1"
+        },
+        "after": {
+          "description": "US East (N. Virginia)",
+          "endpoint": "ec2.us-east-1.amazonaws.com",
+          "id": "us-east-1",
+          "name": "us-east-1"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "data.aws_caller_identity.current",
+      "mode": "data",
+      "type": "aws_caller_identity",
+      "name": "current",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "account_id": "123456789012",
+          "arn": "arn:aws:iam::123456789012:root",
+          "id": "123456789012",
+          "user_id": "123456789012"
+        },
+        "after": {
+          "account_id": "123456789012",
+          "arn": "arn:aws:iam::123456789012:root",
+          "id": "123456789012",
+          "user_id": "123456789012"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "data.aws_iam_policy_document.lambda_assume",
+      "mode": "data",
+      "type": "aws_iam_policy_document",
+      "name": "lambda_assume",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "2690255455",
+          "json": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"\", \"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Resource\": []}]}",
+          "override_policy_documents": null,
+          "policy_id": null,
+          "source_policy_documents": null,
+          "statement": [
+            {
+              "actions": [
+                "sts:AssumeRole"
+              ],
+              "effect": "Allow",
+              "resources": [],
+              "sid": ""
+            }
+          ],
+          "version": "2012-10-17"
+        },
+        "after": {
+          "id": "2690255455",
+          "json": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"\", \"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Resource\": []}]}",
+          "override_policy_documents": null,
+          "policy_id": null,
+          "source_policy_documents": null,
+          "statement": [
+            {
+              "actions": [
+                "sts:AssumeRole"
+              ],
+              "effect": "Allow",
+              "resources": [],
+              "sid": ""
+            }
+          ],
+          "version": "2012-10-17"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.analytics.aws_s3_bucket.data_lake",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "data_lake",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:s3:::brew-and-bean-data-lake",
+          "bucket": "brew-and-bean-data-lake",
+          "bucket_domain_name": "brew-and-bean-data-lake.s3.amazonaws.com",
+          "bucket_regional_domain_name": "brew-and-bean-data-lake.s3.us-east-1.amazonaws.com",
+          "force_destroy": false,
+          "id": "brew-and-bean-data-lake",
+          "region": "us-east-1",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:s3:::brew-and-bean-data-lake",
+          "bucket": "brew-and-bean-data-lake",
+          "bucket_domain_name": "brew-and-bean-data-lake.s3.amazonaws.com",
+          "bucket_regional_domain_name": "brew-and-bean-data-lake.s3.us-east-1.amazonaws.com",
+          "force_destroy": false,
+          "id": "brew-and-bean-data-lake",
+          "region": "us-east-1",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "module.analytics.aws_iam_role.export_orders",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "export_orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:iam::123456789012:role/export-orders",
+          "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+          "create_date": "2026-08-01T08:00:00Z",
+          "id": "export-orders",
+          "max_session_duration": 3600,
+          "name": "export-orders",
+          "path": "/",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "unique_id": "AROAXAMPLE0EXPORTER0"
+        },
+        "after": {
+          "arn": "arn:aws:iam::123456789012:role/export-orders",
+          "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+          "create_date": "2026-08-01T08:00:00Z",
+          "id": "export-orders",
+          "max_session_duration": 3600,
+          "name": "export-orders",
+          "path": "/",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "unique_id": "AROAXAMPLE0EXPORTER0"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "module.analytics.aws_iam_role_policy.export_orders",
+      "mode": "managed",
+      "type": "aws_iam_role_policy",
+      "name": "export_orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "export-orders:export-orders",
+          "name": "export-orders",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"DrainAlerts\", \"Effect\": \"Allow\", \"Action\": [\"sqs:ReceiveMessage\", \"sqs:DeleteMessage\", \"sqs:GetQueueAttributes\"], \"Resource\": [\"arn:aws:sqs:us-east-1:123456789012:barista-alerts\"]}, {\"Sid\": \"FillTheLake\", \"Effect\": \"Allow\", \"Action\": [\"s3:PutObject\"], \"Resource\": [\"arn:aws:s3:::brew-and-bean-data-lake/*\"]}]}",
+          "role": "export-orders"
+        },
+        "after": {
+          "id": "export-orders:export-orders",
+          "name": "export-orders",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"DrainAlerts\", \"Effect\": \"Allow\", \"Action\": [\"sqs:ReceiveMessage\", \"sqs:DeleteMessage\", \"sqs:GetQueueAttributes\"], \"Resource\": [\"arn:aws:sqs:us-east-1:123456789012:barista-alerts\"]}, {\"Sid\": \"FillTheLake\", \"Effect\": \"Allow\", \"Action\": [\"s3:PutObject\"], \"Resource\": [\"arn:aws:s3:::brew-and-bean-data-lake/*\"]}]}",
+          "role": "export-orders"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "module.analytics.aws_lambda_function.export_orders",
+      "mode": "managed",
+      "type": "aws_lambda_function",
+      "name": "export_orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+          "environment": [
+            {
+              "variables": {
+                "DATA_LAKE_BUCKET": "brew-and-bean-data-lake"
+              }
+            }
+          ],
+          "function_name": "export-orders",
+          "handler": "index.handler",
+          "id": "export-orders",
+          "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:export-orders/invocations",
+          "last_modified": "2026-08-01T08:05:00.000+0000",
+          "memory_size": 128,
+          "publish": false,
+          "role": "arn:aws:iam::123456789012:role/export-orders",
+          "runtime": "nodejs20.x",
+          "source_code_hash": "vJ2q0Yh3xkGf5D8mC1nWbA7eT4rL6sP9uKQiZjXoE0M=",
+          "timeout": 15,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "version": "$LATEST"
+        },
+        "after": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+          "environment": [
+            {
+              "variables": {
+                "DATA_LAKE_BUCKET": "brew-and-bean-data-lake"
+              }
+            }
+          ],
+          "function_name": "export-orders",
+          "handler": "index.handler",
+          "id": "export-orders",
+          "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:export-orders/invocations",
+          "last_modified": "2026-08-01T08:05:00.000+0000",
+          "memory_size": 128,
+          "publish": false,
+          "role": "arn:aws:iam::123456789012:role/export-orders",
+          "runtime": "nodejs20.x",
+          "source_code_hash": "vJ2q0Yh3xkGf5D8mC1nWbA7eT4rL6sP9uKQiZjXoE0M=",
+          "timeout": 15,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "version": "$LATEST"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.analytics"
+    },
+    {
+      "address": "module.notifications.aws_cloudwatch_event_rule.order_placed",
+      "mode": "managed",
+      "type": "aws_cloudwatch_event_rule",
+      "name": "order_placed",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:events:us-east-1:123456789012:rule/order-placed",
+          "description": "",
+          "event_bus_name": "default",
+          "event_pattern": "{\"source\": [\"shop.orders\"], \"detail-type\": [\"OrderPlaced\"]}",
+          "id": "order-placed",
+          "is_enabled": true,
+          "name": "order-placed",
+          "state": "ENABLED",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:events:us-east-1:123456789012:rule/order-placed",
+          "description": "",
+          "event_bus_name": "default",
+          "event_pattern": "{\"source\": [\"shop.orders\"], \"detail-type\": [\"OrderPlaced\"]}",
+          "id": "order-placed",
+          "is_enabled": true,
+          "name": "order-placed",
+          "state": "ENABLED",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.notifications"
+    },
+    {
+      "address": "module.ordering.aws_apigatewayv2_api.orders",
+      "mode": "managed",
+      "type": "aws_apigatewayv2_api",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "api_endpoint": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+          "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5",
+          "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5",
+          "id": "a1b2c3d4e5",
+          "name": "brew-and-bean-orders",
+          "protocol_type": "HTTP",
+          "route_selection_expression": "$request.method $request.path",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "api_endpoint": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+          "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5",
+          "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5",
+          "id": "a1b2c3d4e5",
+          "name": "brew-and-bean-orders",
+          "protocol_type": "HTTP",
+          "route_selection_expression": "$request.method $request.path",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.ordering.aws_apigatewayv2_stage.orders",
+      "mode": "managed",
+      "type": "aws_apigatewayv2_stage",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "api_id": "a1b2c3d4e5",
+          "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5/stages/$default",
+          "auto_deploy": true,
+          "default_route_settings": [
+            {
+              "data_trace_enabled": false,
+              "detailed_metrics_enabled": false,
+              "logging_level": "",
+              "throttling_burst_limit": 0,
+              "throttling_rate_limit": 0
+            }
+          ],
+          "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/$default",
+          "id": "$default",
+          "invoke_url": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/",
+          "name": "$default",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after": {
+          "api_id": "a1b2c3d4e5",
+          "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5/stages/$default",
+          "auto_deploy": true,
+          "default_route_settings": [
+            {
+              "data_trace_enabled": false,
+              "detailed_metrics_enabled": false,
+              "logging_level": "",
+              "throttling_burst_limit": 0,
+              "throttling_rate_limit": 0
+            }
+          ],
+          "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/$default",
+          "id": "$default",
+          "invoke_url": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/",
+          "name": "$default",
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.ordering.aws_iam_role.take_order",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "take_order",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:iam::123456789012:role/take-order",
+          "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+          "create_date": "2026-08-01T08:00:00Z",
+          "id": "take-order",
+          "max_session_duration": 3600,
+          "name": "take-order",
+          "path": "/",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "unique_id": "AROAXAMPLE0TAKEORDER"
+        },
+        "after": {
+          "arn": "arn:aws:iam::123456789012:role/take-order",
+          "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+          "create_date": "2026-08-01T08:00:00Z",
+          "id": "take-order",
+          "max_session_duration": 3600,
+          "name": "take-order",
+          "path": "/",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "unique_id": "AROAXAMPLE0TAKEORDER"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.ordering.aws_iam_role_policy.take_order",
+      "mode": "managed",
+      "type": "aws_iam_role_policy",
+      "name": "take_order",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "take-order:take-order",
+          "name": "take-order",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"TakeOrders\", \"Effect\": \"Allow\", \"Action\": [\"dynamodb:PutItem\", \"dynamodb:GetItem\"], \"Resource\": [\"arn:aws:dynamodb:us-east-1:123456789012:table/preorders\"]}, {\"Sid\": \"AnnounceOrders\", \"Effect\": \"Allow\", \"Action\": [\"sns:Publish\"], \"Resource\": [\"arn:aws:sns:us-east-1:123456789012:order-placed\"]}]}",
+          "role": "take-order"
+        },
+        "after": {
+          "id": "take-order:take-order",
+          "name": "take-order",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"TakeOrders\", \"Effect\": \"Allow\", \"Action\": [\"dynamodb:PutItem\", \"dynamodb:GetItem\"], \"Resource\": [\"arn:aws:dynamodb:us-east-1:123456789012:table/preorders\"]}, {\"Sid\": \"AnnounceOrders\", \"Effect\": \"Allow\", \"Action\": [\"sns:Publish\"], \"Resource\": [\"arn:aws:sns:us-east-1:123456789012:order-placed\"]}]}",
+          "role": "take-order"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.ordering.aws_lambda_permission.api_invoke",
+      "mode": "managed",
+      "type": "aws_lambda_permission",
+      "name": "api_invoke",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "action": "lambda:InvokeFunction",
+          "function_name": "take-order",
+          "id": "AllowOrdersApi",
+          "principal": "apigateway.amazonaws.com",
+          "source_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/*/*",
+          "statement_id": "AllowOrdersApi"
+        },
+        "after": {
+          "action": "lambda:InvokeFunction",
+          "function_name": "take-order",
+          "id": "AllowOrdersApi",
+          "principal": "apigateway.amazonaws.com",
+          "source_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/*/*",
+          "statement_id": "AllowOrdersApi"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.ordering.aws_cloudwatch_log_group.take_order",
+      "mode": "managed",
+      "type": "aws_cloudwatch_log_group",
+      "name": "take_order",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/take-order",
+          "id": "/aws/lambda/take-order",
+          "log_group_class": "STANDARD",
+          "name": "/aws/lambda/take-order",
+          "retention_in_days": 14,
+          "skip_destroy": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/take-order",
+          "id": "/aws/lambda/take-order",
+          "log_group_class": "STANDARD",
+          "name": "/aws/lambda/take-order",
+          "retention_in_days": 14,
+          "skip_destroy": false,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.ordering"
+    },
+    {
+      "address": "module.storefront.aws_s3_bucket.website",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "website",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:s3:::brew-and-bean-site",
+          "bucket": "brew-and-bean-site",
+          "bucket_domain_name": "brew-and-bean-site.s3.amazonaws.com",
+          "bucket_regional_domain_name": "brew-and-bean-site.s3.us-east-1.amazonaws.com",
+          "force_destroy": false,
+          "id": "brew-and-bean-site",
+          "region": "us-east-1",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:s3:::brew-and-bean-site",
+          "bucket": "brew-and-bean-site",
+          "bucket_domain_name": "brew-and-bean-site.s3.amazonaws.com",
+          "bucket_regional_domain_name": "brew-and-bean-site.s3.us-east-1.amazonaws.com",
+          "force_destroy": false,
+          "id": "brew-and-bean-site",
+          "region": "us-east-1",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.storefront.aws_s3_bucket_website_configuration.website",
+      "mode": "managed",
+      "type": "aws_s3_bucket_website_configuration",
+      "name": "website",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "bucket": "brew-and-bean-site",
+          "id": "brew-and-bean-site",
+          "index_document": [
+            {
+              "suffix": "index.html"
+            }
+          ],
+          "error_document": [
+            {
+              "key": "error.html"
+            }
+          ],
+          "website_domain": "s3-website-us-east-1.amazonaws.com",
+          "website_endpoint": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com"
+        },
+        "after": {
+          "bucket": "brew-and-bean-site",
+          "id": "brew-and-bean-site",
+          "index_document": [
+            {
+              "suffix": "index.html"
+            }
+          ],
+          "error_document": [
+            {
+              "key": "error.html"
+            }
+          ],
+          "website_domain": "s3-website-us-east-1.amazonaws.com",
+          "website_endpoint": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.storefront.aws_s3_bucket_policy.website",
+      "mode": "managed",
+      "type": "aws_s3_bucket_policy",
+      "name": "website",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "bucket": "brew-and-bean-site",
+          "id": "brew-and-bean-site",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"PublicRead\", \"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::brew-and-bean-site/*\"}]}"
+        },
+        "after": {
+          "bucket": "brew-and-bean-site",
+          "id": "brew-and-bean-site",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"PublicRead\", \"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::brew-and-bean-site/*\"}]}"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.storefront.aws_route53_record.www",
+      "mode": "managed",
+      "type": "aws_route53_record",
+      "name": "www",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "alias": [
+            {
+              "evaluate_target_health": false,
+              "name": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com",
+              "zone_id": "Z3AQBSTGFYJSTF"
+            }
+          ],
+          "fqdn": "www.brewandbean.coffee",
+          "id": "Z0123456789ABCDEFGHIJ_www.brewandbean.coffee_A",
+          "name": "www.brewandbean.coffee",
+          "records": [],
+          "ttl": 0,
+          "type": "A",
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after": {
+          "alias": [
+            {
+              "evaluate_target_health": false,
+              "name": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com",
+              "zone_id": "Z3AQBSTGFYJSTF"
+            }
+          ],
+          "fqdn": "www.brewandbean.coffee",
+          "id": "Z0123456789ABCDEFGHIJ_www.brewandbean.coffee_A",
+          "name": "www.brewandbean.coffee",
+          "records": [],
+          "ttl": 0,
+          "type": "A",
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+      "module_address": "module.ordering",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "stripe_api_key",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+          "data_type": "text",
+          "id": "/brew-and-bean/stripe-api-key",
+          "insecure_value": null,
+          "name": "/brew-and-bean/stripe-api-key",
+          "tier": "Standard",
+          "type": "SecureString",
+          "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+          "version": 3,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+          "data_type": "text",
+          "id": "/brew-and-bean/stripe-api-key",
+          "insecure_value": null,
+          "name": "/brew-and-bean/stripe-api-key",
+          "tier": "Standard",
+          "type": "SecureString",
+          "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+          "version": 3,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "value": true
+        },
+        "after_sensitive": {
+          "value": true
+        }
+      }
+    },
+    {
+      "address": "aws_ssm_parameter.store_hours[\"downtown\"]",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "store_hours",
+      "index": "downtown",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "allowed_pattern": "",
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/downtown/hours",
+          "data_type": "text",
+          "description": "Opening hours for the downtown store",
+          "id": "/brew-and-bean/stores/downtown/hours",
+          "insecure_value": null,
+          "key_id": "",
+          "name": "/brew-and-bean/stores/downtown/hours",
+          "overwrite": null,
+          "tags": {
+            "app": "brew-and-bean",
+            "store": "downtown"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "store": "downtown"
+          },
+          "tier": "Standard",
+          "type": "String",
+          "value": "07:00-19:00",
+          "version": 1
+        },
+        "after": {
+          "allowed_pattern": "",
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/downtown/hours",
+          "data_type": "text",
+          "description": "Opening hours for the downtown store",
+          "id": "/brew-and-bean/stores/downtown/hours",
+          "insecure_value": null,
+          "key_id": "",
+          "name": "/brew-and-bean/stores/downtown/hours",
+          "overwrite": null,
+          "tags": {
+            "app": "brew-and-bean",
+            "store": "downtown"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "store": "downtown"
+          },
+          "tier": "Standard",
+          "type": "String",
+          "value": "07:00-19:00",
+          "version": 1
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": ""
+    },
+    {
+      "address": "aws_ssm_parameter.store_hours[\"uptown\"]",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "store_hours",
+      "index": "uptown",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "allowed_pattern": "",
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/uptown/hours",
+          "data_type": "text",
+          "description": "Opening hours for the uptown store",
+          "id": "/brew-and-bean/stores/uptown/hours",
+          "insecure_value": null,
+          "key_id": "",
+          "name": "/brew-and-bean/stores/uptown/hours",
+          "overwrite": null,
+          "tags": {
+            "app": "brew-and-bean",
+            "store": "uptown"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "store": "uptown"
+          },
+          "tier": "Standard",
+          "type": "String",
+          "value": "06:30-20:00",
+          "version": 1
+        },
+        "after": {
+          "allowed_pattern": "",
+          "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/uptown/hours",
+          "data_type": "text",
+          "description": "Opening hours for the uptown store",
+          "id": "/brew-and-bean/stores/uptown/hours",
+          "insecure_value": null,
+          "key_id": "",
+          "name": "/brew-and-bean/stores/uptown/hours",
+          "overwrite": null,
+          "tags": {
+            "app": "brew-and-bean",
+            "store": "uptown"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "store": "uptown"
+          },
+          "tier": "Standard",
+          "type": "String",
+          "value": "06:30-20:00",
+          "version": 1
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": ""
+    },
+    {
+      "address": "aws_ssm_parameter.store_hours[\"airport\"]",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "store_hours",
+      "index": "airport",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "allowed_pattern": "",
+          "data_type": "text",
+          "description": "Opening hours for the airport store",
+          "insecure_value": null,
+          "key_id": "",
+          "name": "/brew-and-bean/stores/airport/hours",
+          "overwrite": null,
+          "tags": {
+            "app": "brew-and-bean",
+            "store": "airport"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "store": "airport"
+          },
+          "tier": "Standard",
+          "type": "String",
+          "value": "05:00-22:00"
+        },
+        "after_unknown": {
+          "arn": true,
+          "id": true,
+          "version": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      },
+      "module_address": ""
+    },
+    {
+      "address": "module.storefront.random_id.suffix",
+      "mode": "managed",
+      "type": "random_id",
+      "name": "suffix",
+      "provider_name": "registry.terraform.io/hashicorp/random",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "b64_std": "wP/uZlt8",
+          "b64_url": "wP_uZlt8",
+          "byte_length": 6,
+          "dec": "212233095150460",
+          "hex": "c0ffee6a5b7c",
+          "id": "wP_uZlt8",
+          "keepers": {
+            "bucket": "brew-and-bean-site"
+          },
+          "prefix": null
+        },
+        "after": {
+          "b64_std": "wP/uZlt8",
+          "b64_url": "wP_uZlt8",
+          "byte_length": 6,
+          "dec": "212233095150460",
+          "hex": "c0ffee6a5b7c",
+          "id": "wP_uZlt8",
+          "keepers": {
+            "bucket": "brew-and-bean-site"
+          },
+          "prefix": null
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.storefront"
+    },
+    {
+      "address": "module.platform.aws_kms_key.data",
+      "mode": "managed",
+      "type": "aws_kms_key",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:kms:us-east-1:123456789012:key/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "bypass_policy_lockout_safety_check": false,
+          "custom_key_store_id": "",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "deletion_window_in_days": 30,
+          "description": "Brew & Bean data at rest",
+          "enable_key_rotation": true,
+          "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "is_enabled": true,
+          "key_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Enable IAM policies\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "rotation_period_in_days": 365,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:kms:us-east-1:123456789012:key/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "bypass_policy_lockout_safety_check": false,
+          "custom_key_store_id": "",
+          "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+          "deletion_window_in_days": 30,
+          "description": "Brew & Bean data at rest",
+          "enable_key_rotation": true,
+          "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "is_enabled": true,
+          "key_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "key_usage": "ENCRYPT_DECRYPT",
+          "multi_region": false,
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Enable IAM policies\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+          "rotation_period_in_days": 365,
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform"
+    },
+    {
+      "address": "module.platform.module.network.aws_vpc.main",
+      "mode": "managed",
+      "type": "aws_vpc",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0a1b2c3d4e5f60718",
+          "assign_generated_ipv6_cidr_block": false,
+          "cidr_block": "10.42.0.0/16",
+          "default_network_acl_id": "acl-0f1e2d3c4b5a69788",
+          "default_route_table_id": "rtb-0123456789abcdef0",
+          "default_security_group_id": "sg-0a9b8c7d6e5f43210",
+          "dhcp_options_id": "dopt-0abc1234def567890",
+          "enable_dns_hostnames": true,
+          "enable_dns_support": true,
+          "enable_network_address_usage_metrics": false,
+          "id": "vpc-0a1b2c3d4e5f60718",
+          "instance_tenancy": "default",
+          "ipv6_cidr_block": "",
+          "main_route_table_id": "rtb-0123456789abcdef0",
+          "owner_id": "123456789012",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean"
+          }
+        },
+        "after": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0a1b2c3d4e5f60718",
+          "assign_generated_ipv6_cidr_block": false,
+          "cidr_block": "10.42.0.0/16",
+          "default_network_acl_id": "acl-0f1e2d3c4b5a69788",
+          "default_route_table_id": "rtb-0123456789abcdef0",
+          "default_security_group_id": "sg-0a9b8c7d6e5f43210",
+          "dhcp_options_id": "dopt-0abc1234def567890",
+          "enable_dns_hostnames": true,
+          "enable_dns_support": true,
+          "enable_network_address_usage_metrics": false,
+          "id": "vpc-0a1b2c3d4e5f60718",
+          "instance_tenancy": "default",
+          "ipv6_cidr_block": "",
+          "main_route_table_id": "rtb-0123456789abcdef0",
+          "owner_id": "123456789012",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean"
+          }
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform.module.network"
+    },
+    {
+      "address": "module.platform.module.network.data.aws_availability_zones.available",
+      "mode": "data",
+      "type": "aws_availability_zones",
+      "name": "available",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "all_availability_zones": null,
+          "exclude_names": null,
+          "exclude_zone_ids": null,
+          "filter": null,
+          "group_names": [
+            "us-east-1"
+          ],
+          "id": "us-east-1",
+          "names": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "state": "available",
+          "timeouts": null,
+          "zone_ids": [
+            "use1-az1",
+            "use1-az2",
+            "use1-az4"
+          ]
+        },
+        "after": {
+          "all_availability_zones": null,
+          "exclude_names": null,
+          "exclude_zone_ids": null,
+          "filter": null,
+          "group_names": [
+            "us-east-1"
+          ],
+          "id": "us-east-1",
+          "names": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "state": "available",
+          "timeouts": null,
+          "zone_ids": [
+            "use1-az1",
+            "use1-az2",
+            "use1-az4"
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform.module.network"
+    },
+    {
+      "address": "module.platform.module.network.aws_subnet.private[0]",
+      "mode": "managed",
+      "type": "aws_subnet",
+      "name": "private",
+      "index": 0,
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60001",
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "us-east-1a",
+          "availability_zone_id": "use1-az1",
+          "cidr_block": "10.42.1.0/24",
+          "customer_owned_ipv4_pool": "",
+          "enable_dns64": false,
+          "enable_lni_at_device_index": 0,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "id": "subnet-0a1b2c3d4e5f60001",
+          "ipv6_cidr_block": "",
+          "ipv6_cidr_block_association_id": "",
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": false,
+          "map_public_ip_on_launch": false,
+          "outpost_arn": "",
+          "owner_id": "123456789012",
+          "private_dns_hostname_type_on_launch": "ip-name",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-0"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-0"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0a1b2c3d4e5f60718"
+        },
+        "after": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60001",
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "us-east-1a",
+          "availability_zone_id": "use1-az1",
+          "cidr_block": "10.42.1.0/24",
+          "customer_owned_ipv4_pool": "",
+          "enable_dns64": false,
+          "enable_lni_at_device_index": 0,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "id": "subnet-0a1b2c3d4e5f60001",
+          "ipv6_cidr_block": "",
+          "ipv6_cidr_block_association_id": "",
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": false,
+          "map_public_ip_on_launch": false,
+          "outpost_arn": "",
+          "owner_id": "123456789012",
+          "private_dns_hostname_type_on_launch": "ip-name",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-0"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-0"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0a1b2c3d4e5f60718"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform.module.network"
+    },
+    {
+      "address": "module.platform.module.network.aws_subnet.private[1]",
+      "mode": "managed",
+      "type": "aws_subnet",
+      "name": "private",
+      "index": 1,
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60002",
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "us-east-1b",
+          "availability_zone_id": "use1-az2",
+          "cidr_block": "10.42.2.0/24",
+          "customer_owned_ipv4_pool": "",
+          "enable_dns64": false,
+          "enable_lni_at_device_index": 0,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "id": "subnet-0a1b2c3d4e5f60002",
+          "ipv6_cidr_block": "",
+          "ipv6_cidr_block_association_id": "",
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": false,
+          "map_public_ip_on_launch": false,
+          "outpost_arn": "",
+          "owner_id": "123456789012",
+          "private_dns_hostname_type_on_launch": "ip-name",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-1"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-1"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0a1b2c3d4e5f60718"
+        },
+        "after": {
+          "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60002",
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "us-east-1b",
+          "availability_zone_id": "use1-az2",
+          "cidr_block": "10.42.2.0/24",
+          "customer_owned_ipv4_pool": "",
+          "enable_dns64": false,
+          "enable_lni_at_device_index": 0,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "id": "subnet-0a1b2c3d4e5f60002",
+          "ipv6_cidr_block": "",
+          "ipv6_cidr_block_association_id": "",
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": false,
+          "map_public_ip_on_launch": false,
+          "outpost_arn": "",
+          "owner_id": "123456789012",
+          "private_dns_hostname_type_on_launch": "ip-name",
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-1"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-1"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0a1b2c3d4e5f60718"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform.module.network"
+    },
+    {
+      "address": "module.platform.module.network.aws_subnet.private[2]",
+      "mode": "managed",
+      "type": "aws_subnet",
+      "name": "private",
+      "index": 2,
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "us-east-1c",
+          "cidr_block": "10.42.3.0/24",
+          "customer_owned_ipv4_pool": "",
+          "enable_dns64": false,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": false,
+          "map_public_ip_on_launch": false,
+          "tags": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-2"
+          },
+          "tags_all": {
+            "app": "brew-and-bean",
+            "Name": "brew-and-bean-private-2"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0a1b2c3d4e5f60718"
+        },
+        "after_unknown": {
+          "arn": true,
+          "availability_zone_id": true,
+          "id": true,
+          "ipv6_cidr_block_association_id": true,
+          "owner_id": true,
+          "enable_lni_at_device_index": true,
+          "ipv6_cidr_block": true,
+          "outpost_arn": true,
+          "private_dns_hostname_type_on_launch": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      },
+      "module_address": "module.platform.module.network"
+    }
+  ],
+  "output_changes": {
+    "website_url": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "http://www.brewandbean.coffee",
+      "after": "http://www.brewandbean.coffee",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "order_api_endpoint": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+      "after": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "orders_table_name": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "preorders",
+      "after": "preorders",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "ops_webhook_secret": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "brew-shhh-4242",
+      "after": "brew-shhh-4242",
+      "after_unknown": false,
+      "before_sensitive": true,
+      "after_sensitive": true
+    },
+    "data_lake_bucket": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "brew-and-bean-data-lake",
+      "after": "brew-and-bean-data-lake",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "vpc_id": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "vpc-0a1b2c3d4e5f60718",
+      "after": "vpc-0a1b2c3d4e5f60718",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "store_count": {
+      "actions": [
+        "create"
+      ],
+      "before": null,
+      "after": 3,
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    }
+  },
+  "prior_state": {
+    "format_version": "1.0",
+    "terraform_version": "1.9.8",
+    "values": {
+      "outputs": {
+        "website_url": {
+          "sensitive": false,
+          "value": "http://www.brewandbean.coffee",
+          "type": "string"
+        },
+        "order_api_endpoint": {
+          "sensitive": false,
+          "value": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+          "type": "string"
+        },
+        "orders_table_name": {
+          "sensitive": false,
+          "value": "preorders",
+          "type": "string"
+        },
+        "ops_webhook_secret": {
+          "sensitive": true,
+          "value": "brew-shhh-4242",
+          "type": "string"
+        },
+        "data_lake_bucket": {
+          "sensitive": false,
+          "value": "brew-and-bean-data-lake",
+          "type": "string"
+        },
+        "vpc_id": {
+          "sensitive": false,
+          "value": "vpc-0a1b2c3d4e5f60718",
+          "type": "string"
+        }
+      },
+      "root_module": {
+        "resources": [
+          {
+            "address": "aws_budgets_budget.monthly",
+            "mode": "managed",
+            "type": "aws_budgets_budget",
+            "name": "monthly",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "account_id": "123456789012",
+              "budget_type": "COST",
+              "id": "123456789012:brew-and-bean-monthly",
+              "limit_amount": "120.0",
+              "limit_unit": "USD",
+              "name": "brew-and-bean-monthly",
+              "time_unit": "MONTHLY"
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "aws_dynamodb_table.preorders",
+            "mode": "managed",
+            "type": "aws_dynamodb_table",
+            "name": "preorders",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/preorders",
+              "attribute": [
+                {
+                  "name": "order_id",
+                  "type": "S"
+                }
+              ],
+              "billing_mode": "PAY_PER_REQUEST",
+              "deletion_protection_enabled": false,
+              "hash_key": "order_id",
+              "id": "preorders",
+              "name": "preorders",
+              "stream_enabled": false,
+              "tags": {
+                "app": "brew-and-bean"
+              },
+              "tags_all": {
+                "app": "brew-and-bean"
+              },
+              "ttl": [
+                {
+                  "attribute_name": "",
+                  "enabled": false
+                }
+              ]
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "aws_route53_zone.shop",
+            "mode": "managed",
+            "type": "aws_route53_zone",
+            "name": "shop",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+              "comment": "Managed by Terraform",
+              "force_destroy": false,
+              "id": "Z0123456789ABCDEFGHIJ",
+              "name": "brewandbean.coffee",
+              "name_servers": [
+                "ns-101.awsdns-101.org",
+                "ns-202.awsdns-202.org",
+                "ns-303.awsdns-303.org",
+                "ns-404.awsdns-404.org"
+              ],
+              "primary_name_server": "ns-101.awsdns-01.org",
+              "tags": {
+                "app": "brew-and-bean"
+              },
+              "tags_all": {
+                "app": "brew-and-bean"
+              },
+              "zone_id": "Z0123456789ABCDEFGHIJ"
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "aws_ssm_parameter.store_hours[\"downtown\"]",
+            "mode": "managed",
+            "type": "aws_ssm_parameter",
+            "name": "store_hours",
+            "index": "downtown",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "allowed_pattern": "",
+              "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/downtown/hours",
+              "data_type": "text",
+              "description": "Opening hours for the downtown store",
+              "id": "/brew-and-bean/stores/downtown/hours",
+              "insecure_value": null,
+              "key_id": "",
+              "name": "/brew-and-bean/stores/downtown/hours",
+              "overwrite": null,
+              "tags": {
+                "app": "brew-and-bean",
+                "store": "downtown"
+              },
+              "tags_all": {
+                "app": "brew-and-bean",
+                "store": "downtown"
+              },
+              "tier": "Standard",
+              "type": "String",
+              "value": "07:00-19:00",
+              "version": 1
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "aws_ssm_parameter.store_hours[\"uptown\"]",
+            "mode": "managed",
+            "type": "aws_ssm_parameter",
+            "name": "store_hours",
+            "index": "uptown",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "allowed_pattern": "",
+              "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stores/uptown/hours",
+              "data_type": "text",
+              "description": "Opening hours for the uptown store",
+              "id": "/brew-and-bean/stores/uptown/hours",
+              "insecure_value": null,
+              "key_id": "",
+              "name": "/brew-and-bean/stores/uptown/hours",
+              "overwrite": null,
+              "tags": {
+                "app": "brew-and-bean",
+                "store": "uptown"
+              },
+              "tags_all": {
+                "app": "brew-and-bean",
+                "store": "uptown"
+              },
+              "tier": "Standard",
+              "type": "String",
+              "value": "06:30-20:00",
+              "version": 1
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "data.aws_caller_identity.current",
+            "mode": "data",
+            "type": "aws_caller_identity",
+            "name": "current",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "account_id": "123456789012",
+              "arn": "arn:aws:iam::123456789012:root",
+              "id": "123456789012",
+              "user_id": "123456789012"
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "data.aws_iam_policy_document.lambda_assume",
+            "mode": "data",
+            "type": "aws_iam_policy_document",
+            "name": "lambda_assume",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "id": "2690255455",
+              "json": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"\", \"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Resource\": []}]}",
+              "override_policy_documents": null,
+              "policy_id": null,
+              "source_policy_documents": null,
+              "statement": [
+                {
+                  "actions": [
+                    "sts:AssumeRole"
+                  ],
+                  "effect": "Allow",
+                  "resources": [],
+                  "sid": ""
+                }
+              ],
+              "version": "2012-10-17"
+            },
+            "sensitive_values": {}
+          },
+          {
+            "address": "data.aws_region.current",
+            "mode": "data",
+            "type": "aws_region",
+            "name": "current",
+            "provider_name": "registry.terraform.io/hashicorp/aws",
+            "schema_version": 0,
+            "values": {
+              "description": "US East (N. Virginia)",
+              "endpoint": "ec2.us-east-1.amazonaws.com",
+              "id": "us-east-1",
+              "name": "us-east-1"
+            },
+            "sensitive_values": {}
+          }
+        ],
+        "child_modules": [
+          {
+            "address": "module.analytics",
+            "resources": [
+              {
+                "address": "module.analytics.aws_iam_role.export_orders",
+                "mode": "managed",
+                "type": "aws_iam_role",
+                "name": "export_orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:iam::123456789012:role/export-orders",
+                  "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+                  "create_date": "2026-08-01T08:00:00Z",
+                  "id": "export-orders",
+                  "max_session_duration": 3600,
+                  "name": "export-orders",
+                  "path": "/",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "unique_id": "AROAXAMPLE0EXPORTER0"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "data.aws_iam_policy_document.lambda_assume"
+                ]
+              },
+              {
+                "address": "module.analytics.aws_iam_role_policy.export_orders",
+                "mode": "managed",
+                "type": "aws_iam_role_policy",
+                "name": "export_orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "id": "export-orders:export-orders",
+                  "name": "export-orders",
+                  "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"DrainAlerts\", \"Effect\": \"Allow\", \"Action\": [\"sqs:ReceiveMessage\", \"sqs:DeleteMessage\", \"sqs:GetQueueAttributes\"], \"Resource\": [\"arn:aws:sqs:us-east-1:123456789012:barista-alerts\"]}, {\"Sid\": \"FillTheLake\", \"Effect\": \"Allow\", \"Action\": [\"s3:PutObject\"], \"Resource\": [\"arn:aws:s3:::brew-and-bean-data-lake/*\"]}]}",
+                  "role": "export-orders"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.analytics.aws_iam_role.export_orders",
+                  "module.analytics.aws_s3_bucket.data_lake",
+                  "module.notifications.aws_sqs_queue.barista_alerts"
+                ]
+              },
+              {
+                "address": "module.analytics.aws_lambda_event_source_mapping.export_orders",
+                "mode": "managed",
+                "type": "aws_lambda_event_source_mapping",
+                "name": "export_orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "batch_size": 10,
+                  "enabled": true,
+                  "function_name": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+                  "function_response_types": [],
+                  "id": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d",
+                  "state": "Enabled",
+                  "uuid": "6a8b0c2d-7e9f-4a1b-2c3d-5e7f9a1b3c4d"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.analytics.aws_lambda_function.export_orders",
+                  "module.notifications.aws_sqs_queue.barista_alerts"
+                ]
+              },
+              {
+                "address": "module.analytics.aws_lambda_function.export_orders",
+                "mode": "managed",
+                "type": "aws_lambda_function",
+                "name": "export_orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "architectures": [
+                    "arm64"
+                  ],
+                  "arn": "arn:aws:lambda:us-east-1:123456789012:function:export-orders",
+                  "environment": [
+                    {
+                      "variables": {
+                        "DATA_LAKE_BUCKET": "brew-and-bean-data-lake"
+                      }
+                    }
+                  ],
+                  "function_name": "export-orders",
+                  "handler": "index.handler",
+                  "id": "export-orders",
+                  "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:export-orders/invocations",
+                  "last_modified": "2026-08-01T08:05:00.000+0000",
+                  "memory_size": 128,
+                  "publish": false,
+                  "role": "arn:aws:iam::123456789012:role/export-orders",
+                  "runtime": "nodejs20.x",
+                  "source_code_hash": "vJ2q0Yh3xkGf5D8mC1nWbA7eT4rL6sP9uKQiZjXoE0M=",
+                  "timeout": 15,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "version": "$LATEST"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.analytics.aws_iam_role.export_orders",
+                  "module.analytics.aws_s3_bucket.data_lake"
+                ]
+              },
+              {
+                "address": "module.analytics.aws_s3_bucket.data_lake",
+                "mode": "managed",
+                "type": "aws_s3_bucket",
+                "name": "data_lake",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:s3:::brew-and-bean-data-lake",
+                  "bucket": "brew-and-bean-data-lake",
+                  "bucket_domain_name": "brew-and-bean-data-lake.s3.amazonaws.com",
+                  "bucket_regional_domain_name": "brew-and-bean-data-lake.s3.us-east-1.amazonaws.com",
+                  "force_destroy": false,
+                  "id": "brew-and-bean-data-lake",
+                  "region": "us-east-1",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              }
+            ]
+          },
+          {
+            "address": "module.notifications",
+            "resources": [
+              {
+                "address": "module.notifications.aws_cloudwatch_event_rule.order_placed",
+                "mode": "managed",
+                "type": "aws_cloudwatch_event_rule",
+                "name": "order_placed",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:events:us-east-1:123456789012:rule/order-placed",
+                  "description": "",
+                  "event_bus_name": "default",
+                  "event_pattern": "{\"source\": [\"shop.orders\"], \"detail-type\": [\"OrderPlaced\"]}",
+                  "id": "order-placed",
+                  "is_enabled": true,
+                  "name": "order-placed",
+                  "state": "ENABLED",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              },
+              {
+                "address": "module.notifications.aws_cloudwatch_event_target.alerts",
+                "mode": "managed",
+                "type": "aws_cloudwatch_event_target",
+                "name": "alerts",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "event_bus_name": "default",
+                  "id": "order-placed-barista-alerts",
+                  "rule": "order-placed",
+                  "target_id": "barista-alerts"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.notifications.aws_cloudwatch_event_rule.order_placed",
+                  "module.notifications.aws_sqs_queue.barista_alerts"
+                ]
+              },
+              {
+                "address": "module.notifications.aws_cloudwatch_metric_alarm.alert_backlog",
+                "mode": "managed",
+                "type": "aws_cloudwatch_metric_alarm",
+                "name": "alert_backlog",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "actions_enabled": true,
+                  "alarm_actions": [],
+                  "alarm_description": "Orders are piling up faster than the baristas can pour",
+                  "alarm_name": "barista-alerts-backlog",
+                  "arn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:barista-alerts-backlog",
+                  "comparison_operator": "GreaterThanThreshold",
+                  "dimensions": {
+                    "QueueName": "barista-alerts.fifo"
+                  },
+                  "evaluation_periods": 2,
+                  "id": "barista-alerts-backlog",
+                  "metric_name": "ApproximateNumberOfMessagesVisible",
+                  "namespace": "AWS/SQS",
+                  "period": 300,
+                  "statistic": "Sum",
+                  "threshold": 25,
+                  "treat_missing_data": "notBreaching",
+                  "tags": {},
+                  "tags_all": {}
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.notifications.aws_sqs_queue.barista_alerts"
+                ]
+              },
+              {
+                "address": "module.notifications.aws_sqs_queue.barista_alerts",
+                "mode": "managed",
+                "type": "aws_sqs_queue",
+                "name": "barista_alerts",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "delay_seconds": 0,
+                  "fifo_queue": true,
+                  "max_message_size": 262144,
+                  "message_retention_seconds": 345600,
+                  "name": "barista-alerts.fifo",
+                  "receive_wait_time_seconds": 0,
+                  "redrive_policy": "",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "visibility_timeout_seconds": 30
+                },
+                "sensitive_values": {}
+              }
+            ]
+          },
+          {
+            "address": "module.ordering",
+            "resources": [
+              {
+                "address": "module.ordering.aws_apigatewayv2_api.orders",
+                "mode": "managed",
+                "type": "aws_apigatewayv2_api",
+                "name": "orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "api_endpoint": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com",
+                  "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5",
+                  "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5",
+                  "id": "a1b2c3d4e5",
+                  "name": "brew-and-bean-orders",
+                  "protocol_type": "HTTP",
+                  "route_selection_expression": "$request.method $request.path",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              },
+              {
+                "address": "module.ordering.aws_apigatewayv2_stage.orders",
+                "mode": "managed",
+                "type": "aws_apigatewayv2_stage",
+                "name": "orders",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "api_id": "a1b2c3d4e5",
+                  "arn": "arn:aws:apigateway:us-east-1::/apis/a1b2c3d4e5/stages/$default",
+                  "auto_deploy": true,
+                  "default_route_settings": [
+                    {
+                      "data_trace_enabled": false,
+                      "detailed_metrics_enabled": false,
+                      "logging_level": "",
+                      "throttling_burst_limit": 0,
+                      "throttling_rate_limit": 0
+                    }
+                  ],
+                  "execution_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/$default",
+                  "id": "$default",
+                  "invoke_url": "https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com/",
+                  "name": "$default",
+                  "tags": {},
+                  "tags_all": {}
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.ordering.aws_apigatewayv2_api.orders"
+                ]
+              },
+              {
+                "address": "module.ordering.aws_cloudwatch_log_group.take_order",
+                "mode": "managed",
+                "type": "aws_cloudwatch_log_group",
+                "name": "take_order",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/take-order",
+                  "id": "/aws/lambda/take-order",
+                  "log_group_class": "STANDARD",
+                  "name": "/aws/lambda/take-order",
+                  "retention_in_days": 14,
+                  "skip_destroy": false,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              },
+              {
+                "address": "module.ordering.aws_dynamodb_table.loyalty_cards",
+                "mode": "managed",
+                "type": "aws_dynamodb_table",
+                "name": "loyalty_cards",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:dynamodb:us-east-1:123456789012:table/loyalty-cards",
+                  "attribute": [
+                    {
+                      "name": "customer_id",
+                      "type": "S"
+                    }
+                  ],
+                  "billing_mode": "PAY_PER_REQUEST",
+                  "deletion_protection_enabled": false,
+                  "hash_key": "customer_id",
+                  "id": "loyalty-cards",
+                  "name": "loyalty-cards",
+                  "stream_enabled": false,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "ttl": [
+                    {
+                      "attribute_name": "",
+                      "enabled": false
+                    }
+                  ]
+                },
+                "sensitive_values": {}
+              },
+              {
+                "address": "module.ordering.aws_iam_role.take_order",
+                "mode": "managed",
+                "type": "aws_iam_role",
+                "name": "take_order",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:iam::123456789012:role/take-order",
+                  "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"sts:AssumeRole\", \"Principal\": {\"Service\": \"lambda.amazonaws.com\"}}]}",
+                  "create_date": "2026-08-01T08:00:00Z",
+                  "id": "take-order",
+                  "max_session_duration": 3600,
+                  "name": "take-order",
+                  "path": "/",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "unique_id": "AROAXAMPLE0TAKEORDER"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "data.aws_iam_policy_document.lambda_assume"
+                ]
+              },
+              {
+                "address": "module.ordering.aws_iam_role_policy.take_order",
+                "mode": "managed",
+                "type": "aws_iam_role_policy",
+                "name": "take_order",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "id": "take-order:take-order",
+                  "name": "take-order",
+                  "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"TakeOrders\", \"Effect\": \"Allow\", \"Action\": [\"dynamodb:PutItem\", \"dynamodb:GetItem\"], \"Resource\": [\"arn:aws:dynamodb:us-east-1:123456789012:table/preorders\"]}, {\"Sid\": \"AnnounceOrders\", \"Effect\": \"Allow\", \"Action\": [\"sns:Publish\"], \"Resource\": [\"arn:aws:sns:us-east-1:123456789012:order-placed\"]}]}",
+                  "role": "take-order"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.ordering.aws_iam_role.take_order",
+                  "aws_dynamodb_table.preorders",
+                  "aws_dynamodb_table.loyalty_cards"
+                ]
+              },
+              {
+                "address": "module.ordering.aws_lambda_function.take_order",
+                "mode": "managed",
+                "type": "aws_lambda_function",
+                "name": "take_order",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "architectures": [
+                    "arm64"
+                  ],
+                  "arn": "arn:aws:lambda:us-east-1:123456789012:function:take-order",
+                  "environment": [
+                    {
+                      "variables": {
+                        "ORDERS_TABLE": "preorders",
+                        "LOYALTY_TABLE": "loyalty-cards",
+                        "EVENT_SOURCE": "shop.orders"
+                      }
+                    }
+                  ],
+                  "function_name": "take-order",
+                  "handler": "index.handler",
+                  "id": "take-order",
+                  "invoke_arn": "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:take-order/invocations",
+                  "memory_size": 256,
+                  "publish": false,
+                  "role": "arn:aws:iam::123456789012:role/take-order",
+                  "runtime": "nodejs20.x",
+                  "timeout": 15,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  },
+                  "version": "$LATEST"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.ordering.aws_iam_role.take_order",
+                  "aws_dynamodb_table.preorders",
+                  "aws_dynamodb_table.loyalty_cards"
+                ]
+              },
+              {
+                "address": "module.ordering.aws_lambda_permission.api_invoke",
+                "mode": "managed",
+                "type": "aws_lambda_permission",
+                "name": "api_invoke",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "action": "lambda:InvokeFunction",
+                  "function_name": "take-order",
+                  "id": "AllowOrdersApi",
+                  "principal": "apigateway.amazonaws.com",
+                  "source_arn": "arn:aws:execute-api:us-east-1:123456789012:a1b2c3d4e5/*/*",
+                  "statement_id": "AllowOrdersApi"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.ordering.aws_lambda_function.take_order",
+                  "module.ordering.aws_apigatewayv2_api.orders"
+                ]
+              },
+              {
+                "address": "module.ordering.aws_ssm_parameter.stripe_api_key",
+                "mode": "managed",
+                "type": "aws_ssm_parameter",
+                "name": "stripe_api_key",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:ssm:us-east-1:123456789012:parameter/brew-and-bean/stripe-api-key",
+                  "data_type": "text",
+                  "id": "/brew-and-bean/stripe-api-key",
+                  "insecure_value": null,
+                  "name": "/brew-and-bean/stripe-api-key",
+                  "tier": "Standard",
+                  "type": "SecureString",
+                  "value": "sk_live_51ExAmPlE00brewAndBeanNotARealKey0000000000",
+                  "version": 3,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {
+                  "value": true
+                }
+              }
+            ]
+          },
+          {
+            "address": "module.storefront",
+            "resources": [
+              {
+                "address": "module.storefront.aws_route53_record.www",
+                "mode": "managed",
+                "type": "aws_route53_record",
+                "name": "www",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "alias": [
+                    {
+                      "evaluate_target_health": false,
+                      "name": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com",
+                      "zone_id": "Z3AQBSTGFYJSTF"
+                    }
+                  ],
+                  "fqdn": "www.brewandbean.coffee",
+                  "id": "Z0123456789ABCDEFGHIJ_www.brewandbean.coffee_A",
+                  "name": "www.brewandbean.coffee",
+                  "records": [],
+                  "ttl": 0,
+                  "type": "A",
+                  "zone_id": "Z0123456789ABCDEFGHIJ"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "aws_route53_zone.shop",
+                  "module.storefront.aws_s3_bucket_website_configuration.website"
+                ]
+              },
+              {
+                "address": "module.storefront.aws_s3_bucket.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket",
+                "name": "website",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:s3:::brew-and-bean-site",
+                  "bucket": "brew-and-bean-site",
+                  "bucket_domain_name": "brew-and-bean-site.s3.amazonaws.com",
+                  "bucket_regional_domain_name": "brew-and-bean-site.s3.us-east-1.amazonaws.com",
+                  "force_destroy": false,
+                  "id": "brew-and-bean-site",
+                  "region": "us-east-1",
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              },
+              {
+                "address": "module.storefront.aws_s3_bucket_policy.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket_policy",
+                "name": "website",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "bucket": "brew-and-bean-site",
+                  "id": "brew-and-bean-site",
+                  "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"PublicRead\", \"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::brew-and-bean-site/*\"}]}"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.storefront.aws_s3_bucket.website"
+                ]
+              },
+              {
+                "address": "module.storefront.aws_s3_bucket_website_configuration.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket_website_configuration",
+                "name": "website",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "bucket": "brew-and-bean-site",
+                  "id": "brew-and-bean-site",
+                  "index_document": [
+                    {
+                      "suffix": "index.html"
+                    }
+                  ],
+                  "error_document": [
+                    {
+                      "key": "error.html"
+                    }
+                  ],
+                  "website_domain": "s3-website-us-east-1.amazonaws.com",
+                  "website_endpoint": "brew-and-bean-site.s3-website-us-east-1.amazonaws.com"
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.storefront.aws_s3_bucket.website"
+                ]
+              },
+              {
+                "address": "module.storefront.aws_s3_object.app_config",
+                "mode": "managed",
+                "type": "aws_s3_object",
+                "name": "app_config",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "bucket": "brew-and-bean-site",
+                  "content": "{\"apiEndpoint\": \"https://a1b2c3d4e5.execute-api.us-east-1.amazonaws.com\", \"menuVersion\": 5}",
+                  "content_type": "application/json",
+                  "id": "config.json",
+                  "key": "config.json",
+                  "server_side_encryption": "AES256",
+                  "storage_class": "STANDARD",
+                  "tags": {},
+                  "tags_all": {}
+                },
+                "sensitive_values": {},
+                "depends_on": [
+                  "module.storefront.aws_s3_bucket.website",
+                  "module.ordering.aws_apigatewayv2_api.orders"
+                ]
+              },
+              {
+                "address": "module.storefront.random_id.suffix",
+                "mode": "managed",
+                "type": "random_id",
+                "name": "suffix",
+                "provider_name": "registry.terraform.io/hashicorp/random",
+                "schema_version": 0,
+                "values": {
+                  "b64_std": "wP/uZlt8",
+                  "b64_url": "wP_uZlt8",
+                  "byte_length": 6,
+                  "dec": "212233095150460",
+                  "hex": "c0ffee6a5b7c",
+                  "id": "wP_uZlt8",
+                  "keepers": {
+                    "bucket": "brew-and-bean-site"
+                  },
+                  "prefix": null
+                },
+                "sensitive_values": {}
+              }
+            ]
+          },
+          {
+            "address": "module.platform",
+            "resources": [
+              {
+                "address": "module.platform.aws_kms_key.data",
+                "mode": "managed",
+                "type": "aws_kms_key",
+                "name": "data",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "schema_version": 0,
+                "values": {
+                  "arn": "arn:aws:kms:us-east-1:123456789012:key/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "bypass_policy_lockout_safety_check": false,
+                  "custom_key_store_id": "",
+                  "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+                  "deletion_window_in_days": 30,
+                  "description": "Brew & Bean data at rest",
+                  "enable_key_rotation": true,
+                  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "is_enabled": true,
+                  "key_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "key_usage": "ENCRYPT_DECRYPT",
+                  "multi_region": false,
+                  "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Enable IAM policies\", \"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::123456789012:root\"}, \"Action\": \"kms:*\", \"Resource\": \"*\"}]}",
+                  "rotation_period_in_days": 365,
+                  "tags": {
+                    "app": "brew-and-bean"
+                  },
+                  "tags_all": {
+                    "app": "brew-and-bean"
+                  }
+                },
+                "sensitive_values": {}
+              }
+            ],
+            "child_modules": [
+              {
+                "address": "module.platform.module.network",
+                "resources": [
+                  {
+                    "address": "module.platform.module.network.aws_vpc.main",
+                    "mode": "managed",
+                    "type": "aws_vpc",
+                    "name": "main",
+                    "provider_name": "registry.terraform.io/hashicorp/aws",
+                    "schema_version": 1,
+                    "values": {
+                      "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-0a1b2c3d4e5f60718",
+                      "assign_generated_ipv6_cidr_block": false,
+                      "cidr_block": "10.42.0.0/16",
+                      "default_network_acl_id": "acl-0f1e2d3c4b5a69788",
+                      "default_route_table_id": "rtb-0123456789abcdef0",
+                      "default_security_group_id": "sg-0a9b8c7d6e5f43210",
+                      "dhcp_options_id": "dopt-0abc1234def567890",
+                      "enable_dns_hostnames": true,
+                      "enable_dns_support": true,
+                      "enable_network_address_usage_metrics": false,
+                      "id": "vpc-0a1b2c3d4e5f60718",
+                      "instance_tenancy": "default",
+                      "ipv6_cidr_block": "",
+                      "main_route_table_id": "rtb-0123456789abcdef0",
+                      "owner_id": "123456789012",
+                      "tags": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean"
+                      },
+                      "tags_all": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean"
+                      }
+                    },
+                    "sensitive_values": {}
+                  },
+                  {
+                    "address": "module.platform.module.network.data.aws_availability_zones.available",
+                    "mode": "data",
+                    "type": "aws_availability_zones",
+                    "name": "available",
+                    "provider_name": "registry.terraform.io/hashicorp/aws",
+                    "schema_version": 0,
+                    "values": {
+                      "all_availability_zones": null,
+                      "exclude_names": null,
+                      "exclude_zone_ids": null,
+                      "filter": null,
+                      "group_names": [
+                        "us-east-1"
+                      ],
+                      "id": "us-east-1",
+                      "names": [
+                        "us-east-1a",
+                        "us-east-1b",
+                        "us-east-1c"
+                      ],
+                      "state": "available",
+                      "timeouts": null,
+                      "zone_ids": [
+                        "use1-az1",
+                        "use1-az2",
+                        "use1-az4"
+                      ]
+                    },
+                    "sensitive_values": {}
+                  },
+                  {
+                    "address": "module.platform.module.network.aws_subnet.private[0]",
+                    "mode": "managed",
+                    "type": "aws_subnet",
+                    "name": "private",
+                    "index": 0,
+                    "provider_name": "registry.terraform.io/hashicorp/aws",
+                    "schema_version": 1,
+                    "values": {
+                      "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60001",
+                      "assign_ipv6_address_on_creation": false,
+                      "availability_zone": "us-east-1a",
+                      "availability_zone_id": "use1-az1",
+                      "cidr_block": "10.42.1.0/24",
+                      "customer_owned_ipv4_pool": "",
+                      "enable_dns64": false,
+                      "enable_lni_at_device_index": 0,
+                      "enable_resource_name_dns_a_record_on_launch": false,
+                      "enable_resource_name_dns_aaaa_record_on_launch": false,
+                      "id": "subnet-0a1b2c3d4e5f60001",
+                      "ipv6_cidr_block": "",
+                      "ipv6_cidr_block_association_id": "",
+                      "ipv6_native": false,
+                      "map_customer_owned_ip_on_launch": false,
+                      "map_public_ip_on_launch": false,
+                      "outpost_arn": "",
+                      "owner_id": "123456789012",
+                      "private_dns_hostname_type_on_launch": "ip-name",
+                      "tags": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean-private-0"
+                      },
+                      "tags_all": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean-private-0"
+                      },
+                      "timeouts": null,
+                      "vpc_id": "vpc-0a1b2c3d4e5f60718"
+                    },
+                    "sensitive_values": {},
+                    "depends_on": [
+                      "module.platform.module.network.aws_vpc.main",
+                      "module.platform.module.network.data.aws_availability_zones.available"
+                    ]
+                  },
+                  {
+                    "address": "module.platform.module.network.aws_subnet.private[1]",
+                    "mode": "managed",
+                    "type": "aws_subnet",
+                    "name": "private",
+                    "index": 1,
+                    "provider_name": "registry.terraform.io/hashicorp/aws",
+                    "schema_version": 1,
+                    "values": {
+                      "arn": "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-0a1b2c3d4e5f60002",
+                      "assign_ipv6_address_on_creation": false,
+                      "availability_zone": "us-east-1b",
+                      "availability_zone_id": "use1-az2",
+                      "cidr_block": "10.42.2.0/24",
+                      "customer_owned_ipv4_pool": "",
+                      "enable_dns64": false,
+                      "enable_lni_at_device_index": 0,
+                      "enable_resource_name_dns_a_record_on_launch": false,
+                      "enable_resource_name_dns_aaaa_record_on_launch": false,
+                      "id": "subnet-0a1b2c3d4e5f60002",
+                      "ipv6_cidr_block": "",
+                      "ipv6_cidr_block_association_id": "",
+                      "ipv6_native": false,
+                      "map_customer_owned_ip_on_launch": false,
+                      "map_public_ip_on_launch": false,
+                      "outpost_arn": "",
+                      "owner_id": "123456789012",
+                      "private_dns_hostname_type_on_launch": "ip-name",
+                      "tags": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean-private-1"
+                      },
+                      "tags_all": {
+                        "app": "brew-and-bean",
+                        "Name": "brew-and-bean-private-1"
+                      },
+                      "timeouts": null,
+                      "vpc_id": "vpc-0a1b2c3d4e5f60718"
+                    },
+                    "sensitive_values": {},
+                    "depends_on": [
+                      "module.platform.module.network.aws_vpc.main",
+                      "module.platform.module.network.data.aws_availability_zones.available"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "full_name": "registry.terraform.io/hashicorp/aws",
+        "version_constraint": "~> 5.0",
+        "expressions": {
+          "region": {
+            "constant_value": "us-east-1"
+          }
+        }
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_route53_zone.shop",
+          "mode": "managed",
+          "type": "aws_route53_zone",
+          "name": "shop",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {
+            "name": {
+              "constant_value": "brewandbean.coffee"
+            }
+          }
+        },
+        {
+          "address": "aws_dynamodb_table.preorders",
+          "mode": "managed",
+          "type": "aws_dynamodb_table",
+          "name": "preorders",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {
+            "name": {
+              "constant_value": "preorders"
+            }
+          }
+        },
+        {
+          "address": "aws_dynamodb_table.loyalty_cards",
+          "mode": "managed",
+          "type": "aws_dynamodb_table",
+          "name": "loyalty_cards",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {
+            "name": {
+              "constant_value": "loyalty-cards"
+            }
+          }
+        },
+        {
+          "address": "aws_budgets_budget.monthly",
+          "mode": "managed",
+          "type": "aws_budgets_budget",
+          "name": "monthly",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {
+            "limit_amount": {
+              "constant_value": "120.0"
+            }
+          }
+        },
+        {
+          "address": "data.aws_region.current",
+          "mode": "data",
+          "type": "aws_region",
+          "name": "current",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {}
+        },
+        {
+          "address": "data.aws_caller_identity.current",
+          "mode": "data",
+          "type": "aws_caller_identity",
+          "name": "current",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {}
+        },
+        {
+          "address": "data.aws_iam_policy_document.lambda_assume",
+          "mode": "data",
+          "type": "aws_iam_policy_document",
+          "name": "lambda_assume",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {}
+        },
+        {
+          "address": "aws_ssm_parameter.store_hours",
+          "mode": "managed",
+          "type": "aws_ssm_parameter",
+          "name": "store_hours",
+          "provider_config_key": "aws",
+          "schema_version": 0,
+          "expressions": {
+            "name": {
+              "references": [
+                "each.key"
+              ]
+            },
+            "type": {
+              "constant_value": "String"
+            },
+            "value": {
+              "references": [
+                "each.value"
+              ]
+            }
+          },
+          "for_each_expression": {
+            "references": [
+              "var.stores"
+            ]
+          }
+        }
+      ],
+      "outputs": {
+        "website_url": {
+          "expression": {
+            "references": [
+              "module.storefront.website_endpoint",
+              "module.storefront"
+            ]
+          }
+        },
+        "order_api_endpoint": {
+          "expression": {
+            "references": [
+              "module.ordering.api_endpoint",
+              "module.ordering"
+            ]
+          }
+        },
+        "data_lake_bucket": {
+          "expression": {
+            "constant_value": "brew-and-bean-data-lake"
+          }
+        },
+        "vpc_id": {
+          "expression": {
+            "references": [
+              "module.platform.vpc_id",
+              "module.platform"
+            ]
+          }
+        },
+        "store_count": {
+          "expression": {
+            "references": [
+              "var.stores"
+            ]
+          }
+        }
+      },
+      "module_calls": {
+        "storefront": {
+          "source": "./modules/storefront",
+          "expressions": {
+            "site_bucket_name": {
+              "constant_value": "brew-and-bean-site"
+            },
+            "zone_id": {
+              "references": [
+                "aws_route53_zone.shop.zone_id",
+                "aws_route53_zone.shop"
+              ]
+            },
+            "api_endpoint": {
+              "references": [
+                "module.ordering.api_endpoint",
+                "module.ordering"
+              ]
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "aws_s3_bucket.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket",
+                "name": "website",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "bucket": {
+                    "references": [
+                      "var.site_bucket_name"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_s3_bucket_website_configuration.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket_website_configuration",
+                "name": "website",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "bucket": {
+                    "references": [
+                      "aws_s3_bucket.website.id",
+                      "aws_s3_bucket.website"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_s3_bucket_policy.website",
+                "mode": "managed",
+                "type": "aws_s3_bucket_policy",
+                "name": "website",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "bucket": {
+                    "references": [
+                      "aws_s3_bucket.website.id",
+                      "aws_s3_bucket.website"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_route53_record.www",
+                "mode": "managed",
+                "type": "aws_route53_record",
+                "name": "www",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "zone_id": {
+                    "references": [
+                      "var.zone_id"
+                    ]
+                  },
+                  "alias": {
+                    "references": [
+                      "aws_s3_bucket_website_configuration.website.website_endpoint",
+                      "aws_s3_bucket_website_configuration.website"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_s3_object.app_config",
+                "mode": "managed",
+                "type": "aws_s3_object",
+                "name": "app_config",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "bucket": {
+                    "references": [
+                      "aws_s3_bucket.website.id",
+                      "aws_s3_bucket.website"
+                    ]
+                  },
+                  "content": {
+                    "references": [
+                      "var.api_endpoint"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "random_id.suffix",
+                "mode": "managed",
+                "type": "random_id",
+                "name": "suffix",
+                "provider_config_key": "random",
+                "schema_version": 0,
+                "expressions": {
+                  "byte_length": {
+                    "constant_value": 6
+                  },
+                  "keepers": {
+                    "references": [
+                      "var.site_bucket_name"
+                    ]
+                  }
+                }
+              }
+            ],
+            "variables": {
+              "site_bucket_name": {
+                "description": "bucket for the static site"
+              },
+              "zone_id": {
+                "description": "hosted zone for records"
+              },
+              "api_endpoint": {
+                "description": "order API endpoint baked into the frontend config"
+              }
+            },
+            "outputs": {
+              "website_endpoint": {
+                "expression": {
+                  "references": [
+                    "aws_s3_bucket_website_configuration.website.website_endpoint",
+                    "aws_s3_bucket_website_configuration.website"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "ordering": {
+          "source": "./modules/ordering",
+          "expressions": {
+            "assume_role_json": {
+              "references": [
+                "data.aws_iam_policy_document.lambda_assume.json",
+                "data.aws_iam_policy_document.lambda_assume"
+              ]
+            },
+            "orders_table_arn": {
+              "references": [
+                "aws_dynamodb_table.preorders.arn",
+                "aws_dynamodb_table.preorders"
+              ]
+            },
+            "orders_table_name": {
+              "references": [
+                "aws_dynamodb_table.preorders.name",
+                "aws_dynamodb_table.preorders"
+              ]
+            },
+            "loyalty_table_arn": {
+              "references": [
+                "aws_dynamodb_table.loyalty_cards.arn",
+                "aws_dynamodb_table.loyalty_cards"
+              ]
+            },
+            "loyalty_table_name": {
+              "references": [
+                "aws_dynamodb_table.loyalty_cards.name",
+                "aws_dynamodb_table.loyalty_cards"
+              ]
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "aws_apigatewayv2_api.orders",
+                "mode": "managed",
+                "type": "aws_apigatewayv2_api",
+                "name": "orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "name": {
+                    "constant_value": "brew-and-bean-orders"
+                  }
+                }
+              },
+              {
+                "address": "aws_apigatewayv2_stage.orders",
+                "mode": "managed",
+                "type": "aws_apigatewayv2_stage",
+                "name": "orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "api_id": {
+                    "references": [
+                      "aws_apigatewayv2_api.orders.id",
+                      "aws_apigatewayv2_api.orders"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_iam_role.take_order",
+                "mode": "managed",
+                "type": "aws_iam_role",
+                "name": "take_order",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "assume_role_policy": {
+                    "references": [
+                      "var.assume_role_json"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_iam_role_policy.take_order",
+                "mode": "managed",
+                "type": "aws_iam_role_policy",
+                "name": "take_order",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "role": {
+                    "references": [
+                      "aws_iam_role.take_order.id",
+                      "aws_iam_role.take_order"
+                    ]
+                  },
+                  "policy": {
+                    "references": [
+                      "var.orders_table_arn",
+                      "var.loyalty_table_arn"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_lambda_function.take_order",
+                "mode": "managed",
+                "type": "aws_lambda_function",
+                "name": "take_order",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "role": {
+                    "references": [
+                      "aws_iam_role.take_order.arn",
+                      "aws_iam_role.take_order"
+                    ]
+                  },
+                  "environment": {
+                    "references": [
+                      "var.orders_table_name",
+                      "var.loyalty_table_name"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_lambda_permission.api_invoke",
+                "mode": "managed",
+                "type": "aws_lambda_permission",
+                "name": "api_invoke",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "function_name": {
+                    "references": [
+                      "aws_lambda_function.take_order.function_name",
+                      "aws_lambda_function.take_order"
+                    ]
+                  },
+                  "source_arn": {
+                    "references": [
+                      "aws_apigatewayv2_api.orders.execution_arn",
+                      "aws_apigatewayv2_api.orders"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_cloudwatch_log_group.take_order",
+                "mode": "managed",
+                "type": "aws_cloudwatch_log_group",
+                "name": "take_order",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "name": {
+                    "references": [
+                      "aws_lambda_function.take_order.function_name",
+                      "aws_lambda_function.take_order"
+                    ]
+                  }
+                }
+              }
+            ],
+            "variables": {
+              "assume_role_json": {
+                "description": "lambda assume-role policy JSON"
+              },
+              "orders_table_arn": {
+                "description": "preorders table ARN"
+              },
+              "orders_table_name": {
+                "description": "preorders table name"
+              },
+              "loyalty_table_arn": {
+                "description": "loyalty table ARN"
+              },
+              "loyalty_table_name": {
+                "description": "loyalty table name"
+              }
+            },
+            "outputs": {
+              "api_endpoint": {
+                "expression": {
+                  "references": [
+                    "aws_apigatewayv2_api.orders.api_endpoint",
+                    "aws_apigatewayv2_api.orders"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "notifications": {
+          "source": "./modules/notifications",
+          "expressions": {},
+          "module": {
+            "resources": [
+              {
+                "address": "aws_sqs_queue.barista_alerts",
+                "mode": "managed",
+                "type": "aws_sqs_queue",
+                "name": "barista_alerts",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "name": {
+                    "constant_value": "barista-alerts"
+                  }
+                }
+              },
+              {
+                "address": "aws_cloudwatch_event_rule.order_placed",
+                "mode": "managed",
+                "type": "aws_cloudwatch_event_rule",
+                "name": "order_placed",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "name": {
+                    "constant_value": "order-placed"
+                  }
+                }
+              },
+              {
+                "address": "aws_cloudwatch_event_target.alerts",
+                "mode": "managed",
+                "type": "aws_cloudwatch_event_target",
+                "name": "alerts",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "rule": {
+                    "references": [
+                      "aws_cloudwatch_event_rule.order_placed.name",
+                      "aws_cloudwatch_event_rule.order_placed"
+                    ]
+                  },
+                  "arn": {
+                    "references": [
+                      "aws_sqs_queue.barista_alerts.arn",
+                      "aws_sqs_queue.barista_alerts"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_cloudwatch_metric_alarm.alert_backlog",
+                "mode": "managed",
+                "type": "aws_cloudwatch_metric_alarm",
+                "name": "alert_backlog",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "dimensions": {
+                    "references": [
+                      "aws_sqs_queue.barista_alerts.name",
+                      "aws_sqs_queue.barista_alerts"
+                    ]
+                  }
+                }
+              }
+            ],
+            "variables": {},
+            "outputs": {
+              "alerts_queue_arn": {
+                "expression": {
+                  "references": [
+                    "aws_sqs_queue.barista_alerts.arn",
+                    "aws_sqs_queue.barista_alerts"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "analytics": {
+          "source": "./modules/analytics",
+          "expressions": {
+            "assume_role_json": {
+              "references": [
+                "data.aws_iam_policy_document.lambda_assume.json",
+                "data.aws_iam_policy_document.lambda_assume"
+              ]
+            },
+            "alerts_queue_arn": {
+              "references": [
+                "module.notifications.alerts_queue_arn",
+                "module.notifications"
+              ]
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "aws_s3_bucket.data_lake",
+                "mode": "managed",
+                "type": "aws_s3_bucket",
+                "name": "data_lake",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "bucket": {
+                    "constant_value": "brew-and-bean-data-lake"
+                  }
+                }
+              },
+              {
+                "address": "aws_iam_role.export_orders",
+                "mode": "managed",
+                "type": "aws_iam_role",
+                "name": "export_orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "assume_role_policy": {
+                    "references": [
+                      "var.assume_role_json"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_iam_role_policy.export_orders",
+                "mode": "managed",
+                "type": "aws_iam_role_policy",
+                "name": "export_orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "role": {
+                    "references": [
+                      "aws_iam_role.export_orders.id",
+                      "aws_iam_role.export_orders"
+                    ]
+                  },
+                  "policy": {
+                    "references": [
+                      "var.alerts_queue_arn",
+                      "aws_s3_bucket.data_lake.arn",
+                      "aws_s3_bucket.data_lake"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_lambda_function.export_orders",
+                "mode": "managed",
+                "type": "aws_lambda_function",
+                "name": "export_orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "role": {
+                    "references": [
+                      "aws_iam_role.export_orders.arn",
+                      "aws_iam_role.export_orders"
+                    ]
+                  },
+                  "environment": {
+                    "references": [
+                      "aws_s3_bucket.data_lake.bucket",
+                      "aws_s3_bucket.data_lake"
+                    ]
+                  }
+                }
+              },
+              {
+                "address": "aws_lambda_event_source_mapping.export_orders",
+                "mode": "managed",
+                "type": "aws_lambda_event_source_mapping",
+                "name": "export_orders",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "event_source_arn": {
+                    "references": [
+                      "var.alerts_queue_arn"
+                    ]
+                  },
+                  "function_name": {
+                    "references": [
+                      "aws_lambda_function.export_orders.arn",
+                      "aws_lambda_function.export_orders"
+                    ]
+                  }
+                }
+              }
+            ],
+            "variables": {
+              "assume_role_json": {
+                "description": "lambda assume-role policy JSON"
+              },
+              "alerts_queue_arn": {
+                "description": "queue of order alerts to export"
+              }
+            },
+            "outputs": {}
+          }
+        },
+        "platform": {
+          "source": "./modules/platform",
+          "expressions": {
+            "environment": {
+              "constant_value": "prod"
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "aws_kms_key.data",
+                "mode": "managed",
+                "type": "aws_kms_key",
+                "name": "data",
+                "provider_config_key": "aws",
+                "schema_version": 0,
+                "expressions": {
+                  "description": {
+                    "constant_value": "Brew & Bean data at rest"
+                  },
+                  "enable_key_rotation": {
+                    "constant_value": true
+                  }
+                }
+              }
+            ],
+            "variables": {
+              "environment": {
+                "description": "deployment environment, used in tags"
+              }
+            },
+            "outputs": {
+              "vpc_id": {
+                "expression": {
+                  "references": [
+                    "module.network.vpc_id",
+                    "module.network"
+                  ]
+                }
+              },
+              "private_subnet_ids": {
+                "expression": {
+                  "references": [
+                    "module.network.subnet_ids",
+                    "module.network"
+                  ]
+                }
+              }
+            },
+            "module_calls": {
+              "network": {
+                "source": "./modules/network",
+                "expressions": {
+                  "cidr_block": {
+                    "constant_value": "10.42.0.0/16"
+                  },
+                  "az_count": {
+                    "constant_value": 3
+                  }
+                },
+                "module": {
+                  "resources": [
+                    {
+                      "address": "aws_vpc.main",
+                      "mode": "managed",
+                      "type": "aws_vpc",
+                      "name": "main",
+                      "provider_config_key": "aws",
+                      "schema_version": 1,
+                      "expressions": {
+                        "cidr_block": {
+                          "references": [
+                            "var.cidr_block"
+                          ]
+                        },
+                        "enable_dns_hostnames": {
+                          "constant_value": true
+                        }
+                      }
+                    },
+                    {
+                      "address": "aws_subnet.private",
+                      "mode": "managed",
+                      "type": "aws_subnet",
+                      "name": "private",
+                      "provider_config_key": "aws",
+                      "schema_version": 1,
+                      "expressions": {
+                        "availability_zone": {
+                          "references": [
+                            "data.aws_availability_zones.available.names",
+                            "data.aws_availability_zones.available",
+                            "count.index"
+                          ]
+                        },
+                        "cidr_block": {
+                          "references": [
+                            "aws_vpc.main.cidr_block",
+                            "aws_vpc.main",
+                            "count.index"
+                          ]
+                        },
+                        "vpc_id": {
+                          "references": [
+                            "aws_vpc.main.id",
+                            "aws_vpc.main"
+                          ]
+                        }
+                      },
+                      "count_expression": {
+                        "references": [
+                          "var.az_count"
+                        ]
+                      }
+                    },
+                    {
+                      "address": "data.aws_availability_zones.available",
+                      "mode": "data",
+                      "type": "aws_availability_zones",
+                      "name": "available",
+                      "provider_config_key": "aws",
+                      "schema_version": 0,
+                      "expressions": {
+                        "state": {
+                          "constant_value": "available"
+                        }
+                      }
+                    }
+                  ],
+                  "variables": {
+                    "cidr_block": {
+                      "description": "VPC CIDR"
+                    },
+                    "az_count": {
+                      "description": "how many AZs to spread subnets across"
+                    }
+                  },
+                  "outputs": {
+                    "vpc_id": {
+                      "expression": {
+                        "references": [
+                          "aws_vpc.main.id",
+                          "aws_vpc.main"
+                        ]
+                      }
+                    },
+                    "subnet_ids": {
+                      "expression": {
+                        "references": [
+                          "aws_subnet.private",
+                          "aws_subnet.private[*].id"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "variables": {
+        "stores": {
+          "default": {
+            "downtown": "07:00-19:00",
+            "uptown": "06:30-20:00",
+            "airport": "05:00-22:00"
+          },
+          "description": "Opening hours by store"
+        }
+      }
+    }
+  },
+  "relevant_attributes": [
+    {
+      "resource": "module.notifications.aws_sqs_queue.barista_alerts",
+      "attribute": [
+        "arn"
+      ]
+    }
+  ],
+  "resource_drift": [
+    {
+      "address": "aws_route53_zone.shop",
+      "mode": "managed",
+      "type": "aws_route53_zone",
+      "name": "shop",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+          "comment": "Managed by Terraform",
+          "force_destroy": false,
+          "id": "Z0123456789ABCDEFGHIJ",
+          "name": "brewandbean.coffee",
+          "name_servers": [
+            "ns-101.awsdns-101.org",
+            "ns-202.awsdns-202.org",
+            "ns-303.awsdns-303.org",
+            "ns-404.awsdns-404.org"
+          ],
+          "primary_name_server": "ns-101.awsdns-01.org",
+          "tags": {
+            "app": "brew-and-bean"
+          },
+          "tags_all": {
+            "app": "brew-and-bean"
+          },
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after": {
+          "arn": "arn:aws:route53:::hostedzone/Z0123456789ABCDEFGHIJ",
+          "comment": "Managed by Terraform",
+          "force_destroy": false,
+          "id": "Z0123456789ABCDEFGHIJ",
+          "name": "brewandbean.coffee",
+          "name_servers": [
+            "ns-101.awsdns-101.org",
+            "ns-202.awsdns-202.org",
+            "ns-303.awsdns-303.org",
+            "ns-404.awsdns-404.org"
+          ],
+          "primary_name_server": "ns-101.awsdns-01.org",
+          "tags": {
+            "app": "brew-and-bean-chain",
+            "owner": "ops"
+          },
+          "tags_all": {
+            "app": "brew-and-bean-chain",
+            "owner": "ops"
+          },
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "timestamp": "2026-09-24T10:01:09Z",
+  "applyable": true,
+  "complete": true,
+  "errored": false
+}

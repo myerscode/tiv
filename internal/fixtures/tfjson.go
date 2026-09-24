@@ -2,6 +2,7 @@ package fixtures
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -35,6 +36,7 @@ func Change(address string, actions tfjson.Actions, before, after map[string]any
 		Mode:          mode,
 		Type:          resourceType,
 		Name:          name,
+		Index:         indexOf(address),
 		ProviderName:  AWS,
 		Change:        &tfjson.Change{Actions: actions},
 	}
@@ -66,6 +68,7 @@ func Resource(address string, values map[string]any, dependsOn ...string) *tfjso
 		Mode:            mode,
 		Type:            resourceType,
 		Name:            name,
+		Index:           indexOf(address),
 		ProviderName:    AWS,
 		AttributeValues: values,
 		DependsOn:       dependsOn,
@@ -83,7 +86,7 @@ func ModuleOf(address string) string {
 }
 
 // parseAddress splits a resource address into its mode, type and name, past
-// any module prefix.
+// any module prefix and before any instance key.
 func parseAddress(address string) (tfjson.ResourceMode, string, string) {
 	rest := strings.TrimPrefix(address, ModuleOf(address)+".")
 	mode := tfjson.ManagedResourceMode
@@ -91,7 +94,25 @@ func parseAddress(address string) (tfjson.ResourceMode, string, string) {
 		mode, rest = tfjson.DataResourceMode, after
 	}
 	resourceType, name, _ := strings.Cut(rest, ".")
+	name, _, _ = strings.Cut(name, "[")
 	return mode, resourceType, name
+}
+
+// indexOf returns the instance key in an address, as terraform would report it:
+// a quoted for_each key as a string, a count index as a number, nil for neither.
+func indexOf(address string) any {
+	start := strings.LastIndex(address, "[")
+	if start == -1 || !strings.HasSuffix(address, "]") {
+		return nil
+	}
+	key := address[start+1 : len(address)-1]
+	if unquoted, err := strconv.Unquote(key); err == nil {
+		return unquoted
+	}
+	if n, err := strconv.Atoi(key); err == nil {
+		return float64(n) // JSON numbers decode as float64
+	}
+	return key
 }
 
 // Marshal encodes a value for a test, failing the test rather than returning

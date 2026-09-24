@@ -17,7 +17,7 @@ import (
 )
 
 // Sizes names the sample projects under samples/, smallest first.
-var Sizes = []string{"Short", "Tall", "Grande", "Venti"}
+var Sizes = []string{"Short", "Tall", "Grande", "Venti", "Trenta"}
 
 // SamplePath is the path of one file in a sample project, for code under test
 // that reads files itself.
