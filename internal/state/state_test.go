@@ -3,9 +3,14 @@ package state_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/fixtures"
@@ -296,3 +301,137 @@ func TestReadFile(t *testing.T) {
 		})
 	}
 }
+
+func TestNormalize_errors(t *testing.T) {
+	t.Parallel()
+
+	// Every rejection tells the user what went wrong and, where a terraform
+	// command would fix it, names that command.
+	tests := []struct {
+		name      string
+		input     string
+		wantHints []string
+	}{
+		{
+			name:      "empty",
+			input:     "",
+			wantHints: []string{"empty"},
+		},
+		{
+			name:      "not JSON",
+			input:     "terraform show output, not json",
+			wantHints: []string{"not Terraform state JSON", "terraform show -json"},
+		},
+		{
+			name:      "JSON that is neither format",
+			input:     `{"hello": "world"}`,
+			wantHints: []string{"not Terraform state JSON", "terraform show -json"},
+		},
+		{
+			name:      "plan JSON handed to state",
+			input:     `{"format_version":"1.2","resource_changes":[]}`,
+			wantHints: []string{"looks like Terraform plan JSON", "tiv plan"},
+		},
+		{
+			name:      "canonical state with no values",
+			input:     `{"format_version":"1.0","terraform_version":"1.9.8"}`,
+			wantHints: []string{"no values", "empty"},
+		},
+		{
+			name:      "raw state from before Terraform 0.12",
+			input:     `{"version": 3, "lineage": "abc", "resources": []}`,
+			wantHints: []string{"older than 0.12"},
+		},
+		{
+			name:      "raw state from a newer Terraform than tiv knows",
+			input:     `{"version": 5, "lineage": "abc", "resources": []}`,
+			wantHints: []string{"version 5", "update tiv"},
+		},
+		{
+			name:      "raw state with a version that is not a number",
+			input:     `{"version": "four", "lineage": "abc", "resources": []}`,
+			wantHints: []string{"not Terraform state JSON"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := state.Normalize([]byte(tt.input))
+			if err == nil {
+				t.Fatalf("Normalize() = %s, want an error", got)
+			}
+			for _, hint := range tt.wantHints {
+				if !strings.Contains(err.Error(), hint) {
+					t.Errorf("error %q does not say %q", err, hint)
+				}
+			}
+		})
+	}
+}
+
+func TestNormalize_rawWithoutVersion(t *testing.T) {
+	t.Parallel()
+
+	// A lineage alone identifies raw state; with no version to check, the
+	// transform goes ahead rather than refusing.
+	got, err := state.Normalize([]byte(`{"lineage": "abc", "terraform_version": "1.9.8", "resources": []}`))
+	if err != nil {
+		t.Fatalf("Normalize() unexpected error: %v", err)
+	}
+	var canonical tfjson.State
+	if err := json.Unmarshal(got, &canonical); err != nil {
+		t.Fatalf("result is not canonical state: %v", err)
+	}
+	if canonical.Values == nil || canonical.Values.RootModule == nil {
+		t.Fatal("result has no root module")
+	}
+	if canonical.Values.RootModule.Resources == nil {
+		t.Error("an empty raw state should yield an empty resource list, not a missing one")
+	}
+}
+
+func TestProbe_neverFails(t *testing.T) {
+	t.Parallel()
+
+	for _, input := range []string{"", "not json", "[]", "42", `{"version": "four"}`} {
+		t.Run(input, func(t *testing.T) {
+			t.Parallel()
+			if got := state.Probe([]byte(input)); got != (state.Meta{}) {
+				t.Errorf("Probe(%q) = %+v, want a zero Meta", input, got)
+			}
+		})
+	}
+}
+
+func TestRead_error(t *testing.T) {
+	t.Parallel()
+
+	got, err := state.Read(iotest.ErrReader(errBroken))
+	if err == nil {
+		t.Fatalf("Read() = %s, want an error", got)
+	}
+	if !errors.Is(err, errBroken) {
+		t.Errorf("error %q does not wrap the reader's failure", err)
+	}
+	if !strings.Contains(err.Error(), "reading state input") {
+		t.Errorf("error %q does not say what it was doing", err)
+	}
+}
+
+func TestReadFile_missing(t *testing.T) {
+	t.Parallel()
+
+	got, err := state.ReadFile(filepath.Join(t.TempDir(), "terraform.tfstate"))
+	if err == nil {
+		t.Fatalf("ReadFile() = %s, want an error", got)
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("error %q does not wrap the missing-file cause", err)
+	}
+	if !strings.Contains(err.Error(), "reading state file") {
+		t.Errorf("error %q does not say what it was doing", err)
+	}
+}
+
+var errBroken = errors.New("broken pipe")
