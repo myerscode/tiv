@@ -472,6 +472,84 @@ func TestBuildState_samples(t *testing.T) {
 	}
 }
 
+// Trenta nests module.network inside module.platform. In the lists the nested
+// module is named relative to its parent with the parent recorded beside it;
+// in the graph its container is parented so it draws inside the enclosing one,
+// and the enclosing container exists even when nothing in it changes.
+func TestBuild_nestedModules(t *testing.T) {
+	t.Parallel()
+
+	const nested, parent = "module.platform.module.network", "module.platform"
+	type moduleInfo struct{ Address, Label, Parent string }
+
+	tests := []struct {
+		name  string
+		build func(t *testing.T) (*view.Report, []moduleInfo)
+	}{
+		{
+			name: "state lists both modules",
+			build: func(t *testing.T) (*view.Report, []moduleInfo) {
+				report, err := view.BuildState(fixtures.Sample(t, "Trenta", "state.json"), ".")
+				if err != nil {
+					t.Fatalf("BuildState() unexpected error: %v", err)
+				}
+				var modules []moduleInfo
+				for _, m := range report.State.Modules {
+					modules = append(modules, moduleInfo{m.Address, m.Label, m.Parent})
+				}
+				return report, modules
+			},
+		},
+		{
+			name: "plan changes only the nested module",
+			build: func(t *testing.T) (*view.Report, []moduleInfo) {
+				report, err := view.BuildPlan(fixtures.Sample(t, "Trenta", "plan.json"), ".")
+				if err != nil {
+					t.Fatalf("BuildPlan() unexpected error: %v", err)
+				}
+				var modules []moduleInfo
+				for _, m := range report.Plan.Modules {
+					modules = append(modules, moduleInfo{m.Address, m.Label, m.Parent})
+				}
+				return report, modules
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			report, modules := tt.build(t)
+
+			for _, m := range modules {
+				switch m.Address {
+				case nested:
+					if m.Label != "module.network" || m.Parent != parent {
+						t.Errorf("nested module label/parent = %q/%q, want module.network/%s", m.Label, m.Parent, parent)
+					}
+				case parent:
+					if m.Label != parent || m.Parent != "" {
+						t.Errorf("top-level module label/parent = %q/%q, want %s and no parent", m.Label, m.Parent, parent)
+					}
+				}
+			}
+
+			containers := map[string]string{}
+			for _, n := range report.Graph.Nodes {
+				if n.Kind == "module" {
+					containers[n.ID] = n.Parent
+				}
+			}
+			if got, ok := containers["module:"+nested]; !ok || got != "module:"+parent {
+				t.Errorf("nested container parent = %q (present %v), want module:%s", got, ok, parent)
+			}
+			if got, ok := containers["module:"+parent]; !ok || got != "" {
+				t.Errorf("enclosing container parent = %q (present %v), want present with no parent", got, ok)
+			}
+		})
+	}
+}
+
 func TestStateView_ChildModules(t *testing.T) {
 	t.Parallel()
 

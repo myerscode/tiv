@@ -69,6 +69,31 @@ func TestShortAddress(t *testing.T) {
 	}
 }
 
+func TestParentModule(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		module string
+		want   string
+	}{
+		{name: "root has no parent", module: "", want: ""},
+		{name: "module called from root has no parent", module: "module.platform", want: ""},
+		{name: "nested module gives the enclosing one", module: "module.platform.module.network", want: "module.platform"},
+		{name: "deeper nesting gives the immediate parent", module: "module.a.module.b.module.c", want: "module.a.module.b"},
+		{name: "indexed module instance keeps its key", module: `module.site["eu"].module.dns`, want: `module.site["eu"]`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := terraform.ParentModule(tt.module); got != tt.want {
+				t.Errorf("ParentModule(%q) = %q, want %q", tt.module, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestShortProvider(t *testing.T) {
 	t.Parallel()
 

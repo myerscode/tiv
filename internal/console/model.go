@@ -116,8 +116,8 @@ func (m model) grid() *layout {
 	return m.layout
 }
 
-// wiringOf keys each module's wiring by its display label, which is how the
-// layout names modules. Only a plan records any.
+// wiringOf keys each module's wiring by its full name, which is how the layout
+// names modules. Only a plan records any.
 func wiringOf(report *view.Report) map[string]view.ModuleWiring {
 	wiring := map[string]view.ModuleWiring{}
 	if report.Plan == nil {
@@ -125,7 +125,7 @@ func wiringOf(report *view.Report) map[string]view.ModuleWiring {
 	}
 	for _, group := range [][]view.ModuleChanges{report.Plan.Modules, report.Plan.Untouched} {
 		for _, module := range group {
-			wiring[module.Label] = module.Wiring
+			wiring[moduleName(module.Address)] = module.Wiring
 		}
 	}
 	return wiring

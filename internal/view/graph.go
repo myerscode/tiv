@@ -20,10 +20,13 @@ type Graph struct {
 
 // GraphNode is a module container or resource node.
 type GraphNode struct {
-	ID     string `json:"id"`
-	Label  string `json:"label"`
-	Kind   string `json:"kind"`             // "module" or "resource"
-	Parent string `json:"parent,omitempty"` // module ID for resource nodes
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Kind  string `json:"kind"` // "module" or "resource"
+	// Parent is the ID of the container this node is drawn inside: the owning
+	// module for a resource, the enclosing module for a nested module, and
+	// empty for the root module and the modules called from it.
+	Parent string `json:"parent,omitempty"`
 	// Action colors plan nodes (create/update/delete/replace/read).
 	// Empty for state reports.
 	Action string `json:"action,omitempty"`
@@ -291,13 +294,20 @@ func joinModule(parent, child string) string {
 }
 
 // assembleGraph emits one container node per module and a child node per
-// resource, both in sorted order so output is stable across runs.
+// resource, both in sorted order so output is stable across runs. A nested
+// module's container is parented to its enclosing module's, so every ancestor
+// gets a container even when it holds no resources of its own.
 func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
 	graph := &Graph{Nodes: []GraphNode{}, Edges: dedupeEdges(edges)}
 
 	byModule := map[string][]graphResource{}
 	for _, r := range resources {
 		byModule[r.Module] = append(byModule[r.Module], r)
+		for parent := terraform.ParentModule(r.Module); parent != ""; parent = terraform.ParentModule(parent) {
+			if _, ok := byModule[parent]; !ok {
+				byModule[parent] = nil
+			}
+		}
 	}
 
 	moduleAddrs := make([]string, 0, len(byModule))
@@ -311,11 +321,11 @@ func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
 		sort.Slice(members, func(i, j int) bool { return members[i].Address < members[j].Address })
 
 		moduleID := "module:" + moduleAddr
-		graph.Nodes = append(graph.Nodes, GraphNode{
-			ID:    moduleID,
-			Label: moduleLabel(moduleAddr),
-			Kind:  "module",
-		})
+		node := GraphNode{ID: moduleID, Label: moduleLabel(moduleAddr), Kind: "module"}
+		if parent := terraform.ParentModule(moduleAddr); parent != "" {
+			node.Parent = "module:" + parent
+		}
+		graph.Nodes = append(graph.Nodes, node)
 
 		for _, member := range members {
 			graph.Nodes = append(graph.Nodes, GraphNode{
