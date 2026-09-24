@@ -1,7 +1,9 @@
 package summary_test
 
 import (
+	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
@@ -251,4 +253,170 @@ func addressesOf(resources []summary.ResourceInfo) []string {
 		addresses = append(addresses, r.Address)
 	}
 	return addresses
+}
+
+func TestBuildState_errors(t *testing.T) {
+	t.Parallel()
+
+	for _, input := range []string{"", "not json", `{"format_version": 12}`} {
+		t.Run(input, func(t *testing.T) {
+			t.Parallel()
+			info, err := summary.BuildState([]byte(input))
+			if err == nil {
+				t.Fatalf("BuildState() = %+v, want an error", info)
+			}
+			if !strings.Contains(err.Error(), "parsing state representation") {
+				t.Errorf("error %q does not say what it was doing", err)
+			}
+		})
+	}
+}
+
+func TestBuildState_empty(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		input []byte
+	}{
+		{name: "no values at all", input: []byte(`{"format_version":"1.0","terraform_version":"1.9.8"}`)},
+		{name: "root module with nothing in it", input: fixtures.State(t, &tfjson.StateModule{}, nil)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			info, err := summary.BuildState(tt.input)
+			if err != nil {
+				t.Fatalf("BuildState() unexpected error: %v", err)
+			}
+			if info.ResourceCount != 0 || info.ManagedCount != 0 || info.DataCount != 0 {
+				t.Errorf("counts = %d/%d/%d, want zero", info.ResourceCount, info.ManagedCount, info.DataCount)
+			}
+			// Empty collections marshal as {} and [], never null, so the JSON
+			// output keeps its shape for whoever consumes it.
+			encoded, err := json.Marshal(info)
+			if err != nil {
+				t.Fatalf("marshalling: %v", err)
+			}
+			for _, want := range []string{`"by_type":{}`, `"by_provider":{}`, `"modules":[]`, `"outputs":[]`, `"resources":[]`} {
+				if !strings.Contains(string(encoded), want) {
+					t.Errorf("JSON is missing %s:\n%s", want, encoded)
+				}
+			}
+		})
+	}
+}
+
+func TestBuildPlan_errors(t *testing.T) {
+	t.Parallel()
+
+	for _, input := range []string{"", "not json", `{"format_version": 12}`} {
+		t.Run(input, func(t *testing.T) {
+			t.Parallel()
+			info, err := summary.BuildPlan([]byte(input))
+			if err == nil {
+				t.Fatalf("BuildPlan() = %+v, want an error", info)
+			}
+			if !strings.Contains(err.Error(), "parsing plan representation") {
+				t.Errorf("error %q does not say what it was doing", err)
+			}
+		})
+	}
+}
+
+func TestBuildPlan_empty(t *testing.T) {
+	t.Parallel()
+
+	info, err := summary.BuildPlan(fixtures.Plan(t))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if info.Total != 0 || info.Add != 0 || info.Unchanged != 0 {
+		t.Errorf("counts = %+v, want zero", *info)
+	}
+	if info.ByAction == nil || len(info.ByAction) != 0 {
+		t.Errorf("ByAction = %v, want an empty map", info.ByAction)
+	}
+}
+
+func TestBuildPlan_nilChange(t *testing.T) {
+	t.Parallel()
+
+	broken := fixtures.Change("aws_s3_bucket.website", tfjson.Actions{tfjson.ActionCreate}, nil, map[string]any{"bucket": "x"})
+	broken.Change = nil
+	info, err := summary.BuildPlan(fixtures.Plan(t, broken))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if info.Total != 0 {
+		t.Errorf("Total = %d, want 0: a resource with no change object is not a change", info.Total)
+	}
+}
+
+func TestBuildHCL_empty(t *testing.T) {
+	t.Parallel()
+
+	info := summary.BuildHCL(&tfconfig.Module{Path: "/work/empty"})
+
+	if info.ManagedCount != 0 || info.DataCount != 0 {
+		t.Errorf("counts = %d/%d, want zero", info.ManagedCount, info.DataCount)
+	}
+	encoded, err := json.Marshal(info)
+	if err != nil {
+		t.Fatalf("marshalling: %v", err)
+	}
+	for _, want := range []string{`"by_type":{}`, `"required_providers":{}`, `"module_calls":[]`, `"variables":[]`, `"outputs":[]`, `"resources":[]`} {
+		if !strings.Contains(string(encoded), want) {
+			t.Errorf("JSON is missing %s:\n%s", want, encoded)
+		}
+	}
+}
+
+func TestBuildHCL_variables(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		variable *tfconfig.Variable
+		want     summary.VariableInfo
+	}{
+		{
+			name:     "no default means required",
+			variable: &tfconfig.Variable{Name: "bucket", Type: "string", Required: true},
+			want:     summary.VariableInfo{Name: "bucket", Type: "string", Required: true},
+		},
+		{
+			name:     "a default means optional",
+			variable: &tfconfig.Variable{Name: "region", Type: "string", Default: "us-east-1"},
+			want:     summary.VariableInfo{Name: "region", Type: "string"},
+		},
+		{
+			name:     "a null default is still a default",
+			variable: &tfconfig.Variable{Name: "kms_key", Type: "string", Default: nil},
+			want:     summary.VariableInfo{Name: "kms_key", Type: "string"},
+		},
+		{
+			name:     "sensitive is carried",
+			variable: &tfconfig.Variable{Name: "token", Sensitive: true, Required: true},
+			want:     summary.VariableInfo{Name: "token", Sensitive: true, Required: true},
+		},
+		{
+			name:     "description is carried",
+			variable: &tfconfig.Variable{Name: "env", Description: "Deployment environment."},
+			want:     summary.VariableInfo{Name: "env", Description: "Deployment environment."},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			info := summary.BuildHCL(&tfconfig.Module{
+				Variables: map[string]*tfconfig.Variable{tt.variable.Name: tt.variable},
+			})
+			if len(info.Variables) != 1 || info.Variables[0] != tt.want {
+				t.Errorf("Variables = %+v, want [%+v]", info.Variables, tt.want)
+			}
+		})
+	}
 }
