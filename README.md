@@ -2,7 +2,7 @@
 
 > tiv only supports Terraform 0.12 and later.
 
-`tiv` turns Terraform plans and state into interactive reports in your browser: attribute diffs, module grouping, and a dependency graph. A terminal summary command covers the quick questions without leaving the shell. It ships as a single self-contained binary, and reports are served from a temporary localhost web server rather than written to disk.
+`tiv` turns Terraform plans and state into interactive reports, in your browser or in your terminal: attribute diffs, module grouping, and a dependency graph. A summary command covers the quick questions without leaving the shell. It ships as a single self-contained binary, and browser reports are served from a temporary localhost web server rather than written to disk.
 
 
 ## Quick start
@@ -18,6 +18,8 @@ tiv plan       # what would change, in your browser
 tiv state      # what exists right now, in your browser
 tiv summary    # project overview, in the terminal
 ```
+
+Add `--console` to `plan` or `state` for the same report as an interactive terminal UI instead of a browser tab.
 
 Each command also accepts piped input, an explicit file flag, or a default file in the current directory. No arguments are required when run from a Terraform project.
 

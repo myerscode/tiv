@@ -25,6 +25,26 @@ tiv runs `terraform plan` into a temporary file, converts it, and serves the rep
 - **Dependency chips** on each card ("depends on" / "used by") jump to the related resource.
 - **Search** filters cards by resource address.
 
+## Console mode
+
+Pass `--console` to review the same plan without leaving the terminal:
+
+```sh
+tiv plan --console
+```
+
+Changed resources are laid out in dependency columns, each card bordered in its action's colour and led by its sign: `+` create (green), `~` update (amber), `−` destroy (red), `±` replace (purple). Resources the plan leaves alone stay hidden until you ask for them.
+
+- `↑↓` move within a column; `←→` follow dependency edges across columns, with connector arrows drawn beside the selection
+- `space` expands the selected change into a diff: `-` lines are values leaving, `+` lines are values arriving, `(known after apply)` marks what Terraform cannot know yet, and sensitive values stay masked
+- `u` reveals the unchanged resources, with their current values; press it again to hide them
+- `t` cycles three views of the plan: the dependency graph, a flat list, and the modules the changes sit in. The module view shows what each module is passed and declares
+- `/` searches by resource address and `Enter` jumps to the first match, then `n` and `N` walk forward and back through the rest
+- `m` cycles all → each action present; `p` cycles providers; the two filters combine
+- `?` shows the full key reference; `q` quits
+
+`--console` and `--browser` are mutually exclusive. The browser remains the default for now.
+
 ## Supplying a plan yourself
 
 Terraform saves plans as a binary file that no tool reads directly. `terraform show -json` converts it, so producing plan input by hand is a two-step process:
@@ -64,6 +84,8 @@ tiv plan --chdir infra --var 'region=eu-west-1' --var-file prod.tfvars
 | Flag | Default | What it does |
 |------|---------|--------------|
 | `--plan` | none | Path to a plan JSON file |
+| `--console` | false | Render the report as an interactive terminal UI |
+| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`) |
 | `--port` | 4747 | Report server port (random fallback when taken) |
 | `--open` | true | Open the report in your browser |
 | `--chdir` | none | Directory to run terraform in (like `terraform -chdir`) |
