@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	tfjson "github.com/hashicorp/terraform-json"
@@ -505,4 +506,118 @@ func resourceAddresses(resources []view.StateResource) []string {
 		addresses = append(addresses, r.Address)
 	}
 	return addresses
+}
+
+func TestBuildPlan_errors(t *testing.T) {
+	t.Parallel()
+
+	for _, input := range []string{"", "not json", `{"format_version": 12}`} {
+		t.Run(input, func(t *testing.T) {
+			t.Parallel()
+			report, err := view.BuildPlan([]byte(input), ".")
+			if err == nil {
+				t.Fatalf("BuildPlan() = %+v, want an error", report)
+			}
+			if !strings.Contains(err.Error(), "parsing plan representation") {
+				t.Errorf("error %q does not say what it was doing", err)
+			}
+		})
+	}
+}
+
+func TestBuildPlan_empty(t *testing.T) {
+	t.Parallel()
+
+	// A plan with no resource changes at all is a valid, empty report: zero
+	// counts, no modules, an empty graph, and lists rather than nulls so a
+	// client can iterate them.
+	report, err := view.BuildPlan(fixtures.Plan(t), ".")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if got := countsOf(report.Plan); got != (counts{}) {
+		t.Errorf("counts = %+v, want all zero", got)
+	}
+	if len(report.Plan.Modules) != 0 || len(report.Plan.Untouched) != 0 {
+		t.Errorf("modules = %d, untouched = %d; want none", len(report.Plan.Modules), len(report.Plan.Untouched))
+	}
+	if report.Graph == nil || report.Graph.Nodes == nil || report.Graph.Edges == nil {
+		t.Error("graph lists should be empty, not missing")
+	}
+	if len(report.Graph.Nodes) != 0 || len(report.Graph.Edges) != 0 {
+		t.Errorf("graph = %d nodes, %d edges; want empty", len(report.Graph.Nodes), len(report.Graph.Edges))
+	}
+}
+
+func TestBuildPlan_nilChange(t *testing.T) {
+	t.Parallel()
+
+	// terraform can list a resource with no change object; it is skipped, not
+	// a crash, and does not count.
+	broken := fixtures.Change("aws_s3_bucket.website", tfjson.Actions{tfjson.ActionCreate}, nil, map[string]any{"bucket": "x"})
+	broken.Change = nil
+	fine := fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionCreate}, nil, map[string]any{"name": "shop"})
+
+	report, err := view.BuildPlan(fixtures.Plan(t, broken, fine), ".")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if got := countsOf(report.Plan); got != (counts{Add: 1}) {
+		t.Errorf("counts = %+v, want one add", got)
+	}
+	if got := addressesOf(report.Plan.Modules[0].Changes); !reflect.DeepEqual(got, []string{"aws_route53_zone.shop"}) {
+		t.Errorf("changes = %v, want only the one with a change object", got)
+	}
+}
+
+func TestBuildState_errors(t *testing.T) {
+	t.Parallel()
+
+	for _, input := range []string{"", "not json", `{"format_version": 12}`} {
+		t.Run(input, func(t *testing.T) {
+			t.Parallel()
+			report, err := view.BuildState([]byte(input), ".")
+			if err == nil {
+				t.Fatalf("BuildState() = %+v, want an error", report)
+			}
+			if !strings.Contains(err.Error(), "parsing state representation") {
+				t.Errorf("error %q does not say what it was doing", err)
+			}
+		})
+	}
+}
+
+func TestBuildState_empty(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		input []byte
+	}{
+		{name: "no values at all", input: []byte(`{"format_version":"1.0","terraform_version":"1.9.8"}`)},
+		{name: "root module with nothing in it", input: fixtures.State(t, &tfjson.StateModule{}, nil)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			report, err := view.BuildState(tt.input, ".")
+			if err != nil {
+				t.Fatalf("BuildState() unexpected error: %v", err)
+			}
+			sv := report.State
+			if sv.Managed != 0 || sv.Data != 0 {
+				t.Errorf("counts = %d/%d, want zero", sv.Managed, sv.Data)
+			}
+			if len(sv.Modules) != 0 {
+				t.Errorf("modules = %d, want none", len(sv.Modules))
+			}
+			if sv.Providers == nil || sv.Modules == nil {
+				t.Error("providers and modules should be empty, not missing")
+			}
+			if report.Graph == nil || report.Graph.Nodes == nil || report.Graph.Edges == nil {
+				t.Error("graph lists should be empty, not missing")
+			}
+		})
+	}
 }
