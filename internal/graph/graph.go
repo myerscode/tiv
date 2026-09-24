@@ -73,9 +73,7 @@ func Parse(content []byte) (*Graph, error) {
 	if !bytes.Contains(content, []byte("digraph")) {
 		return nil, fmt.Errorf(
 			"input is not DOT graph output; generate it with:\n" +
-				"  terraform graph > graph.dot\n" +
-				"or pipe it directly:\n" +
-				"  terraform graph | tiv graph")
+				"  terraform graph > graph.dot")
 	}
 
 	graph := &Graph{Nodes: []Node{}, Edges: []Edge{}}
