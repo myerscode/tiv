@@ -29,7 +29,7 @@ Resources are laid out in dependency columns: anything with no dependencies sits
 
 - `↑↓` move within a column; `←→` follow dependency edges across columns, with connector arrows drawn beside the selection
 - `space` expands the selected resource's attribute table in place (sensitive values stay masked)
-- `t` switches to a flat list view; the selection carries over
+- `t` cycles three views of the state: the dependency graph, a flat list, and the modules the resources sit in, with modules linked wherever their resources depend on each other; the selection carries over
 - `/` searches by resource address and `Enter` jumps to the first match, then `n` and `N` walk forward and back through the rest; the footer shows which match you are on and how many there are
 - `m` cycles all → resources → data sources; `p` cycles providers; the two filters combine
 - `?` shows the full key reference; `q` quits
