@@ -1,6 +1,7 @@
 package console_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/teatest/v2"
+	"github.com/charmbracelet/x/term"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/fixtures"
@@ -303,5 +305,190 @@ func TestConsole_cycleBodies(t *testing.T) {
 				t.Errorf("frame does not look like the expected body; missing %q", tt.wantBody)
 			}
 		})
+	}
+}
+
+func TestConsole_emptyPlan(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		changes []*tfjson.ResourceChange
+		want    string
+	}{
+		{
+			name: "nothing in the plan at all",
+			want: "No changes. This plan does nothing.",
+		},
+		{
+			name: "only resources left alone",
+			changes: []*tfjson.ResourceChange{
+				fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionNoop},
+					map[string]any{"name": "shop"}, map[string]any{"name": "shop"}),
+			},
+			want: "No changes. This plan does nothing. Press u to see what it leaves alone.",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			report, err := view.BuildPlan(fixtures.Plan(t, tt.changes...), "/work/shop")
+			if err != nil {
+				t.Fatalf("building plan report: %v", err)
+			}
+			f := frame(t, start(t, report))
+			if !strings.Contains(f, tt.want) {
+				t.Errorf("frame does not say %q", tt.want)
+			}
+			if !strings.Contains(f, "+0 add") {
+				t.Error("counts line should still show, at zero")
+			}
+		})
+	}
+}
+
+func TestConsole_emptyState(t *testing.T) {
+	t.Parallel()
+
+	report, err := view.BuildState(fixtures.State(t, &tfjson.StateModule{}, nil), "/work/shop")
+	if err != nil {
+		t.Fatalf("building state report: %v", err)
+	}
+	f := frame(t, start(t, report))
+	if !strings.Contains(f, "This state contains no resources.") {
+		t.Error("frame does not say the state is empty")
+	}
+	if !strings.Contains(f, "nothing selected") {
+		t.Error("footer should say nothing is selected")
+	}
+}
+
+func TestConsole_filterToNothing(t *testing.T) {
+	t.Parallel()
+
+	// One managed aws resource and one data source from another provider, so
+	// "managed only" plus "provider:random" leaves nothing.
+	random := fixtures.Resource("data.random_id.suffix", map[string]any{"hex": "c0ffee"})
+	random.ProviderName = "registry.terraform.io/hashicorp/random"
+	report, err := view.BuildState(fixtures.State(t, &tfjson.StateModule{
+		Resources: []*tfjson.StateResource{
+			fixtures.Resource("aws_s3_bucket.assets", map[string]any{"bucket": "assets"}),
+			random,
+		},
+	}, nil), "/work/shop")
+	if err != nil {
+		t.Fatalf("building state report: %v", err)
+	}
+
+	tm := start(t, report)
+	press(tm, "m", "p", "p")
+	f := frame(t, tm)
+
+	if !strings.Contains(f, "No resources match the active filters. Press m or p to clear them.") {
+		t.Error("frame does not explain that the filters hid everything")
+	}
+	if strings.Contains(f, "contains no resources") {
+		t.Error("a filtered-empty body must not read as an empty state")
+	}
+	if !strings.Contains(f, "resources only") || !strings.Contains(f, "provider:random") {
+		t.Error("header should name both active filters")
+	}
+}
+
+func TestConsole_searchNoMatch(t *testing.T) {
+	t.Parallel()
+
+	tm := start(t, smallState(t))
+	press(tm, "j", "/", "zzz", "enter")
+	f := frame(t, tm)
+
+	if !strings.Contains(f, `no match for "zzz"`) {
+		t.Error("frame does not report the failed search")
+	}
+	if got := footer(t, f); !strings.HasPrefix(got, "module.cdn.aws_acm_certificate.site") {
+		t.Errorf("a failed search moved the selection: footer = %q", got)
+	}
+}
+
+func TestConsole_helpOverlay(t *testing.T) {
+	t.Parallel()
+
+	t.Run("? shows the keys", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallState(t))
+		press(tm, "?")
+		f := frame(t, tm)
+		for _, want := range []string{"state console — keys", "to dependency", "graph/list/modules", "esc or ? to close"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("help overlay is missing %q", want)
+			}
+		}
+	})
+
+	t.Run("navigation keys are swallowed while it is open", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallState(t))
+		press(tm, "?", "j", "j", "l", "esc")
+		if got := footer(t, frame(t, tm)); !strings.HasPrefix(got, "aws_s3_bucket.assets") {
+			t.Errorf("keys pressed under the overlay moved the selection: footer = %q", got)
+		}
+	})
+
+	t.Run("esc closes it", func(t *testing.T) {
+		t.Parallel()
+		tm := start(t, smallState(t))
+		press(tm, "?", "esc")
+		if f := frame(t, tm); strings.Contains(f, "— keys") {
+			t.Error("overlay is still open after esc")
+		}
+	})
+}
+
+func TestConsole_tinyTerminal(t *testing.T) {
+	t.Parallel()
+
+	const w, h = 40, 10
+	tm := teatest.NewTestModel(t, console.NewModel(fixtures.StateReport(t, "Venti")), teatest.WithInitialTermSize(w, h))
+	press(tm, "j", "space", "l")
+	f := frame(t, tm)
+
+	ls := lines(f)
+	if len(ls) != h {
+		t.Errorf("frame has %d lines, want exactly %d", len(ls), h)
+	}
+	for i, l := range ls {
+		if width := ansi.StringWidth(l); width > w {
+			t.Errorf("line %d is %d cells wide, want at most %d: %q", i, width, w, l)
+		}
+	}
+}
+
+func TestRun_noReport(t *testing.T) {
+	t.Parallel()
+
+	err := console.Run(t.Context(), &view.Report{Kind: "plan"})
+	if err == nil {
+		t.Fatal("Run() accepted a report with neither plan nor state")
+	}
+	if !strings.Contains(err.Error(), "neither plan nor state") {
+		t.Errorf("error %q does not say what is missing", err)
+	}
+}
+
+func TestRun_notATerminal(t *testing.T) {
+	t.Parallel()
+
+	if term.IsTerminal(os.Stdout.Fd()) {
+		t.Skip("stdout is a terminal; Run would start the console for real")
+	}
+	err := console.Run(t.Context(), fixtures.StateReport(t, "Short"))
+	if err == nil {
+		t.Fatal("Run() started without a terminal")
+	}
+	for _, want := range []string{"interactive terminal", "--console", "--browser"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
 	}
 }
