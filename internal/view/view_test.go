@@ -621,3 +621,45 @@ func TestBuildState_empty(t *testing.T) {
 		})
 	}
 }
+
+// The generated large reports are the volume check for both builders: five
+// hundred resources spread over modules with a dependency chain in each.
+func TestBuildState_large(t *testing.T) {
+	t.Parallel()
+
+	report, err := view.BuildState(fixtures.LargeState(t, 500), "/work/chain")
+	if err != nil {
+		t.Fatalf("BuildState() unexpected error: %v", err)
+	}
+	sv := report.State
+	if sv.Managed+sv.Data != 500 {
+		t.Errorf("counts total %d, want 500", sv.Managed+sv.Data)
+	}
+	if sv.Data == 0 {
+		t.Error("no data sources; the generator should mix some in")
+	}
+	if len(sv.Modules) < 10 {
+		t.Errorf("%d modules, want the resources spread over many", len(sv.Modules))
+	}
+	if len(report.Graph.Edges) < 250 {
+		t.Errorf("%d edges, want a dependency chain through most resources", len(report.Graph.Edges))
+	}
+}
+
+func TestBuildPlan_large(t *testing.T) {
+	t.Parallel()
+
+	report, err := view.BuildPlan(fixtures.LargePlan(t, 500), "/work/chain")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	pv := report.Plan
+	if total := pv.Add + pv.Change + pv.Destroy + pv.Replace + pv.Read + pv.Unchanged; total != 500 {
+		t.Errorf("counts total %d, want 500", total)
+	}
+	for name, count := range map[string]int{"add": pv.Add, "change": pv.Change, "destroy": pv.Destroy, "replace": pv.Replace, "unchanged": pv.Unchanged} {
+		if count == 0 {
+			t.Errorf("no %s changes; the generator should produce every action", name)
+		}
+	}
+}
