@@ -1,6 +1,8 @@
 package view
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -331,6 +333,9 @@ func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
 	return graph
 }
 
+// dedupeEdges drops repeated edges and fixes their order. Plan edges come from
+// walking the configuration, a tree of maps, so without this the served report
+// would differ from one run to the next.
 func dedupeEdges(edges []GraphEdge) []GraphEdge {
 	seen := map[GraphEdge]bool{}
 	out := make([]GraphEdge, 0, len(edges))
@@ -340,5 +345,8 @@ func dedupeEdges(edges []GraphEdge) []GraphEdge {
 			out = append(out, edge)
 		}
 	}
+	slices.SortFunc(out, func(a, b GraphEdge) int {
+		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.To, b.To))
+	})
 	return out
 }
