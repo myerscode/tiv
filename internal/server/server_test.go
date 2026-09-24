@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/fixtures"
 	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/view"
@@ -179,4 +180,68 @@ func reportOf(t *testing.T, kind, size string) *view.Report {
 		return fixtures.PlanReport(t, size)
 	}
 	return fixtures.StateReport(t, size)
+}
+
+func TestNewEcho_reportAPIEmptyReports(t *testing.T) {
+	t.Parallel()
+
+	emptyPlan, err := view.BuildPlan(fixtures.Plan(t), "/work/shop")
+	if err != nil {
+		t.Fatalf("building empty plan: %v", err)
+	}
+	emptyState, err := view.BuildState(fixtures.State(t, &tfjson.StateModule{}, nil), "/work/shop")
+	if err != nil {
+		t.Fatalf("building empty state: %v", err)
+	}
+
+	tests := []struct {
+		name   string
+		report *view.Report
+		lists  []string // JSON paths that must be [] rather than null
+	}{
+		{name: "plan with no changes", report: emptyPlan, lists: []string{"plan.modules", "graph.nodes", "graph.edges"}},
+		{name: "state with no resources", report: emptyState, lists: []string{"state.modules", "graph.nodes", "graph.edges"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			rec := getAPI(t, tt.report, "/api/report")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET /api/report = %d, want 200", rec.Code)
+			}
+
+			var got view.Report
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatalf("payload is not a report: %v", err)
+			}
+			if got.Kind != tt.report.Kind {
+				t.Errorf("Kind = %q, want %q", got.Kind, tt.report.Kind)
+			}
+
+			// A client iterating the lists must get empty lists, not nulls.
+			var raw map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+				t.Fatalf("payload is not JSON: %v", err)
+			}
+			for _, path := range tt.lists {
+				value := lookup(raw, path)
+				if _, isList := value.([]any); !isList {
+					t.Errorf("%s = %v, want an empty list", path, value)
+				}
+			}
+		})
+	}
+}
+
+// lookup walks a dotted path through decoded JSON.
+func lookup(v any, path string) any {
+	for key := range strings.SplitSeq(path, ".") {
+		object, ok := v.(map[string]any)
+		if !ok {
+			return nil
+		}
+		v = object[key]
+	}
+	return v
 }
