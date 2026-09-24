@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/myerscode/tiv/internal/terraform"
@@ -87,4 +88,97 @@ func initialisedDir(t *testing.T, recorded string) string {
 		t.Fatalf("writing backend record: %v", err)
 	}
 	return dir
+}
+
+func TestDiscoverBackend_errors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		dir      func(t *testing.T) string
+		wantHint string
+	}{
+		{
+			name:     "terraform init has not run",
+			dir:      func(t *testing.T) string { t.Helper(); return t.TempDir() },
+			wantHint: "has terraform init run",
+		},
+		{
+			name:     "record is not JSON",
+			dir:      func(t *testing.T) string { t.Helper(); return initialisedDir(t, "not json") },
+			wantHint: "no backend recorded",
+		},
+		{
+			name: "record has no backend type",
+			dir: func(t *testing.T) string {
+				t.Helper()
+				return initialisedDir(t, `{"version": 3, "backend": {"config": {}}}`)
+			},
+			wantHint: "no backend recorded",
+		},
+		{
+			name:     "record has no backend at all",
+			dir:      func(t *testing.T) string { t.Helper(); return initialisedDir(t, `{"version": 3}`) },
+			wantHint: "no backend recorded",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := terraform.DiscoverBackend(tt.dir(t))
+			if err == nil {
+				t.Fatalf("DiscoverBackend() = %+v, want an error", got)
+			}
+			if !strings.Contains(err.Error(), tt.wantHint) {
+				t.Errorf("error %q does not say %q", err, tt.wantHint)
+			}
+		})
+	}
+}
+
+func TestDiscoverBackend_redaction(t *testing.T) {
+	t.Parallel()
+
+	// Every key that could carry a credential is replaced, whatever its case
+	// or surrounding words; nulls are dropped; everything else is kept.
+	got, err := terraform.DiscoverBackend(initialisedDir(t, `{
+		"version": 3,
+		"backend": {
+			"type": "s3",
+			"config": {
+				"bucket": "brew-and-bean-state",
+				"secret_key": "AKIA-nope",
+				"access_key": "AKIA-nope",
+				"Password": "nope",
+				"api_token": "nope",
+				"shared_credentials_file": "~/.aws/credentials",
+				"conn_str": "postgres://user:nope@host/db",
+				"private_key": "-----BEGIN",
+				"workspace_key_prefix": null
+			}
+		}
+	}`))
+	if err != nil {
+		t.Fatalf("DiscoverBackend() unexpected error: %v", err)
+	}
+
+	want := map[string]any{
+		"bucket":                  "brew-and-bean-state",
+		"secret_key":              "(redacted)",
+		"access_key":              "(redacted)",
+		"Password":                "(redacted)",
+		"api_token":               "(redacted)",
+		"shared_credentials_file": "(redacted)",
+		"conn_str":                "(redacted)",
+		"private_key":             "(redacted)",
+	}
+	if !reflect.DeepEqual(got.Config, want) {
+		t.Errorf("Config =\n %#v\nwant\n %#v", got.Config, want)
+	}
+	for key, value := range got.Config {
+		if s, ok := value.(string); ok && strings.Contains(s, "nope") {
+			t.Errorf("Config[%q] = %q leaks a secret", key, s)
+		}
+	}
 }
