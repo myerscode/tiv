@@ -23,10 +23,12 @@ type resource struct {
 	Attrs []view.Attr
 	Rows  []view.AttrDiff
 
-	// Members are the resources inside a module and Wiring is what the module is
-	// passed and declares. Both are set only on the module nodes that
-	// buildModuleLayout produces, and only a plan records any wiring.
+	// Members are the resources inside a module, Parent is the module enclosing
+	// it, and Wiring is what the module is passed and declares. All three are
+	// set only on the module nodes that buildModuleLayout produces; Parent only
+	// on a nested module, and Wiring only by a plan.
 	Members []*resource
+	Parent  string
 	Wiring  view.ModuleWiring
 
 	// Action, ActionLabel, and HiddenUnchanged describe a planned change and
@@ -59,7 +61,7 @@ func buildStateLayout(sv *view.StateView) *layout {
 			nodes = append(nodes, &resource{
 				Address:   r.Address,
 				Label:     terraform.ShortAddress(r.Address, module.Address),
-				Module:    module.Label,
+				Module:    moduleName(module.Address),
 				Mode:      r.Mode,
 				Provider:  r.Provider,
 				Attrs:     r.Attributes,
@@ -91,7 +93,7 @@ func planNode(c *view.ResourceChange, module view.ModuleChanges) *resource {
 	node := &resource{
 		Address:     c.Address,
 		Label:       terraform.ShortAddress(c.Address, module.Address),
-		Module:      module.Label,
+		Module:      moduleName(module.Address),
 		Mode:        c.Mode,
 		Provider:    c.Provider,
 		Action:      c.Action,
@@ -200,14 +202,17 @@ func buildModuleLayout(grid *layout, wiring map[string]view.ModuleWiring) *layou
 		member := grid.ByAddr[addr]
 		module, ok := byLabel[member.Module]
 		if !ok {
-			// The label doubles as the address: it is already unique per module
-			// and is what the reader sees. A module is its own Module so that
-			// the cursor can round-trip between the two views through one field.
-			// It has no Provider: its members may well disagree.
+			// The module's full name doubles as the address: it is already unique
+			// per module and is what the list shows. A module is its own Module so
+			// that the cursor can round-trip between the two views through one
+			// field. The card label is the name relative to the parent, the same
+			// as the browser's. It has no Provider: its members may well disagree.
+			parent := terraform.ParentModule(member.Module)
 			module = &resource{
 				Address: member.Module,
-				Label:   member.Module,
+				Label:   terraform.ShortAddress(member.Module, parent),
 				Module:  member.Module,
+				Parent:  parent,
 				Wiring:  wiring[member.Module],
 			}
 			byLabel[member.Module] = module
@@ -228,6 +233,16 @@ func buildModuleLayout(grid *layout, wiring map[string]view.ModuleWiring) *layou
 	}
 
 	return newLayout(nodes, compareModules)
+}
+
+// moduleName is a module's full name, the one the console keys modules by and
+// shows in the list and as a resource's context: the root's label, or the
+// whole address, so two modules nested under different parents never merge.
+func moduleName(address string) string {
+	if address == "" {
+		return view.RootLabel
+	}
+	return address
 }
 
 // compareModules orders a column with the root module first and the rest by

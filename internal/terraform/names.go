@@ -12,6 +12,16 @@ func ShortAddress(address, moduleAddress string) string {
 	return strings.TrimPrefix(address, moduleAddress+".")
 }
 
+// ParentModule is the address of the module enclosing a module address, so
+// "module.platform.module.network" gives "module.platform". A module called
+// from the root, and the root itself, give "".
+func ParentModule(moduleAddress string) string {
+	if i := strings.LastIndex(moduleAddress, ".module."); i != -1 {
+		return moduleAddress[:i]
+	}
+	return ""
+}
+
 // ShortProvider trims a provider source address to its type, so
 // "registry.terraform.io/hashicorp/aws" gives "aws".
 func ShortProvider(provider string) string {

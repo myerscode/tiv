@@ -225,6 +225,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 
 .module-link:hover { background: var(--bg); }
 .module-link.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.module-link.nested { padding-left: 26px; }
 
 .outputs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .output { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 0 4px; }
@@ -260,6 +261,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 }
 
 .module-icon { color: var(--brand); font-size: 11px; }
+.module-parent { color: var(--text-soft); font-weight: 400; }
 
 .count {
   background: var(--bg);

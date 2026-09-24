@@ -50,22 +50,23 @@ function visibleResources(hiddenActions) {
 }
 
 // layout runs ELK over the visible subgraph and maps the result to React
-// Flow nodes and edges. ELK child coordinates are parent-relative, which
-// matches React Flow's parentId positioning.
+// Flow nodes and edges. Modules nest: a module's ELK node holds its visible
+// resources and the modules called from it, and one left with nothing visible
+// is dropped. ELK child coordinates are parent-relative, which matches React
+// Flow's parentId positioning at every depth.
 async function layout(hiddenActions) {
   const resources = visibleResources(hiddenActions);
   const visibleIds = new Set(resources.map((n) => n.id));
+  const modules = (graph.nodes || []).filter((n) => n.kind === "module");
 
-  const modules = (graph.nodes || [])
-    .filter((n) => n.kind === "module")
-    .map((m) => ({
-      id: m.id,
-      layoutOptions: { "elk.padding": MODULE_PADDING },
-      children: resources
-        .filter((r) => r.parent === m.id)
-        .map((r) => ({ id: r.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
-    }))
-    .filter((m) => m.children.length);
+  const elkModule = (m) => {
+    const children = [
+      ...modules.filter((c) => c.parent === m.id).map(elkModule).filter(Boolean),
+      ...resources.filter((r) => r.parent === m.id).map((r) => ({ id: r.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
+    ];
+    if (!children.length) return null;
+    return { id: m.id, layoutOptions: { "elk.padding": MODULE_PADDING }, children };
+  };
 
   const elkEdges = (graph.edges || [])
     .filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to))
@@ -74,37 +75,42 @@ async function layout(hiddenActions) {
   const result = await elk.layout({
     id: "root",
     layoutOptions: LAYOUT_OPTIONS,
-    children: modules,
+    children: modules.filter((m) => !m.parent).map(elkModule).filter(Boolean),
     edges: elkEdges,
   });
 
+  // React Flow wants a parent before its children, which walking the ELK tree
+  // top-down gives for free.
   const nodes = [];
-  for (const moduleNode of result.children || []) {
-    const meta = byId[moduleNode.id];
-    nodes.push({
-      id: moduleNode.id,
-      type: "module",
-      position: { x: moduleNode.x, y: moduleNode.y },
-      data: { label: meta.label },
-      style: { width: moduleNode.width, height: moduleNode.height },
-      draggable: false,
-      selectable: false,
-      connectable: false,
-    });
-
-    for (const childNode of moduleNode.children || []) {
-      const meta = byId[childNode.id];
+  const collect = (elkNode, parentId) => {
+    const meta = byId[elkNode.id];
+    const position = { x: elkNode.x, y: elkNode.y };
+    if (meta.kind === "module") {
       nodes.push({
-        id: childNode.id,
-        type: "resource",
-        position: { x: childNode.x, y: childNode.y },
-        parentId: moduleNode.id,
-        data: { label: meta.label, action: meta.action, provider: meta.provider },
-        style: { width: NODE_WIDTH, height: NODE_HEIGHT },
+        id: elkNode.id,
+        type: "module",
+        position,
+        ...(parentId && { parentId }),
+        data: { label: meta.label },
+        style: { width: elkNode.width, height: elkNode.height },
+        draggable: false,
+        selectable: false,
         connectable: false,
       });
+      for (const child of elkNode.children || []) collect(child, elkNode.id);
+      return;
     }
-  }
+    nodes.push({
+      id: elkNode.id,
+      type: "resource",
+      position,
+      parentId,
+      data: { label: meta.label, action: meta.action, provider: meta.provider },
+      style: { width: NODE_WIDTH, height: NODE_HEIGHT },
+      connectable: false,
+    });
+  };
+  for (const top of result.children || []) collect(top, undefined);
 
   const edges = (graph.edges || []).map((e, i) => ({
     id: `edge-${i}`,

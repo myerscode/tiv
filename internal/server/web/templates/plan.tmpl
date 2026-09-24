@@ -35,7 +35,7 @@
 
   {{range .Modules}}
   <section class="module" data-module="{{.Address}}">
-    <h3 class="module-title"><span class="module-icon">▣</span>{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
     {{range .Changes}}
     <details class="card action-{{.Action}}" id="{{.Address}}" data-address="{{.Address}}" data-action="{{.Action}}">
       <summary>

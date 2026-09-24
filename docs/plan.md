@@ -20,7 +20,7 @@ tiv runs `terraform plan` into a temporary file, converts it, and serves the rep
 ## Reading the report
 
 - **Change counts** across the top: add (green), change (amber), destroy (red), replace (purple). Each chip is a filter. Click one to hide that kind of change in both the list and the graph.
-- **The graph** shows changed resources inside their module containers, with arrows for dependencies between them. Clicking a node jumps to its detail card. When filters change, the graph re-lays itself out.
+- **The graph** shows changed resources inside their module containers, with arrows for dependencies between them. A module called from another module draws inside its parent's container. Clicking a node jumps to its detail card. When filters change, the graph re-lays itself out.
 - **Change cards**, grouped by module, expand to an attribute diff. Values Terraform cannot know yet show as `(known after apply)`. Sensitive values are masked. Updates show only the attributes that change, with a count of the hidden unchanged ones.
 - **Dependency chips** on each card ("depends on" / "used by") jump to the related resource.
 - **Search** filters cards by resource address.

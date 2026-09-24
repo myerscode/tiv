@@ -12,6 +12,7 @@ import (
 	"time"
 
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/myerscode/tiv/internal/terraform"
 )
 
 // Report is the top-level view model served to the browser. Exactly one of
@@ -71,8 +72,13 @@ type PlanView struct {
 type ModuleChanges struct {
 	// Address is the module address, "" for the root module.
 	Address string `json:"address"`
-	// Label is the display name, RootLabel for the root module.
-	Label   string           `json:"label"`
+	// Label is the display name: RootLabel for the root module, otherwise the
+	// address with Parent trimmed, so a nested module reads as the call that
+	// made it ("module.network") and Parent says where.
+	Label string `json:"label"`
+	// Parent is the address of the enclosing module, "" for the root module
+	// and for modules called from it.
+	Parent  string           `json:"parent,omitempty"`
 	Changes []ResourceChange `json:"changes"`
 
 	// Wiring is what the module is passed and what it declares, read from the
@@ -123,10 +129,12 @@ type StateView struct {
 	Modules []ModuleResources `json:"modules"`
 }
 
-// ModuleResources is the set of resources within one module.
+// ModuleResources is the set of resources within one module. Address, Label,
+// and Parent mean what they do on ModuleChanges.
 type ModuleResources struct {
 	Address   string          `json:"address"`
 	Label     string          `json:"label"`
+	Parent    string          `json:"parent,omitempty"`
 	Resources []StateResource `json:"resources"`
 }
 
@@ -414,7 +422,12 @@ func groupChanges(byModule map[string][]ResourceChange) []ModuleChanges {
 	modules := make([]ModuleChanges, 0, len(byModule))
 	for address, changes := range byModule {
 		sort.Slice(changes, func(i, j int) bool { return changes[i].Address < changes[j].Address })
-		modules = append(modules, ModuleChanges{Address: address, Label: moduleLabel(address), Changes: changes})
+		modules = append(modules, ModuleChanges{
+			Address: address,
+			Label:   moduleLabel(address),
+			Parent:  terraform.ParentModule(address),
+			Changes: changes,
+		})
 	}
 	sort.Slice(modules, func(i, j int) bool { return moduleLess(modules[i].Address, modules[j].Address) })
 	return modules
@@ -425,7 +438,12 @@ func groupResources(byModule map[string][]StateResource) []ModuleResources {
 	modules := make([]ModuleResources, 0, len(byModule))
 	for address, resources := range byModule {
 		sort.Slice(resources, func(i, j int) bool { return resources[i].Address < resources[j].Address })
-		modules = append(modules, ModuleResources{Address: address, Label: moduleLabel(address), Resources: resources})
+		modules = append(modules, ModuleResources{
+			Address:   address,
+			Label:     moduleLabel(address),
+			Parent:    terraform.ParentModule(address),
+			Resources: resources,
+		})
 	}
 	sort.Slice(modules, func(i, j int) bool { return moduleLess(modules[i].Address, modules[j].Address) })
 	return modules
@@ -442,10 +460,11 @@ func moduleLess(a, b string) bool {
 // RootLabel is the display name of the root module, whose address is empty.
 const RootLabel = "root"
 
-// moduleLabel is the display name for a module address.
+// moduleLabel is the display name for a module address: the root's name, or
+// the address relative to the module enclosing it.
 func moduleLabel(address string) string {
 	if address == "" {
 		return RootLabel
 	}
-	return address
+	return terraform.ShortAddress(address, terraform.ParentModule(address))
 }

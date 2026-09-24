@@ -17,7 +17,9 @@ import (
 // are laid out by buildModuleLayout, so everything here is presentation.
 
 // moduleCardLines builds a module card: the module's name, a summary of what it
-// holds, and when expanded the resources themselves plus their wiring.
+// holds, and when expanded the resources themselves plus their wiring. A nested
+// module leads with the module enclosing it, the way a resource card leads with
+// its module, so the short name underneath still says where it sits.
 func (m model) moduleCardLines(node *resource, rel relation) []string {
 	labelW := cardText
 	marker := ""
@@ -26,10 +28,14 @@ func (m model) moduleCardLines(node *resource, rel relation) []string {
 		labelW -= ansi.StringWidth(glyph) + 1
 	}
 
-	lines := []string{
-		marker + ui.Style.Strong.Render(truncateTo(node.Label, max(labelW, 4))),
-		m.moduleSummary(node, cardText),
+	var lines []string
+	if node.Parent != "" {
+		lines = append(lines, ui.Style.Subtle.Render(truncateTo(node.Parent, cardText)))
 	}
+	lines = append(lines,
+		marker+ui.Style.Strong.Render(truncateTo(node.Label, max(labelW, 4))),
+		m.moduleSummary(node, cardText),
+	)
 	if !m.expanded[node.Address] {
 		return lines
 	}
