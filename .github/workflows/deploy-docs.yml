@@ -32,3 +32,4 @@ jobs:
           site-title: "tiv"
           site-description: "Terraform Infrastructure Viewer — interactive plan and state reports in your browser"
           content-dir: "docs"
+          custom-domain: "https://tiv.tf"

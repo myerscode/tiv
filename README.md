@@ -25,6 +25,8 @@ Each command also accepts piped input, an explicit file flag, or a default file 
 
 ## Documentation
 
+The documentation is published at [tiv.tf](https://tiv.tf). The same pages live in this repository:
+
 | Page | Covers |
 |------|--------|
 | [Getting started](docs/index.md) | Install, how input resolution works, the report server, global flags |
