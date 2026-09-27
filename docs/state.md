@@ -41,7 +41,7 @@ Resources are laid out in dependency columns: anything with no dependencies sits
 - **Summary chips** across the top: resource and data source counts, module count, outputs.
 - **The graph** shows every resource inside its module container, with dependency arrows drawn from state. Cross-module dependencies show as arrows between containers, and a module called from another module draws inside its parent's container.
 - **The module sidebar** filters the resource list to one module. Outputs are listed beneath it, with sensitive outputs masked.
-- **Resource cards** expand to the full attribute table. Sensitive values are masked. Dependency chips ("depends on" / "used by") jump between related resources.
+- **Resource cards** expand to the full attribute table, with nested blocks, objects and lists indenting their members beneath them. Sensitive values are masked, whole objects included. Dependency chips ("depends on" / "used by") jump between related resources.
 - **Search** filters cards by resource address.
 
 ## Supplying state yourself

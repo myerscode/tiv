@@ -14,6 +14,9 @@ import (
 // it, so a card and a list row can never disagree about what a change says —
 // only about how much room they give it.
 
+// nestIndent is the step an object's or list's members sit in from its name.
+const nestIndent = "  "
+
 // detailLines renders a node's expanded detail. width is the text budget after
 // indent, which the list body uses to sit detail beneath its row and cards
 // leave empty.
@@ -27,9 +30,19 @@ func (m model) detailLines(node *resource, indent string, width int) []string {
 	if len(node.Attrs) == 0 {
 		return []string{ui.Style.Muted.Render(indent + "(no attributes recorded)")}
 	}
+	return attrLines(node.Attrs, indent, width)
+}
 
-	lines := make([]string, 0, len(node.Attrs))
-	for _, attr := range node.Attrs {
+// attrLines renders values one per line, an object's or list's members
+// indented beneath its name the way terraform show prints them.
+func attrLines(attrs []view.Attr, indent string, width int) []string {
+	var lines []string
+	for _, attr := range attrs {
+		if len(attr.Children) > 0 {
+			lines = append(lines, ui.Style.Subtle.Render(indent+truncateTo(attr.Name, max(width, 4))))
+			lines = append(lines, attrLines(attr.Children, indent+nestIndent, max(width-len(nestIndent), 4))...)
+			continue
+		}
 		style := ui.Style.Muted
 		if attr.Sensitive {
 			style = ui.Style.Sensitive
@@ -49,21 +62,50 @@ func (m model) diffLines(node *resource, indent string, width int) []string {
 		return []string{ui.Style.Muted.Render(indent + m.changeSummary(node))}
 	}
 
-	var lines []string
-	for _, row := range node.Rows {
-		lines = append(lines, ui.Style.Subtle.Render(indent+truncateTo(row.Name, max(width, 4))))
-		if showsBefore(node.Action) {
-			lines = append(lines, detailLine(indent, "- ", row.Before, beforeStyle(row), width))
-		}
-		if showsAfter(node.Action) {
-			lines = append(lines, detailLine(indent, "+ ", row.After, afterStyle(row), width))
-		}
-	}
+	lines := diffRowLines(node.Rows, node.Action, indent, width)
 	if node.HiddenUnchanged > 0 {
 		hidden := fmt.Sprintf("%d unchanged %s hidden", node.HiddenUnchanged, ui.Plural(node.HiddenUnchanged, "attribute"))
 		lines = append(lines, ui.Style.Muted.Render(indent+truncateTo(hidden, max(width, 4))))
 	}
 	return lines
+}
+
+// diffRowLines renders one level of the diff tree: a value's name then its
+// sides, or an object's or list's name then its members indented beneath it,
+// closing with how many unchanged members the update left out.
+func diffRowLines(rows []view.AttrDiff, action, indent string, width int) []string {
+	var lines []string
+	for _, row := range rows {
+		lines = append(lines, nameLine(row, indent, width))
+		if len(row.Children) > 0 {
+			inner, innerWidth := indent+nestIndent, max(width-len(nestIndent), 4)
+			lines = append(lines, diffRowLines(row.Children, action, inner, innerWidth)...)
+			if row.HiddenUnchanged > 0 {
+				hidden := fmt.Sprintf("%d unchanged hidden", row.HiddenUnchanged)
+				lines = append(lines, ui.Style.Muted.Render(inner+truncateTo(hidden, innerWidth)))
+			}
+			continue
+		}
+		if showsBefore(action) {
+			lines = append(lines, detailLine(indent, "- ", row.Before, beforeStyle(row), width))
+		}
+		if showsAfter(action) {
+			lines = append(lines, detailLine(indent, "+ ", row.After, afterStyle(row), width))
+		}
+	}
+	return lines
+}
+
+// nameLine is a row's name, marked in the replace colour when its change is
+// what makes terraform replace the resource rather than update it.
+func nameLine(row view.AttrDiff, indent string, width int) string {
+	if !row.ForcesReplace {
+		return ui.Style.Subtle.Render(indent + truncateTo(row.Name, max(width, 4)))
+	}
+	const note = " forces replacement"
+	name := truncateTo(row.Name, max(width-ansi.StringWidth(note), 4))
+	return ui.Style.Subtle.Render(indent+name) +
+		lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionReplace)).Render(note)
 }
 
 // detailLine lays out one "prefix then value" line, giving the value whatever

@@ -228,6 +228,71 @@ func TestConsole_expandShowsAttributes(t *testing.T) {
 	})
 }
 
+// Nested values keep their shape: members sit indented under the object or
+// list holding them, the way terraform prints them, instead of as dotted keys.
+func TestConsole_expandShowsNestedValues(t *testing.T) {
+	t.Parallel()
+
+	t.Run("state object members indent under its name", func(t *testing.T) {
+		t.Parallel()
+		report, err := view.BuildState(fixtures.State(t, &tfjson.StateModule{Resources: []*tfjson.StateResource{
+			fixtures.Resource("aws_s3_bucket.assets", map[string]any{
+				"bucket": "assets",
+				"tags":   map[string]any{"app": "brew-and-bean"},
+			}),
+		}}, nil), "/work/shop")
+		if err != nil {
+			t.Fatalf("building state report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "space")
+		f := frame(t, tm)
+		for _, want := range []string{"bucket = assets", " tags", "   app = brew-and-bean"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("expanded card is missing %q", want)
+			}
+		}
+		if strings.Contains(f, "tags.app") {
+			t.Error("nested value is shown as a dotted key")
+		}
+	})
+
+	t.Run("plan change shows the group, its changed member and what it hides", func(t *testing.T) {
+		t.Parallel()
+		rc := fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionUpdate},
+			map[string]any{"name": "n", "tags": map[string]any{"app": "a", "tier": "api"}},
+			map[string]any{"name": "n", "tags": map[string]any{"app": "a", "tier": "web"}})
+		report, err := view.BuildPlan(fixtures.Plan(t, rc), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "space")
+		f := frame(t, tm)
+		for _, want := range []string{" tags", "   tier", "   - api", "   + web", "   1 unchanged hidden", " 1 unchanged attribute hidden"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("expanded card is missing %q", want)
+			}
+		}
+	})
+
+	t.Run("the attribute forcing a replacement is called out", func(t *testing.T) {
+		t.Parallel()
+		rc := fixtures.Change("aws_sqs_queue.alerts", tfjson.Actions{tfjson.ActionDelete, tfjson.ActionCreate},
+			map[string]any{"fifo_queue": false}, map[string]any{"fifo_queue": true})
+		rc.Change.ReplacePaths = []any{[]any{"fifo_queue"}}
+		report, err := view.BuildPlan(fixtures.Plan(t, rc), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "space")
+		if f := frame(t, tm); !strings.Contains(f, "fifo_queue forces replacement") {
+			t.Errorf("expanded card does not call out the replacement:\n%s", f)
+		}
+	})
+}
+
 func TestConsole_navigation(t *testing.T) {
 	t.Parallel()
 

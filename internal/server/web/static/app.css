@@ -336,9 +336,16 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .table td { padding: 6px 10px; border-top: 1px solid var(--border); vertical-align: top; word-break: break-word; }
 .table .attr { color: var(--text-soft); width: 30%; }
 
-.diff tr.changed td { background: color-mix(in srgb, var(--update) 7%, transparent); }
+/* Nested attributes indent by their depth, set inline by the row templates. An
+   object or list is a group row spanning the table; its members follow. */
+.table tr .attr { padding-left: calc(10px + var(--depth, 0) * 18px); }
+.table tr.group .attr { color: var(--text); font-weight: 600; }
+.table tr.note td { color: var(--text-soft); font-size: 12px; font-style: italic; border-top: 0; padding-top: 0; }
+
+.diff tr.changed:not(.group) td { background: color-mix(in srgb, var(--update) 7%, transparent); }
 .diff td.unknown { color: var(--replace); font-style: italic; }
 td.sensitive { color: var(--text-soft); font-style: italic; }
+.tag.forces { color: var(--replace); background: var(--replace-soft); margin-left: 6px; }
 
 .deps {
   display: flex;

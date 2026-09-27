@@ -3,12 +3,7 @@
   {{if .Attributes}}
   <table class="table attrs">
     <tbody>
-      {{range .Attributes}}
-      <tr>
-        <td class="attr mono">{{.Name}}</td>
-        <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Value}}</td>
-      </tr>
-      {{end}}
+      {{template "attrrows" (nest .Attributes 0)}}
     </tbody>
   </table>
   {{else}}
@@ -16,4 +11,19 @@
   {{end}}
   {{template "deps" .}}
 </div>
+{{end}}
+
+{{/* attrrows is diffrows for values with no other side. */}}
+{{define "attrrows"}}
+{{range .Rows}}
+{{if .Children}}
+<tr class="group" style="--depth: {{$.Depth}}"><td class="attr mono" colspan="2">{{.Name}}</td></tr>
+{{template "attrrows" (nest .Children (inc $.Depth))}}
+{{else}}
+<tr style="--depth: {{$.Depth}}">
+  <td class="attr mono">{{.Name}}</td>
+  <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Value}}</td>
+</tr>
+{{end}}
+{{end}}
 {{end}}
