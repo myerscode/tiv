@@ -22,6 +22,39 @@ func ParentModule(moduleAddress string) string {
 	return ""
 }
 
+// ConfigAddress strips every instance key from an address, so
+// `module.site["eu"].aws_subnet.private[0]` gives
+// "module.site.aws_subnet.private": the one name the configuration knows a
+// resource by, however many instances count or for_each give it.
+func ConfigAddress(address string) string {
+	var b strings.Builder
+	inKey, inQuote := false, false
+	for i := 0; i < len(address); i++ {
+		c := address[i]
+		switch {
+		case inQuote:
+			switch c {
+			case '\\':
+				i++ // keep an escaped quote from closing the string
+			case '"':
+				inQuote = false
+			}
+		case inKey:
+			switch c {
+			case '"':
+				inQuote = true
+			case ']':
+				inKey = false
+			}
+		case c == '[':
+			inKey = true
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
 // ShortProvider trims a provider source address to its type, so
 // "registry.terraform.io/hashicorp/aws" gives "aws".
 func ShortProvider(provider string) string {

@@ -117,36 +117,78 @@ func collectDependsOn(module *tfjson.StateModule, present map[string]bool, edges
 
 // planEdges derives edges between changed resources from configuration
 // expression references. References to module variables and outputs
-// resolve down to the concrete resources behind them.
+// resolve down to the concrete resources behind them. The configuration
+// names a resource once however many instances count or for_each give it,
+// so each configuration address stands for every changed instance of it, and
+// an edge joins each referencing instance to each referenced one. Duplicates
+// are left for dedupeEdges.
 func planEdges(plan *tfjson.Plan, changed map[string]bool) []GraphEdge {
 	var edges []GraphEdge
 	if plan.Config == nil || plan.Config.RootModule == nil {
 		return edges
 	}
 
+	instances := indexInstances(changed)
 	resolver := newConfigResolver(plan.Config.RootModule)
 	for moduleAddr, scope := range resolver.scopes {
 		for _, r := range scope.config.Resources {
-			from := absoluteAddress(moduleAddr, r.Address)
-			if !changed[from] {
+			froms := instances.of(absoluteAddress(moduleAddr, r.Address))
+			if len(froms) == 0 {
 				continue
 			}
-
-			seen := map[string]bool{}
 			for _, expr := range r.Expressions {
 				for _, ref := range expressionReferences(expr) {
 					for _, target := range resolver.resolve(moduleAddr, ref, 0) {
-						if target == "" || target == from || !changed[target] || seen[target] {
-							continue
+						for _, to := range instances.of(target) {
+							for _, from := range froms {
+								if from != to {
+									edges = append(edges, GraphEdge{From: from, To: to})
+								}
+							}
 						}
-						seen[target] = true
-						edges = append(edges, GraphEdge{From: from, To: target})
 					}
 				}
 			}
 		}
 	}
 	return edges
+}
+
+// instanceIndex answers which changed instances an address refers to.
+type instanceIndex struct {
+	changed  map[string]bool
+	byConfig map[string][]string
+}
+
+// indexInstances groups the changed addresses by their configuration address,
+// so aws_subnet.private reaches private[0] and private[1] alike.
+func indexInstances(changed map[string]bool) instanceIndex {
+	index := instanceIndex{changed: changed, byConfig: map[string][]string{}}
+	for address := range changed {
+		config := terraform.ConfigAddress(address)
+		index.byConfig[config] = append(index.byConfig[config], address)
+	}
+	for _, addresses := range index.byConfig {
+		sort.Strings(addresses)
+	}
+	return index
+}
+
+// of resolves a referenced address to changed instances: an exact instance
+// address names itself, a configuration address names every changed instance
+// of it, and anything else (an unchanged instance, an unknown resource) names
+// nothing.
+func (index instanceIndex) of(address string) []string {
+	switch {
+	case address == "":
+		return nil
+	case index.changed[address]:
+		return []string{address}
+	case address == terraform.ConfigAddress(address):
+		return index.byConfig[address]
+	default:
+		return nil
+	}
 }
 
 // maxResolveDepth caps reference chains (var -> module output -> var ...)

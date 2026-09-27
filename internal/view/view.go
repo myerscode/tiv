@@ -385,10 +385,12 @@ func collectModuleWiring(prefix string, calls map[string]*tfjson.ModuleCall, out
 	}
 }
 
-// applyModuleWiring copies the collected wiring onto the grouped modules.
+// applyModuleWiring copies the collected wiring onto the grouped modules. The
+// configuration describes a module call once, so every instance of a call made
+// with count or for_each shares its wiring.
 func applyModuleWiring(modules []ModuleChanges, wiring map[string]ModuleWiring) {
 	for i := range modules {
-		if found, ok := wiring[modules[i].Address]; ok {
+		if found, ok := wiring[terraform.ConfigAddress(modules[i].Address)]; ok {
 			modules[i].Wiring = found
 		}
 	}

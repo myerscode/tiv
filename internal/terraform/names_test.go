@@ -94,6 +94,35 @@ func TestParentModule(t *testing.T) {
 	}
 }
 
+func TestConfigAddress(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		address string
+		want    string
+	}{
+		{name: "plain address is unchanged", address: "aws_s3_bucket.assets", want: "aws_s3_bucket.assets"},
+		{name: "count index is stripped", address: "aws_subnet.private[2]", want: "aws_subnet.private"},
+		{name: "for_each key is stripped", address: `aws_ssm_parameter.store_hours["downtown"]`, want: "aws_ssm_parameter.store_hours"},
+		{name: "module instance key is stripped", address: `module.stores["downtown"].aws_s3_bucket.b`, want: "module.stores.aws_s3_bucket.b"},
+		{name: "keys at every level are stripped", address: `module.site["eu"].module.dns[0].aws_route53_record.r["www"]`, want: "module.site.module.dns.aws_route53_record.r"},
+		{name: "key containing a dot or bracket is one key", address: `aws_route53_record.r["www.example.com]"]`, want: "aws_route53_record.r"},
+		{name: "escaped quote inside a key", address: `aws_s3_object.o["say \"hi\""]`, want: "aws_s3_object.o"},
+		{name: "data source keeps its prefix", address: `data.aws_ami.web["x"]`, want: "data.aws_ami.web"},
+		{name: "empty stays empty", address: "", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := terraform.ConfigAddress(tt.address); got != tt.want {
+				t.Errorf("ConfigAddress(%q) = %q, want %q", tt.address, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestShortProvider(t *testing.T) {
 	t.Parallel()
 
