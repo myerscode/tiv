@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -96,6 +97,13 @@ func assertPlanShape(t *testing.T, got, want *view.PlanView) {
 		if got.Modules[i].Address != module.Address || len(got.Modules[i].Changes) != len(module.Changes) {
 			t.Errorf("module %d = %q with %d changes, want %q with %d",
 				i, got.Modules[i].Address, len(got.Modules[i].Changes), module.Address, len(module.Changes))
+			continue
+		}
+		// The attribute diff is a tree; every level of it has to come back.
+		for j, change := range module.Changes {
+			if !reflect.DeepEqual(got.Modules[i].Changes[j].Rows, change.Rows) {
+				t.Errorf("diff of %s did not survive the payload:\n got %+v\nwant %+v", change.Address, got.Modules[i].Changes[j].Rows, change.Rows)
+			}
 		}
 	}
 }
@@ -121,6 +129,12 @@ func assertStateShape(t *testing.T, got, want *view.StateView) {
 		if got.Modules[i].Address != module.Address || len(got.Modules[i].Resources) != len(module.Resources) {
 			t.Errorf("module %d = %q with %d resources, want %q with %d",
 				i, got.Modules[i].Address, len(got.Modules[i].Resources), module.Address, len(module.Resources))
+			continue
+		}
+		for j, resource := range module.Resources {
+			if !reflect.DeepEqual(got.Modules[i].Resources[j].Attributes, resource.Attributes) {
+				t.Errorf("attributes of %s did not survive the payload", resource.Address)
+			}
 		}
 	}
 }

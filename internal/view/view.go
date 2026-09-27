@@ -108,7 +108,13 @@ type ResourceChange struct {
 	UsedBy    []string `json:"used_by,omitempty"`
 }
 
-// AttrDiff is one attribute row in a before/after diff.
+// AttrDiff is one attribute in a before/after diff. A scalar carries its two
+// rendered sides. An object, list, set or block carries its members in
+// Children instead and is changed when any member is; on an update or replace
+// it keeps only the members that change and counts the rest in
+// HiddenUnchanged, the way terraform plan prints "(n unchanged attributes
+// hidden)". A sensitive or not-yet-known value is a leaf whatever its shape,
+// so the structure of a secret is never shown either.
 type AttrDiff struct {
 	Name      string `json:"name"`
 	Before    string `json:"before"`
@@ -116,6 +122,12 @@ type AttrDiff struct {
 	Changed   bool   `json:"changed"`
 	Unknown   bool   `json:"unknown"`   // after is (known after apply)
 	Sensitive bool   `json:"sensitive"` // either side was masked
+
+	// ForcesReplace marks the attribute whose change makes terraform replace the
+	// resource rather than update it in place.
+	ForcesReplace   bool       `json:"forces_replace,omitempty"`
+	Children        []AttrDiff `json:"children,omitempty"`
+	HiddenUnchanged int        `json:"hidden_unchanged,omitempty"`
 }
 
 // StateView is the "show everything" report.
@@ -164,11 +176,14 @@ type StateResource struct {
 	UsedBy    []string `json:"used_by,omitempty"`
 }
 
-// Attr is one attribute value row.
+// Attr is one attribute value in state. An object or list carries its members
+// in Children and has no Value of its own, unless it is sensitive, in which
+// case it is masked whole.
 type Attr struct {
 	Name      string `json:"name"`
 	Value     string `json:"value"`
 	Sensitive bool   `json:"sensitive"`
+	Children  []Attr `json:"children,omitempty"`
 }
 
 // Output is a root module output value.

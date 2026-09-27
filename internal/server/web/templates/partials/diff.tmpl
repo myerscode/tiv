@@ -4,13 +4,7 @@
   <table class="table diff">
     <thead><tr><th>attribute</th><th>before</th><th>after</th></tr></thead>
     <tbody>
-      {{range .Rows}}
-      <tr class="{{if .Changed}}changed{{end}}">
-        <td class="attr mono">{{.Name}}</td>
-        <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Before}}</td>
-        <td class="mono {{if .Unknown}}unknown{{else if .Sensitive}}sensitive{{end}}">{{.After}}</td>
-      </tr>
-      {{end}}
+      {{template "diffrows" (nest .Rows 0)}}
     </tbody>
   </table>
   {{if .HiddenUnchanged}}<p class="muted">{{.HiddenUnchanged}} unchanged attribute{{if gt .HiddenUnchanged 1}}s{{end}} hidden</p>{{end}}
@@ -19,4 +13,27 @@
   {{end}}
   {{template "deps" .}}
 </div>
+{{end}}
+
+{{/* diffrows renders one level of the attribute tree, then recurses into each
+     object or list with the depth stepped so the rows indent under their
+     parent. */}}
+{{define "diffrows"}}
+{{range .Rows}}
+{{if .Children}}
+<tr class="group{{if .Changed}} changed{{end}}" style="--depth: {{$.Depth}}">
+  <td class="attr mono" colspan="3">{{.Name}}{{if .ForcesReplace}} <span class="tag forces">forces replacement</span>{{end}}</td>
+</tr>
+{{template "diffrows" (nest .Children (inc $.Depth))}}
+{{if .HiddenUnchanged}}
+<tr class="note" style="--depth: {{inc $.Depth}}"><td class="attr" colspan="3">{{.HiddenUnchanged}} unchanged hidden</td></tr>
+{{end}}
+{{else}}
+<tr class="{{if .Changed}}changed{{end}}" style="--depth: {{$.Depth}}">
+  <td class="attr mono">{{.Name}}{{if .ForcesReplace}} <span class="tag forces">forces replacement</span>{{end}}</td>
+  <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Before}}</td>
+  <td class="mono {{if .Unknown}}unknown{{else if .Sensitive}}sensitive{{end}}">{{.After}}</td>
+</tr>
+{{end}}
+{{end}}
 {{end}}

@@ -160,6 +160,10 @@ func parseTemplates() (map[string]*template.Template, error) {
 			//nolint:gosec // G203: input is our own marshaled view model
 			return template.JS(encoded), err
 		},
+		// nest and inc carry the depth of nested attributes through the
+		// recursive row templates, which indent by it.
+		"nest": func(rows any, depth int) map[string]any { return map[string]any{"Rows": rows, "Depth": depth} },
+		"inc":  func(n int) int { return n + 1 },
 	}
 
 	pages := map[string]*template.Template{}

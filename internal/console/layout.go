@@ -115,11 +115,16 @@ func planNode(c *view.ResourceChange, module view.ModuleChanges) *resource {
 	return node
 }
 
-// currentValues reads the settled side of a diff whose sides are equal.
+// currentValues reads the settled side of a diff whose sides are equal,
+// keeping its shape.
 func currentValues(rows []view.AttrDiff) []view.Attr {
 	values := make([]view.Attr, 0, len(rows))
 	for _, row := range rows {
-		values = append(values, view.Attr{Name: row.Name, Value: row.Before, Sensitive: row.Sensitive})
+		attr := view.Attr{Name: row.Name, Value: row.Before, Sensitive: row.Sensitive}
+		if len(row.Children) > 0 {
+			attr.Children = currentValues(row.Children)
+		}
+		values = append(values, attr)
 	}
 	return values
 }
