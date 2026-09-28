@@ -142,6 +142,16 @@ func (m model) renderHeader() string {
 	if m.report.TerraformVersion != "" {
 		line1 += ui.Style.Subtle.Render("  ·  terraform " + m.report.TerraformVersion)
 	}
+	// A plan that is not the whole story says so on the first line, in the
+	// colour of the risk: red for one that errored, amber for a partial one.
+	if pv := m.report.Plan; pv != nil {
+		switch {
+		case pv.Errored:
+			line1 += ui.Style.Removed.Render("  ·  errored: plan incomplete, cannot be applied")
+		case !pv.Complete:
+			line1 += lipgloss.NewStyle().Foreground(ui.ColorUpdate).Render("  ·  partial plan (-target or -exclude)")
+		}
+	}
 
 	line2 := m.renderCounts()
 	if filters := m.filterSummary(); filters != "" {
@@ -180,13 +190,16 @@ func (m model) renderCounts() string {
 func (m model) renderPlanCounts() string {
 	pv := m.report.Plan
 	parts := []string{
-		countChip(view.ActionCreate, "+", pv.Add, "add"),
-		countChip(view.ActionUpdate, "~", pv.Change, "change"),
-		countChip(view.ActionDelete, "−", pv.Destroy, "destroy"),
-		countChip(view.ActionReplace, "±", pv.Replace, "replace"),
+		countChip(view.ActionCreate, pv.Add, "add"),
+		countChip(view.ActionUpdate, pv.Change, "change"),
+		countChip(view.ActionDelete, pv.Destroy, "destroy"),
+		countChip(view.ActionReplace, pv.Replace, "replace"),
 	}
 	if pv.Read > 0 {
-		parts = append(parts, countChip(view.ActionRead, "", pv.Read, "read"))
+		parts = append(parts, countChip(view.ActionRead, pv.Read, "read"))
+	}
+	if pv.Drifted > 0 {
+		parts = append(parts, countChip(view.ActionDrift, pv.Drifted, "drifted"))
 	}
 	if pv.Unchanged > 0 {
 		// Name the key that reveals them, so the count is an invitation rather
@@ -197,12 +210,19 @@ func (m model) renderPlanCounts() string {
 		}
 		parts = append(parts, ui.Style.Muted.Render(unchanged))
 	}
+	if n := len(pv.Outputs); n > 0 {
+		parts = append(parts, ui.Style.Muted.Render(fmt.Sprintf("%d %s changed", n, ui.Plural(n, "output"))))
+	}
+	if n := len(pv.Moves); n > 0 {
+		parts = append(parts, ui.Style.Muted.Render(fmt.Sprintf("%d moved", n)))
+	}
 	return strings.Join(parts, ui.Style.Muted.Render(" · "))
 }
 
-// countChip is one action's count, coloured like its chip in the browser.
-func countChip(action, sign string, count int, noun string) string {
-	value := lipgloss.NewStyle().Foreground(ui.ActionColor(action)).Render(fmt.Sprintf("%s%d", sign, count))
+// countChip is one action's count, signed and coloured like its chip in the
+// browser.
+func countChip(action string, count int, noun string) string {
+	value := lipgloss.NewStyle().Foreground(ui.ActionColor(action)).Render(fmt.Sprintf("%s%d", view.ActionSign(action), count))
 	return value + ui.Style.Muted.Render(" "+noun)
 }
 
@@ -252,11 +272,23 @@ func (m model) renderFooter() string {
 			context += "  " + m.moduleSummary(node, m.width/2)
 		default:
 			context += "  " + lipgloss.NewStyle().Foreground(m.facetColor(node.facet())).Render(m.nodeLabel(node))
+			if node.Reason != "" {
+				context += ui.Style.Muted.Render(" · " + node.Reason)
+			}
 			if node.Provider != "" {
 				context += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 			}
 			if m.isPlan() {
 				context += ui.Style.Muted.Render("   " + m.changeSummary(node))
+			}
+			if node.MovedFrom != "" {
+				context += ui.Style.Muted.Render("   moved from ") + ui.Style.Subtle.Render(node.MovedFrom)
+			}
+			if node.ImportID != "" {
+				context += ui.Style.Muted.Render("   import ") + ui.Style.Subtle.Render(node.ImportID)
+			}
+			if node.Drifted {
+				context += lipgloss.NewStyle().Foreground(ui.ColorDrift).Render("   also changed outside Terraform")
 			}
 		}
 		if len(node.DependsOn) > 0 {

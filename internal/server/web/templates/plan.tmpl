@@ -1,5 +1,11 @@
 {{define "content"}}
 {{with .Plan}}
+{{if .Errored}}
+<p class="notice notice-error"><strong>Planning stopped on an error.</strong> This plan is incomplete and cannot be applied; what it shows is only what Terraform got through.</p>
+{{else if not .Complete}}
+<p class="notice"><strong>Partial plan.</strong> It was made with <code>-target</code> or <code>-exclude</code>, so it covers part of the configuration and may not be safe to apply on its own.</p>
+{{end}}
+
 <section class="chips" aria-label="Change summary and filters">
   <button class="chip chip-create" data-action="create" {{if not .Add}}disabled{{end}}>
     <span class="chip-count">+{{.Add}}</span> add
@@ -18,10 +24,41 @@
     <span class="chip-count">{{.Read}}</span> read
   </button>
   {{end}}
+  {{if .Drifted}}
+  <button class="chip chip-drift" data-action="drift">
+    <span class="chip-count">≠{{.Drifted}}</span> drifted
+  </button>
+  {{end}}
   {{if .Unchanged}}<span class="chip chip-muted"><span class="chip-count">{{.Unchanged}}</span> unchanged</span>{{end}}
 </section>
 
 {{template "graph" $}}
+
+{{if .Drift}}
+<section class="list">
+  <div class="list-head">
+    <h2>Changed outside Terraform</h2>
+    <p class="list-note">What refreshing found different from state. A resource here that the plan also changes is marked in the changes below.</p>
+  </div>
+  {{range .Drift}}
+  <section class="module" data-module="{{.Address}}">
+    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    {{range .Changes}}
+    <details class="card action-drift" id="drift:{{.Address}}" data-address="{{.Address}}" data-action="drift">
+      <summary>
+        <span class="action-dot"></span>
+        <span class="addr mono">{{.Address}}</span>
+        {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
+        <span class="action-label">{{.ActionLabel}}</span>
+        <span class="provider">{{.Provider}}</span>
+      </summary>
+      {{template "diff" .}}
+    </details>
+    {{end}}
+  </section>
+  {{end}}
+</section>
+{{end}}
 
 <section class="list">
   <div class="list-head">
@@ -42,7 +79,10 @@
         <span class="action-dot"></span>
         <span class="addr mono">{{.Address}}</span>
         {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
-        <span class="action-label">{{.ActionLabel}}</span>
+        {{if .ImportID}}<span class="tag import" title="imported as {{.ImportID}}">import</span>{{end}}
+        {{if .Drifted}}<span class="tag drift" title="also changed outside Terraform">drifted</span>{{end}}
+        <span class="action-label">{{.ActionLabel}}{{if .Reason}} <span class="reason">· {{.Reason}}</span>{{end}}</span>
+        {{if .MovedFrom}}<span class="moved-from">moved from <span class="mono">{{.MovedFrom}}</span></span>{{end}}
         <span class="provider">{{.Provider}}</span>
       </summary>
       {{template "diff" .}}
@@ -51,5 +91,44 @@
   </section>
   {{end}}
 </section>
+
+{{if .Moves}}
+<section class="list">
+  <div class="list-head"><h2>Moved</h2></div>
+  <div class="panel">
+    <table class="table moves">
+      <thead><tr><th>from</th><th></th><th>to</th></tr></thead>
+      <tbody>
+        {{range .Moves}}
+        <tr><td class="mono">{{.From}}</td><td class="arrow">→</td><td class="mono">{{.To}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
+
+{{if or .Outputs .UnchangedOutputs}}
+<section class="list">
+  <div class="list-head"><h2>Outputs</h2></div>
+  <div class="panel">
+    {{if .Outputs}}
+    <table class="table diff output-changes">
+      <thead><tr><th>output</th><th>before</th><th>after</th></tr></thead>
+      <tbody>
+        {{range .Outputs}}
+        <tr class="changed">
+          <td class="attr mono"><span class="output-action action-{{.Action}}">{{.ActionLabel}}</span> {{.Name}}</td>
+          <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Before}}</td>
+          <td class="mono {{if .Unknown}}unknown{{else if .Sensitive}}sensitive{{end}}">{{.After}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    {{if .UnchangedOutputs}}<p class="muted">{{.UnchangedOutputs}} unchanged output{{if gt .UnchangedOutputs 1}}s{{end}}{{if .Outputs}} hidden{{end}}</p>{{end}}
+  </div>
+</section>
+{{end}}
 {{end}}
 {{end}}

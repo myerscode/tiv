@@ -13,6 +13,8 @@
   --replace-soft: #f3e8ff;
   --read: #0284c7;
   --read-soft: #e0f2fe;
+  --drift: #db2777;
+  --drift-soft: #fce7f3;
 
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -31,6 +33,7 @@
     --delete-soft: #450a0a;
     --replace-soft: #3b0764;
     --read-soft: #082f49;
+    --drift-soft: #500724;
 
     --bg: #0b1220;
     --surface: #101a2b;
@@ -121,8 +124,22 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .chip-delete .chip-count { color: var(--delete); }
 .chip-replace .chip-count { color: var(--replace); }
 .chip-read .chip-count { color: var(--read); }
+.chip-drift .chip-count { color: var(--drift); }
 .chip-brand .chip-count { color: var(--brand); }
 .chip-muted { color: var(--text-soft); }
+
+/* A plan that is not the whole story says so before anything else. */
+.notice {
+  margin: 6px 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--update);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--update-soft);
+  font-size: 13.5px;
+}
+.notice-error { border-color: var(--delete); background: var(--delete-soft); }
+.notice code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
 
 /* ---- graph panel ---- */
 
@@ -186,6 +203,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .rf-resource.action-delete { border-left-color: var(--delete); background: color-mix(in srgb, var(--delete) 6%, var(--surface)); }
 .rf-resource.action-replace { border-left-color: var(--replace); background: color-mix(in srgb, var(--replace) 6%, var(--surface)); }
 .rf-resource.action-read { border-left-color: var(--read); }
+.rf-resource.action-drift { border-left-color: var(--drift); background: color-mix(in srgb, var(--drift) 6%, var(--surface)); }
 
 .rf-handle { opacity: 0; }
 
@@ -306,8 +324,13 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .card.action-replace .action-dot { background: var(--replace); }
 .card.action-read { border-left-color: var(--read); }
 .card.action-read .action-dot { background: var(--read); }
+.card.action-drift { border-left-color: var(--drift); }
+.card.action-drift .action-dot { background: var(--drift); }
 
 .action-label { font-size: 12.5px; color: var(--text-soft); }
+.reason { color: var(--text-soft); font-weight: 400; }
+.moved-from { font-size: 12px; color: var(--text-soft); }
+.moved-from .mono { color: var(--text); }
 .provider { margin-left: auto; font-size: 12px; color: var(--text-soft); }
 
 .tag {
@@ -346,6 +369,18 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .diff td.unknown { color: var(--replace); font-style: italic; }
 td.sensitive { color: var(--text-soft); font-style: italic; }
 .tag.forces { color: var(--replace); background: var(--replace-soft); margin-left: 6px; }
+.tag.import { color: var(--create); background: var(--create-soft); }
+.tag.drift { color: var(--drift); background: var(--drift-soft); }
+
+/* Sections with no cards of their own: moves and output changes. */
+.list-note { margin: 0; font-size: 13px; color: var(--text-soft); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 14px 10px; margin-bottom: 24px; }
+.moves .arrow { color: var(--text-soft); width: 1%; white-space: nowrap; }
+.output-action { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 6px; }
+.output-action.action-create { color: var(--create); }
+.output-action.action-update { color: var(--update); }
+.output-action.action-delete { color: var(--delete); }
+.output-action.action-replace { color: var(--replace); }
 
 .deps {
   display: flex;

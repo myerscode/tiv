@@ -30,6 +30,7 @@ var (
 	updatePair  = pair{"#d97706", "#fbbf24"}
 	deletePair  = pair{"#dc2626", "#f87171"}
 	replacePair = pair{"#9333ea", "#c084fc"}
+	driftPair   = pair{"#db2777", "#f472b6"}
 )
 
 type pair struct{ light, dark string }
@@ -52,6 +53,7 @@ var (
 	ColorDelete  color.Color
 	ColorReplace color.Color
 	ColorRead    color.Color
+	ColorDrift   color.Color
 )
 
 // A title column of labelWidth plus the body's bodyIndent puts every value in
@@ -113,6 +115,7 @@ func ApplyTheme(isDark bool) {
 	ColorUpdate = updatePair.pick(choose)
 	ColorDelete = deletePair.pick(choose)
 	ColorReplace = replacePair.pick(choose)
+	ColorDrift = driftPair.pick(choose)
 	// A read is a data source refresh, so --read and the data colour are the
 	// same value in app.css and stay tied here.
 	ColorRead = ColorData
@@ -160,6 +163,8 @@ func ActionColor(action string) color.Color {
 		return ColorReplace
 	case "read":
 		return ColorRead
+	case "drift":
+		return ColorDrift
 	default:
 		return ColorMuted
 	}

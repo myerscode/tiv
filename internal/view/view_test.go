@@ -1,7 +1,10 @@
 package view_test
 
 import (
+	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -302,8 +305,289 @@ func TestBuildPlan_samples(t *testing.T) {
 			if len(report.Graph.Nodes) == 0 {
 				t.Error("graph is empty for a plan with changes")
 			}
+
+			// Every sample is a complete plan that replaces something and says
+			// why, and its outputs are accounted for one way or the other.
+			if !pv.Complete || pv.Errored {
+				t.Errorf("Complete = %v, Errored = %v; want a complete plan without errors", pv.Complete, pv.Errored)
+			}
+			if !slices.ContainsFunc(changesOf(pv.Modules), func(c view.ResourceChange) bool {
+				return c.Action == view.ActionReplace && c.Reason == "cannot be updated in place"
+			}) {
+				t.Error("no replace explains itself as \"cannot be updated in place\"")
+			}
+			if len(pv.Outputs)+pv.UnchangedOutputs == 0 {
+				t.Error("plan records no outputs at all")
+			}
 		})
 	}
+}
+
+// A plan explains itself: why terraform chose an action, where a resource
+// came from, and what the plan reacts to.
+func TestBuildPlan_explains(t *testing.T) {
+	t.Parallel()
+
+	values := map[string]any{"id": "x"}
+	replace := tfjson.Actions{tfjson.ActionDelete, tfjson.ActionCreate}
+	tests := []struct {
+		name  string
+		setup func(rc *tfjson.ResourceChange)
+		want  func(c view.ResourceChange) string // "" when satisfied
+	}{
+		{
+			name:  "a known reason reads as terraform words it",
+			setup: func(rc *tfjson.ResourceChange) { rc.ActionReason = tfjson.ActionReasonReplaceBecauseCannotUpdate },
+			want: func(c view.ResourceChange) string {
+				if c.Reason != "cannot be updated in place" {
+					return "Reason = " + c.Reason
+				}
+				return ""
+			},
+		},
+		{
+			name:  "a reason this version does not know is still shown",
+			setup: func(rc *tfjson.ResourceChange) { rc.ActionReason = "replace_because_of_reasons" },
+			want: func(c view.ResourceChange) string {
+				if c.Reason != "replace because of reasons" {
+					return "Reason = " + c.Reason
+				}
+				return ""
+			},
+		},
+		{
+			name:  "no reason, no words",
+			setup: func(*tfjson.ResourceChange) {},
+			want: func(c view.ResourceChange) string {
+				if c.Reason != "" {
+					return "Reason = " + c.Reason
+				}
+				return ""
+			},
+		},
+		{
+			name:  "a moved resource remembers its old address",
+			setup: func(rc *tfjson.ResourceChange) { rc.PreviousAddress = "aws_sqs_queue.old" },
+			want: func(c view.ResourceChange) string {
+				if c.MovedFrom != "aws_sqs_queue.old" {
+					return "MovedFrom = " + c.MovedFrom
+				}
+				return ""
+			},
+		},
+		{
+			name:  "an import carries the ID it brings the resource in under",
+			setup: func(rc *tfjson.ResourceChange) { rc.Change.Importing = &tfjson.Importing{ID: "q-123"} },
+			want: func(c view.ResourceChange) string {
+				if c.ImportID != "q-123" {
+					return "ImportID = " + c.ImportID
+				}
+				return ""
+			},
+		},
+		{
+			name:  "an import whose ID is not known yet says so",
+			setup: func(rc *tfjson.ResourceChange) { rc.Change.Importing = &tfjson.Importing{Unknown: true} },
+			want: func(c view.ResourceChange) string {
+				if c.ImportID != "(known after apply)" {
+					return "ImportID = " + c.ImportID
+				}
+				return ""
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			rc := fixtures.Change("aws_sqs_queue.q", replace, values, values)
+			tt.setup(rc)
+			report, err := view.BuildPlan(fixtures.Plan(t, rc), ".")
+			if err != nil {
+				t.Fatalf("BuildPlan() unexpected error: %v", err)
+			}
+			if problem := tt.want(report.Plan.Modules[0].Changes[0]); problem != "" {
+				t.Error(problem)
+			}
+		})
+	}
+}
+
+func TestBuildPlan_drift(t *testing.T) {
+	t.Parallel()
+
+	// The zone drifted and the plan reverts it; the bucket drifted and the plan
+	// leaves it alone; the queue did not drift.
+	recorded := map[string]any{"name": "shop", "comment": "managed"}
+	found := map[string]any{"name": "shop", "comment": "edited by hand"}
+	plan := tfjson.Plan{
+		FormatVersion: "1.2",
+		ResourceDrift: []*tfjson.ResourceChange{
+			fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, recorded, found),
+			fixtures.Change("module.web.aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionUpdate}, recorded, found),
+		},
+		ResourceChanges: []*tfjson.ResourceChange{
+			fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, found, recorded),
+			fixtures.Change("module.web.aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionNoop}, found, found),
+			fixtures.Change("aws_sqs_queue.q", tfjson.Actions{tfjson.ActionUpdate}, recorded, found),
+		},
+	}
+	report, err := view.BuildPlan(fixtures.Marshal(t, plan), ".")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	pv := report.Plan
+
+	if pv.Drifted != 2 {
+		t.Errorf("Drifted = %d, want 2", pv.Drifted)
+	}
+	// Drift is grouped by module like the changes, and each entry diffs what
+	// state recorded against what exists, showing only what moved.
+	if len(pv.Drift) != 2 || pv.Drift[0].Address != "" || pv.Drift[1].Address != "module.web" {
+		t.Fatalf("Drift modules = %v, want root then module.web", pv.Drift)
+	}
+	zone := pv.Drift[0].Changes[0]
+	wantRows := []view.AttrDiff{{Name: "comment", Before: "managed", After: "edited by hand", Changed: true}}
+	if zone.Action != view.ActionDrift || zone.ActionLabel != "changed outside Terraform" || !reflect.DeepEqual(zone.Rows, wantRows) || zone.HiddenUnchanged != 1 {
+		t.Errorf("drift entry = %+v, want an update-style diff of the drift", zone)
+	}
+
+	// Only the planned changes to drifted resources are flagged, and the count
+	// of planned changes is untouched by drift.
+	flagged := map[string]bool{}
+	for _, c := range changesOf(pv.Modules) {
+		flagged[c.Address] = c.Drifted
+	}
+	if !flagged["aws_route53_zone.shop"] || flagged["aws_sqs_queue.q"] {
+		t.Errorf("Drifted flags = %v, want the zone only", flagged)
+	}
+	if pv.Change != 2 || pv.Unchanged != 1 {
+		t.Errorf("counts = %d changed, %d unchanged; drift must not alter them", pv.Change, pv.Unchanged)
+	}
+}
+
+func TestBuildPlan_outputs(t *testing.T) {
+	t.Parallel()
+
+	plan := tfjson.Plan{
+		FormatVersion: "1.2",
+		OutputChanges: map[string]*tfjson.Change{
+			"url":      {Actions: tfjson.Actions{tfjson.ActionUpdate}, Before: "http://old", After: "http://new"},
+			"count":    {Actions: tfjson.Actions{tfjson.ActionCreate}, After: 3},
+			"legacy":   {Actions: tfjson.Actions{tfjson.ActionDelete}, Before: "gone"},
+			"arn":      {Actions: tfjson.Actions{tfjson.ActionCreate}, AfterUnknown: true},
+			"secret":   {Actions: tfjson.Actions{tfjson.ActionUpdate}, Before: "old-secret", After: "new-secret", BeforeSensitive: true, AfterSensitive: true},
+			"ports":    {Actions: tfjson.Actions{tfjson.ActionUpdate}, Before: []any{80}, After: []any{80, 443}},
+			"same":     {Actions: tfjson.Actions{tfjson.ActionNoop}, Before: "kept", After: "kept"},
+			"same_too": {Actions: tfjson.Actions{tfjson.ActionNoop}, Before: "kept", After: "kept"},
+		},
+	}
+	report, err := view.BuildPlan(fixtures.Marshal(t, plan), ".")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+
+	want := []view.OutputChange{
+		{Name: "arn", Action: view.ActionCreate, ActionLabel: "create", After: "(known after apply)", Unknown: true},
+		{Name: "count", Action: view.ActionCreate, ActionLabel: "create", After: "3"},
+		{Name: "legacy", Action: view.ActionDelete, ActionLabel: "delete", Before: "gone"},
+		{Name: "ports", Action: view.ActionUpdate, ActionLabel: "update", Before: "[80]", After: "[80,443]"},
+		{Name: "secret", Action: view.ActionUpdate, ActionLabel: "update", Before: "(sensitive)", After: "(sensitive)", Sensitive: true},
+		{Name: "url", Action: view.ActionUpdate, ActionLabel: "update", Before: "http://old", After: "http://new"},
+	}
+	if !reflect.DeepEqual(report.Plan.Outputs, want) {
+		t.Errorf("Outputs =\n %+v\nwant\n %+v", report.Plan.Outputs, want)
+	}
+	if report.Plan.UnchangedOutputs != 2 {
+		t.Errorf("UnchangedOutputs = %d, want 2", report.Plan.UnchangedOutputs)
+	}
+	assertNoLeak(t, report, "old-secret", "new-secret")
+}
+
+// A plan that is partial or errored must say so; an older plan without the
+// flag was always complete.
+func TestBuildPlan_completeAndErrored(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		fields       map[string]any // merged over a plain plan
+		wantComplete bool
+		wantErrored  bool
+	}{
+		{name: "flags absent", fields: nil, wantComplete: true, wantErrored: false},
+		{name: "complete plan", fields: map[string]any{"complete": true, "errored": false}, wantComplete: true},
+		{name: "targeted plan", fields: map[string]any{"complete": false}, wantComplete: false},
+		{name: "errored plan", fields: map[string]any{"errored": true}, wantComplete: true, wantErrored: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var raw map[string]any
+			if err := json.Unmarshal(fixtures.Plan(t), &raw); err != nil {
+				t.Fatalf("decoding fixture: %v", err)
+			}
+			maps.Copy(raw, tt.fields)
+			report, err := view.BuildPlan(fixtures.Marshal(t, raw), ".")
+			if err != nil {
+				t.Fatalf("BuildPlan() unexpected error: %v", err)
+			}
+			if report.Plan.Complete != tt.wantComplete || report.Plan.Errored != tt.wantErrored {
+				t.Errorf("Complete = %v, Errored = %v; want %v, %v", report.Plan.Complete, report.Plan.Errored, tt.wantComplete, tt.wantErrored)
+			}
+		})
+	}
+}
+
+// Trenta is the sample with drift and a moved resource.
+func TestBuildPlan_trentaExplains(t *testing.T) {
+	t.Parallel()
+
+	report, err := view.BuildPlan(fixtures.Sample(t, "Trenta", "plan.json"), "samples/Trenta")
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	pv := report.Plan
+
+	if pv.Drifted != 1 || len(pv.Drift) != 1 || len(pv.Drift[0].Changes) != 1 {
+		t.Fatalf("Drifted = %d with %d drift modules; want one drifted resource", pv.Drifted, len(pv.Drift))
+	}
+	drift := pv.Drift[0].Changes[0]
+	if drift.Address != "aws_route53_zone.shop" || drift.Action != view.ActionDrift || len(drift.Rows) == 0 {
+		t.Errorf("drift = %s %s with %d rows; want aws_route53_zone.shop as drift with its diff", drift.Address, drift.Action, len(drift.Rows))
+	}
+	planned := slices.IndexFunc(changesOf(pv.Modules), func(c view.ResourceChange) bool { return c.Address == "aws_route53_zone.shop" })
+	if planned == -1 || !changesOf(pv.Modules)[planned].Drifted {
+		t.Error("the planned change to the drifted zone is not flagged Drifted")
+	}
+
+	moved := slices.IndexFunc(changesOf(pv.Untouched), func(c view.ResourceChange) bool { return c.MovedFrom != "" })
+	if moved == -1 {
+		t.Fatal("no untouched resource records where it moved from")
+	}
+	if c := changesOf(pv.Untouched)[moved]; c.Address != "module.ordering.aws_dynamodb_table.loyalty_cards" || c.MovedFrom != "aws_dynamodb_table.loyalty_cards" {
+		t.Errorf("moved = %s from %s, want the loyalty table moved into module.ordering", c.Address, c.MovedFrom)
+	}
+	wantMoves := []view.Move{{From: "aws_dynamodb_table.loyalty_cards", To: "module.ordering.aws_dynamodb_table.loyalty_cards"}}
+	if !reflect.DeepEqual(pv.Moves, wantMoves) {
+		t.Errorf("Moves = %+v, want %+v", pv.Moves, wantMoves)
+	}
+
+	wantOutputs := []view.OutputChange{{Name: "store_count", Action: view.ActionCreate, ActionLabel: "create", After: "3"}}
+	if !reflect.DeepEqual(pv.Outputs, wantOutputs) || pv.UnchangedOutputs != 6 {
+		t.Errorf("Outputs = %+v (%d unchanged), want %+v (6 unchanged)", pv.Outputs, pv.UnchangedOutputs, wantOutputs)
+	}
+	assertNoLeak(t, report, "brew-shhh-4242")
+}
+
+// changesOf flattens grouped changes, in module order.
+func changesOf(modules []view.ModuleChanges) []view.ResourceChange {
+	var all []view.ResourceChange
+	for _, module := range modules {
+		all = append(all, module.Changes...)
+	}
+	return all
 }
 
 // addressesOf lists the addresses of a module's changes, in the order given.

@@ -77,8 +77,8 @@ func (m model) moduleSummary(node *resource, width int) string {
 		if counts[action] == 0 {
 			continue
 		}
-		part := actionSign(action) + strconv.Itoa(counts[action])
-		if actionSign(action) == "" {
+		part := view.ActionSign(action) + strconv.Itoa(counts[action])
+		if view.ActionSign(action) == "" {
 			// A read and a no-op have no sign, so they say their name.
 			part = fmt.Sprintf("%d %s", counts[action], actionNoun(action))
 		}

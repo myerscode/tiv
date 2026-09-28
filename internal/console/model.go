@@ -195,7 +195,7 @@ func (m model) anyVisible() bool {
 // good outcome rather than an anomaly, so it is worded as such.
 func (m model) emptyMessage() string {
 	if m.isPlan() && m.report.Plan.Add+m.report.Plan.Change+m.report.Plan.Destroy+
-		m.report.Plan.Replace+m.report.Plan.Read == 0 {
+		m.report.Plan.Replace+m.report.Plan.Read+m.report.Plan.Drifted == 0 {
 		if m.hasUnchanged() && !m.showUnchanged {
 			return "No changes. This plan does nothing. Press u to see what it leaves alone."
 		}
