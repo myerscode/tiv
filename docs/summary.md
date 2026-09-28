@@ -37,6 +37,8 @@ Configuration (HCL)
 
 Each section names where its data came from, and says so plainly when a source is unavailable.
 
+![tiv summary --plan-file plan.json run in a project directory: the state section, then the plan's changes with its drifted resource, its move and its changed output, then the configuration section](/assets/gifs/summary.gif)
+
 ## The three sections
 
 **State** resolves like the other commands: `--state` flag, then `state.json` or `terraform.tfstate` in the current directory, then the backend via `terraform show`. When state comes from a backend, the summary names the backend type and where the state lives (`s3://bucket/key`, a Terraform Cloud workspace, a local path). Sensitive backend settings are redacted. For local files the last-updated time is shown.

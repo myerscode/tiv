@@ -13,7 +13,10 @@ SAMPLE ?= Trenta
 KIND   ?= plan
 PORT   ?= 4747
 
-.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary clean
+# Every tape under vhs/ except the two that other tapes Source.
+TAPES := $(filter-out vhs/settings.tape vhs/project.tape,$(wildcard vhs/*.tape))
+
+.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [SAMPLE=Trenta KIND=plan|state PORT=4747]\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -59,6 +62,11 @@ console: ## Open a sample report in the terminal console
 summary: ## Print the text summary of a sample's state and plan
 	go run . summary --state samples/$(SAMPLE)/state.json --plan-file samples/$(SAMPLE)/plan.json
 
-clean: ## Remove the binary and the Go test cache
+gifs: build ## Re-record the docs GIFs from vhs/*.tape (needs vhs: brew install vhs)
+	@for tape in $(TAPES); do vhs $$tape || exit 1; done
+	@rm -rf /tmp/brew-and-bean
+
+clean: ## Remove the binary, the Go test cache and the recording scratch directory
 	rm -f $(BINARY)
+	rm -rf /tmp/brew-and-bean
 	go clean -testcache

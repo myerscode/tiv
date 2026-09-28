@@ -25,6 +25,8 @@ Pass `--console` to explore the same report without leaving the terminal:
 tiv state --console
 ```
 
+![tiv state --console: expanding a resource's nested attributes, cycling to the module view where a nested module names its parent, then searching for a subnet inside that module](/assets/gifs/state-console.gif)
+
 Resources are laid out in dependency columns: anything with no dependencies sits on the left, and each column depends on the ones before it. Cards are Terraform purple for resources and blue for data sources; the tiv teal is reserved for the cursor and chrome so the accent never competes with resource meaning.
 
 - `↑↓` move within a column; `←→` follow dependency edges across columns, with connector arrows drawn beside the selection
