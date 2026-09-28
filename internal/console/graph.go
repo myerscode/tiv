@@ -7,6 +7,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
 )
 
 // renderGraphBody lays the dependency graph out as columns of cards, windowed
@@ -117,15 +118,12 @@ func (m model) cardLines(node *resource, rel relation) []string {
 	}
 	// A plan leads with its action sign, so the change survives a terminal
 	// that renders the border colour poorly or not at all.
-	if sign := actionSign(node.Action); sign != "" {
+	if sign := view.ActionSign(node.Action); sign != "" {
 		marker += lipgloss.NewStyle().Foreground(ui.ActionColor(node.Action)).Render(sign) + " "
 		labelW -= ansi.StringWidth(sign) + 1
 	}
-	badge := ""
-	if node.Mode == modeData {
-		badge = " " + ui.Style.Badge.Render(modeData)
-		labelW -= ansi.StringWidth(modeData) + 1
-	}
+	badge := nodeBadges(node)
+	labelW -= ansi.StringWidth(badge)
 	lines = append(lines, marker+ui.Style.Strong.Render(truncateTo(node.Label, max(labelW, 4)))+badge)
 
 	if !m.expanded[node.Address] {

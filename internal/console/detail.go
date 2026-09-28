@@ -21,16 +21,46 @@ const nestIndent = "  "
 // indent, which the list body uses to sit detail beneath its row and cards
 // leave empty.
 func (m model) detailLines(node *resource, indent string, width int) []string {
+	lines := noteLines(node, indent, width)
 	// A resource the plan leaves alone reads as plain values, the same as one in
 	// state: it has no before and after to put side by side. So the node decides
 	// this, not the report kind.
 	if node.Action != "" && node.Action != view.ActionNoop {
-		return m.diffLines(node, indent, width)
+		return append(lines, m.diffLines(node, indent, width)...)
 	}
 	if len(node.Attrs) == 0 {
-		return []string{ui.Style.Muted.Render(indent + "(no attributes recorded)")}
+		return append(lines, ui.Style.Muted.Render(indent+"(no attributes recorded)"))
 	}
-	return attrLines(node.Attrs, indent, width)
+	return append(lines, attrLines(node.Attrs, indent, width)...)
+}
+
+// noteLines say what a change is about beyond its attribute values: why
+// terraform chose the action, where the resource came from, and whether it had
+// also changed outside Terraform. A state resource has none.
+func noteLines(node *resource, indent string, width int) []string {
+	var lines []string
+	for _, note := range changeNotes(node) {
+		lines = append(lines, ui.Style.Muted.Render(indent+truncateTo(note, max(width, 4))))
+	}
+	return lines
+}
+
+// changeNotes lists a change's notes in reading order.
+func changeNotes(node *resource) []string {
+	var notes []string
+	if node.Reason != "" {
+		notes = append(notes, node.Reason)
+	}
+	if node.MovedFrom != "" {
+		notes = append(notes, "moved from "+node.MovedFrom)
+	}
+	if node.ImportID != "" {
+		notes = append(notes, "import "+node.ImportID)
+	}
+	if node.Drifted {
+		notes = append(notes, "also changed outside Terraform")
+	}
+	return notes
 }
 
 // attrLines renders values one per line, an object's or list's members
@@ -146,29 +176,29 @@ func afterStyle(row view.AttrDiff) lipgloss.Style {
 	}
 }
 
-// actionSign is the one-character marker for an action, matching the signs on
-// the browser's change chips. A read has no sign there and none here: its
-// colour and data badge already say what it is.
-func actionSign(action string) string {
-	switch action {
-	case view.ActionCreate:
-		return "+"
-	case view.ActionUpdate:
-		return "~"
-	case view.ActionDelete:
-		return "−"
-	case view.ActionReplace:
-		return "±"
-	default:
-		return ""
-	}
-}
-
 // nodeMark is the coloured marker leading a node: the sign for the action a
 // plan will take, or a dot for a resource sitting in state.
 func (m model) nodeMark(node *resource) string {
-	if sign := actionSign(node.Action); sign != "" {
+	if sign := view.ActionSign(node.Action); sign != "" {
 		return sign
 	}
 	return "●"
+}
+
+// nodeBadges are the short words that follow a node's name wherever it is
+// listed: "data" for a data source, "import" for a resource an import block
+// brings in, "drifted" for a planned change to a resource that had also changed
+// outside Terraform. Each is led by a space, so the result appends as it is.
+func nodeBadges(node *resource) string {
+	badges := ""
+	if node.Mode == modeData {
+		badges += " " + ui.Style.Badge.Render(modeData)
+	}
+	if node.ImportID != "" {
+		badges += " " + lipgloss.NewStyle().Foreground(ui.ColorCreate).Render("import")
+	}
+	if node.Drifted {
+		badges += " " + lipgloss.NewStyle().Foreground(ui.ColorDrift).Render("drifted")
+	}
+	return badges
 }

@@ -71,9 +71,7 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 	if glyph := rel.glyph(); glyph != "" {
 		row += " " + ui.Style.Arrow.Render(glyph)
 	}
-	if node.Mode == modeData {
-		row += " " + ui.Style.Badge.Render(modeData)
-	}
+	row += nodeBadges(node)
 	if node.Provider != "" {
 		row += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 	}

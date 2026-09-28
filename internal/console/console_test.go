@@ -1,6 +1,8 @@
 package console_test
 
 import (
+	"encoding/json"
+	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -224,6 +226,150 @@ func TestConsole_expandShowsAttributes(t *testing.T) {
 		f := frame(t, tm)
 		if strings.Contains(f, " = ") {
 			t.Error("attributes are still shown after collapsing all")
+		}
+	})
+}
+
+// The console explains a plan the way terraform plan does: why an action was
+// chosen, what drifted, what moved, what is imported, and what outputs change.
+func TestConsole_planExplains(t *testing.T) {
+	t.Parallel()
+
+	values := map[string]any{"id": "x", "comment": "managed"}
+	edited := map[string]any{"id": "x", "comment": "edited by hand"}
+
+	t.Run("drift has a count, a colour key, and cards of its own", func(t *testing.T) {
+		t.Parallel()
+		plan := tfjson.Plan{
+			FormatVersion: "1.2",
+			ResourceDrift: []*tfjson.ResourceChange{
+				fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, values, edited),
+				fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionUpdate}, values, edited),
+			},
+			ResourceChanges: []*tfjson.ResourceChange{
+				fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, edited, values),
+				fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionNoop}, edited, edited),
+			},
+		}
+		report, err := view.BuildPlan(fixtures.Marshal(t, plan), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "t") // the list has room for the whole address and its badge
+		f := frame(t, tm)
+		for _, want := range []string{"≠2 drifted", "■ drift", "≠ aws_s3_bucket.assets", "~ aws_route53_zone.shop drifted"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("frame is missing %q:\n%s", want, f)
+			}
+		}
+
+		// The bucket only drifted, so it is a drift card even though the plan
+		// leaves it alone, and its detail is the drift itself.
+		tm = start(t, report)
+		press(tm, "j", "space")
+		f = frame(t, tm)
+		if !strings.Contains(f, "- managed") || !strings.Contains(f, "+ edited by hand") {
+			t.Errorf("drift card does not show what changed outside Terraform:\n%s", f)
+		}
+		if got := footer(t, f); !strings.Contains(got, "changed outside Terraform") {
+			t.Errorf("footer = %q, want the drift label", got)
+		}
+	})
+
+	t.Run("the footer says why terraform chose the action", func(t *testing.T) {
+		t.Parallel()
+		rc := fixtures.Change("aws_sqs_queue.q", tfjson.Actions{tfjson.ActionDelete, tfjson.ActionCreate}, values, edited)
+		rc.ActionReason = tfjson.ActionReasonReplaceBecauseCannotUpdate
+		report, err := view.BuildPlan(fixtures.Plan(t, rc), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "space")
+		f := frame(t, tm)
+		if got := footer(t, f); !strings.Contains(got, "replace (delete then create) · cannot be updated in place") {
+			t.Errorf("footer = %q, want the label and the reason", got)
+		}
+		if !strings.Contains(f, "cannot be updated in place") {
+			t.Error("the expanded card does not repeat the reason")
+		}
+	})
+
+	t.Run("moves and imports are noted on the card and counted in the header", func(t *testing.T) {
+		t.Parallel()
+		moved := fixtures.Change("module.shop.aws_sqs_queue.q", tfjson.Actions{tfjson.ActionUpdate}, values, edited)
+		moved.PreviousAddress = "aws_sqs_queue.old"
+		imported := fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionNoop}, values, values)
+		imported.Change.Importing = &tfjson.Importing{ID: "brew-and-bean-assets"}
+		report, err := view.BuildPlan(fixtures.Plan(t, moved, imported), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		tm := start(t, report)
+		press(tm, "space")
+		f := frame(t, tm)
+		for _, want := range []string{"1 moved", "moved from aws_sqs_queue.old"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("frame is missing %q:\n%s", want, f)
+			}
+		}
+
+		// The import is a no-op until u reveals it, badged where it is listed
+		// and explained where it is expanded. Revealing keeps the selection on
+		// the queue, so the bucket is one step up.
+		tm = start(t, report)
+		press(tm, "u", "k", "space")
+		f = frame(t, tm)
+		for _, want := range []string{"aws_s3_bucket.assets import", "import brew-and-bean-assets"} {
+			if !strings.Contains(f, want) {
+				t.Errorf("frame is missing %q:\n%s", want, f)
+			}
+		}
+	})
+
+	t.Run("changed outputs are counted", func(t *testing.T) {
+		t.Parallel()
+		plan := tfjson.Plan{
+			FormatVersion:   "1.2",
+			ResourceChanges: []*tfjson.ResourceChange{fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionCreate}, nil, values)},
+			OutputChanges: map[string]*tfjson.Change{
+				"url":   {Actions: tfjson.Actions{tfjson.ActionCreate}, AfterUnknown: true},
+				"count": {Actions: tfjson.Actions{tfjson.ActionUpdate}, Before: 2, After: 3},
+				"same":  {Actions: tfjson.Actions{tfjson.ActionNoop}, Before: "x", After: "x"},
+			},
+		}
+		report, err := view.BuildPlan(fixtures.Marshal(t, plan), "/work/shop")
+		if err != nil {
+			t.Fatalf("building plan report: %v", err)
+		}
+		if f := frame(t, start(t, report)); !strings.Contains(f, "2 outputs changed") {
+			t.Errorf("header does not count the changed outputs:\n%s", f)
+		}
+	})
+
+	t.Run("an errored or partial plan says so in the header", func(t *testing.T) {
+		t.Parallel()
+		for _, tt := range []struct {
+			name   string
+			fields map[string]any
+			want   string
+		}{
+			{name: "errored", fields: map[string]any{"errored": true}, want: "errored: plan incomplete"},
+			{name: "partial", fields: map[string]any{"complete": false}, want: "partial plan"},
+		} {
+			var raw map[string]any
+			if err := json.Unmarshal(fixtures.Plan(t, fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionCreate}, nil, values)), &raw); err != nil {
+				t.Fatalf("decoding fixture: %v", err)
+			}
+			maps.Copy(raw, tt.fields)
+			report, err := view.BuildPlan(fixtures.Marshal(t, raw), "/work/shop")
+			if err != nil {
+				t.Fatalf("building plan report: %v", err)
+			}
+			if f := frame(t, start(t, report)); !strings.Contains(lines(f)[0], tt.want) {
+				t.Errorf("%s: header line = %q, want it to say %q", tt.name, lines(f)[0], tt.want)
+			}
 		}
 	})
 }

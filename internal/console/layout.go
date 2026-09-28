@@ -32,10 +32,17 @@ type resource struct {
 	Wiring  view.ModuleWiring
 
 	// Action, ActionLabel, and HiddenUnchanged describe a planned change and
-	// are empty for a state report.
+	// are empty for a state report. Reason says why terraform chose the action,
+	// MovedFrom and ImportID where the resource came from, and Drifted that it
+	// had also changed outside Terraform; all are empty when there is nothing
+	// to say.
 	Action          string
 	ActionLabel     string
 	HiddenUnchanged int
+	Reason          string
+	MovedFrom       string
+	ImportID        string
+	Drifted         bool
 
 	// DependsOn and UsedBy mirror the view model's dependency chips and
 	// drive both the ←/→ navigation and the connector arrows.
@@ -75,13 +82,20 @@ func buildStateLayout(sv *view.StateView) *layout {
 
 // buildPlanLayout lays out what a plan will do. The untouched resources are
 // laid out alongside the changes so the kind filter can reveal them without
-// rebuilding anything; they start hidden.
+// rebuilding anything; they start hidden. A resource appears once: as the
+// change the plan makes to it, flagged if it also drifted; failing that as its
+// drift, so a resource changed only outside Terraform is never buried among the
+// unchanged; failing that as untouched.
 func buildPlanLayout(pv *view.PlanView) *layout {
 	var nodes []*resource
-	for _, group := range [][]view.ModuleChanges{pv.Modules, pv.Untouched} {
+	seen := map[string]bool{}
+	for _, group := range [][]view.ModuleChanges{pv.Modules, pv.Drift, pv.Untouched} {
 		for _, module := range group {
 			for i := range module.Changes {
-				nodes = append(nodes, planNode(&module.Changes[i], module))
+				if c := &module.Changes[i]; !seen[c.Address] {
+					seen[c.Address] = true
+					nodes = append(nodes, planNode(c, module))
+				}
 			}
 		}
 	}
@@ -98,6 +112,10 @@ func planNode(c *view.ResourceChange, module view.ModuleChanges) *resource {
 		Provider:    c.Provider,
 		Action:      c.Action,
 		ActionLabel: c.ActionLabel,
+		Reason:      c.Reason,
+		MovedFrom:   c.MovedFrom,
+		ImportID:    c.ImportID,
+		Drifted:     c.Drifted,
 		DependsOn:   c.DependsOn,
 		UsedBy:      c.UsedBy,
 	}
