@@ -239,7 +239,98 @@ func TestBuildPlan_agreesWithView(t *testing.T) {
 			if got != want {
 				t.Errorf("summary counts %+v, view counts %+v", got, want)
 			}
+
+			// The two also agree on what surrounds the counts.
+			if len(info.Drifted) != pv.Drifted || len(info.Moved) != len(pv.Moves) {
+				t.Errorf("summary has %d drifted and %d moved, view has %d and %d", len(info.Drifted), len(info.Moved), pv.Drifted, len(pv.Moves))
+			}
+			changedOutputs := 0
+			for action, names := range info.OutputsByAction {
+				if action != view.ActionNoop {
+					changedOutputs += len(names)
+				}
+			}
+			if changedOutputs != len(pv.Outputs) || len(info.OutputsByAction[view.ActionNoop]) != pv.UnchangedOutputs {
+				t.Errorf("summary outputs %v, view has %d changed and %d unchanged", info.OutputsByAction, len(pv.Outputs), pv.UnchangedOutputs)
+			}
+			if info.Complete != pv.Complete || info.Errored != pv.Errored {
+				t.Errorf("summary complete/errored = %v/%v, view %v/%v", info.Complete, info.Errored, pv.Complete, pv.Errored)
+			}
 		})
+	}
+}
+
+// A summary carries what a script deciding on a plan needs beyond the counts:
+// what drifted, what moved, what happens to the outputs, and whether the plan
+// is the whole story.
+func TestBuildPlan_explains(t *testing.T) {
+	t.Parallel()
+
+	values := map[string]any{"id": "x"}
+	moved := fixtures.Change("module.shop.aws_sqs_queue.q", tfjson.Actions{tfjson.ActionNoop}, values, values)
+	moved.PreviousAddress = "aws_sqs_queue.q"
+	partial := false
+	plan := tfjson.Plan{
+		FormatVersion: "1.2",
+		Complete:      &partial,
+		ResourceChanges: []*tfjson.ResourceChange{
+			moved,
+			fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, values, values),
+		},
+		ResourceDrift: []*tfjson.ResourceChange{
+			fixtures.Change("aws_s3_bucket.assets", tfjson.Actions{tfjson.ActionUpdate}, values, values),
+			fixtures.Change("aws_route53_zone.shop", tfjson.Actions{tfjson.ActionUpdate}, values, values),
+		},
+		OutputChanges: map[string]*tfjson.Change{
+			"url":   {Actions: tfjson.Actions{tfjson.ActionCreate}, After: "http://x"},
+			"count": {Actions: tfjson.Actions{tfjson.ActionUpdate}, Before: 1, After: 2},
+			"same":  {Actions: tfjson.Actions{tfjson.ActionNoop}, Before: "y", After: "y"},
+		},
+	}
+
+	info, err := summary.BuildPlan(fixtures.Marshal(t, plan))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+
+	if want := []string{"aws_route53_zone.shop", "aws_s3_bucket.assets"}; !reflect.DeepEqual(info.Drifted, want) {
+		t.Errorf("Drifted = %v, want %v sorted", info.Drifted, want)
+	}
+	if want := []summary.MoveInfo{{From: "aws_sqs_queue.q", To: "module.shop.aws_sqs_queue.q"}}; !reflect.DeepEqual(info.Moved, want) {
+		t.Errorf("Moved = %v, want %v", info.Moved, want)
+	}
+	wantOutputs := map[string][]string{
+		view.ActionCreate: {"url"},
+		view.ActionUpdate: {"count"},
+		view.ActionNoop:   {"same"},
+	}
+	if !reflect.DeepEqual(info.OutputsByAction, wantOutputs) {
+		t.Errorf("OutputsByAction = %v, want %v", info.OutputsByAction, wantOutputs)
+	}
+	if info.Complete || info.Errored {
+		t.Errorf("Complete = %v, Errored = %v; want a partial plan without errors", info.Complete, info.Errored)
+	}
+
+	// errored is newer than the library's struct, so it is read from the JSON
+	// itself; a plan without either flag is complete and fine.
+	var raw map[string]any
+	if err := json.Unmarshal(fixtures.Plan(t), &raw); err != nil {
+		t.Fatalf("decoding fixture: %v", err)
+	}
+	plain, err := summary.BuildPlan(fixtures.Marshal(t, raw))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if !plain.Complete || plain.Errored {
+		t.Errorf("plain plan Complete = %v, Errored = %v; want complete and not errored", plain.Complete, plain.Errored)
+	}
+	raw["errored"] = true
+	errored, err := summary.BuildPlan(fixtures.Marshal(t, raw))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	if !errored.Errored {
+		t.Error("Errored = false for a plan that says errored: true")
 	}
 }
 
@@ -337,6 +428,13 @@ func TestBuildPlan_empty(t *testing.T) {
 	}
 	if info.ByAction == nil || len(info.ByAction) != 0 {
 		t.Errorf("ByAction = %v, want an empty map", info.ByAction)
+	}
+	// The lists a script reads are present and empty rather than null.
+	if info.Drifted == nil || info.Moved == nil || info.OutputsByAction == nil {
+		t.Errorf("Drifted = %v, Moved = %v, OutputsByAction = %v; want empty, not missing", info.Drifted, info.Moved, info.OutputsByAction)
+	}
+	if !info.Complete || info.Errored {
+		t.Errorf("Complete = %v, Errored = %v; an empty plan is complete and fine", info.Complete, info.Errored)
 	}
 }
 
