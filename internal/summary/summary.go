@@ -86,6 +86,26 @@ type PlanInfo struct {
 	// ByAction maps an action (create, update, delete, replace, read,
 	// no-op) to the affected resource addresses.
 	ByAction map[string][]string `json:"by_action"`
+
+	// Drifted lists the resources refreshing found changed outside Terraform,
+	// Moved the ones a moved block renamed, and OutputsByAction the root
+	// outputs by what the plan does to them, no-op included. A script watching
+	// a plan cares about all three, whatever the resource counts say.
+	Drifted         []string            `json:"drifted"`
+	Moved           []MoveInfo          `json:"moved"`
+	OutputsByAction map[string][]string `json:"outputs_by_action"`
+
+	// Complete is false when the plan was made with -target or -exclude and so
+	// covers only part of the configuration; Errored is true when planning
+	// stopped on an error. Either way the counts are not the whole story.
+	Complete bool `json:"complete"`
+	Errored  bool `json:"errored"`
+}
+
+// MoveInfo is a resource a moved block renamed.
+type MoveInfo struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }
 
 // ProviderRequirement is a provider required by the HCL configuration.
@@ -226,11 +246,23 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 		return nil, fmt.Errorf("parsing plan representation: %w", err)
 	}
 
+	// Complete arrived in Terraform 1.8 and is absent from older plans, which
+	// were always complete. Errored is newer still and not in the library's
+	// struct, so it is read on its own.
 	info := &PlanInfo{
 		FormatVersion:    plan.FormatVersion,
 		TerraformVersion: plan.TerraformVersion,
 		ByAction:         map[string][]string{},
+		Drifted:          []string{},
+		Moved:            []MoveInfo{},
+		OutputsByAction:  map[string][]string{},
+		Complete:         plan.Complete == nil || *plan.Complete,
 	}
+	var flags struct {
+		Errored bool `json:"errored"`
+	}
+	_ = json.Unmarshal(content, &flags) // already known to parse as a plan
+	info.Errored = flags.Errored
 
 	for _, rc := range plan.ResourceChanges {
 		if rc.Change == nil {
@@ -238,36 +270,67 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 		}
 		info.Total++
 
-		actions := rc.Change.Actions
-		var key string
-		switch {
-		case actions.Replace():
-			key = "replace"
+		key := actionKey(rc.Change.Actions)
+		switch key {
+		case "replace":
 			info.Replace++
-		case actions.Create():
-			key = "create"
+		case "create":
 			info.Add++
-		case actions.Update():
-			key = "update"
+		case "update":
 			info.Change++
-		case actions.Delete():
-			key = "delete"
+		case "delete":
 			info.Destroy++
-		case actions.Read():
-			key = "read"
+		case "read":
 			info.Read++
 		default:
-			key = "no-op"
 			info.Unchanged++
 		}
 		info.ByAction[key] = append(info.ByAction[key], rc.Address)
+		if rc.PreviousAddress != "" {
+			info.Moved = append(info.Moved, MoveInfo{From: rc.PreviousAddress, To: rc.Address})
+		}
+	}
+	for _, rc := range plan.ResourceDrift {
+		if rc.Change != nil {
+			info.Drifted = append(info.Drifted, rc.Address)
+		}
+	}
+	for name, change := range plan.OutputChanges {
+		if change != nil {
+			key := actionKey(change.Actions)
+			info.OutputsByAction[key] = append(info.OutputsByAction[key], name)
+		}
 	}
 
 	for _, addresses := range info.ByAction {
 		sort.Strings(addresses)
 	}
+	for _, names := range info.OutputsByAction {
+		sort.Strings(names)
+	}
+	sort.Strings(info.Drifted)
+	sort.Slice(info.Moved, func(i, j int) bool { return info.Moved[i].To < info.Moved[j].To })
 
 	return info, nil
+}
+
+// actionKey names a change's action the way the plan report does: one word,
+// replace for a delete-and-create pair, no-op when nothing happens.
+func actionKey(actions tfjson.Actions) string {
+	switch {
+	case actions.Replace():
+		return "replace"
+	case actions.Create():
+		return "create"
+	case actions.Update():
+		return "update"
+	case actions.Delete():
+		return "delete"
+	case actions.Read():
+		return "read"
+	default:
+		return "no-op"
+	}
 }
 
 // BuildHCL summarizes an inspected HCL module.
@@ -404,6 +467,15 @@ func (s *Summary) Render() {
 		ui.Println("%s", ui.Style.Muted.Render(s.PlanNote))
 	} else {
 		p := s.Plan
+		// A plan that is not the whole story says so before its numbers.
+		switch {
+		case p.Errored:
+			ui.Label("Warning:")
+			ui.Println("%s", ui.Style.Removed.Render("planning stopped on an error; this plan is incomplete and cannot be applied"))
+		case !p.Complete:
+			ui.Label("Warning:")
+			ui.Println("%s", ui.Style.Unknown.Render("partial plan (-target or -exclude); it covers part of the configuration"))
+		}
 		ui.Label("Source:")
 		ui.Println("%s", p.Source)
 		changes := fmt.Sprintf("%d to add, %d to change, %d to destroy", p.Add, p.Change, p.Destroy)
@@ -419,6 +491,22 @@ func (s *Summary) Render() {
 		}
 		ui.Label("Changes:")
 		ui.Println("%s", changes)
+		if len(p.Drifted) > 0 {
+			ui.Label("Drifted:")
+			ui.Println("%d changed outside Terraform — %s", len(p.Drifted), strings.Join(p.Drifted, ", "))
+		}
+		if len(p.Moved) > 0 {
+			moves := make([]string, 0, len(p.Moved))
+			for _, move := range p.Moved {
+				moves = append(moves, move.From+" → "+move.To)
+			}
+			ui.Label("Moved:")
+			ui.Println("%d — %s", len(moves), strings.Join(moves, ", "))
+		}
+		if outputs := formatOutputChanges(p.OutputsByAction); outputs != "" {
+			ui.Label("Outputs:")
+			ui.Println("%s", outputs)
+		}
 	}
 
 	ui.Header("Configuration (HCL)")
@@ -470,6 +558,33 @@ func (s *Summary) Render() {
 		}
 	}
 
+}
+
+// formatOutputChanges renders what a plan does to its outputs in the words the
+// Changes line uses: "1 to add, 2 to change (4 unchanged)", naming the changed
+// ones. It is "" when the plan records no outputs at all.
+func formatOutputChanges(byAction map[string][]string) string {
+	var parts, names []string
+	for _, action := range []struct{ key, verb string }{
+		{"create", "add"}, {"update", "change"}, {"delete", "destroy"}, {"replace", "replace"},
+	} {
+		if outputs := byAction[action.key]; len(outputs) > 0 {
+			parts = append(parts, fmt.Sprintf("%d to %s", len(outputs), action.verb))
+			names = append(names, outputs...)
+		}
+	}
+	text := strings.Join(parts, ", ")
+	if len(names) > 0 {
+		sort.Strings(names)
+		text += " — " + strings.Join(names, ", ")
+	}
+	if unchanged := len(byAction["no-op"]); unchanged > 0 {
+		if text == "" {
+			return fmt.Sprintf("%d unchanged", unchanged)
+		}
+		text += fmt.Sprintf(" (%d unchanged)", unchanged)
+	}
+	return text
 }
 
 // formatCounts renders a count map as "aws (11), random (1)", sorted by
