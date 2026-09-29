@@ -15,7 +15,7 @@ sidebar:
 
 ## Install
 
-Build from source (Go 1.26 or later):
+Build from source (Go 1.27 or later):
 
 ```sh
 go build -o tiv .
