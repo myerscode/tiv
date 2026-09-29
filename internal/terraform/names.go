@@ -16,8 +16,8 @@ func ShortAddress(address, moduleAddress string) string {
 // "module.platform.module.network" gives "module.platform". A module called
 // from the root, and the root itself, give "".
 func ParentModule(moduleAddress string) string {
-	if i := strings.LastIndex(moduleAddress, ".module."); i != -1 {
-		return moduleAddress[:i]
+	if parent, _, found := strings.CutLast(moduleAddress, ".module."); found {
+		return parent
 	}
 	return ""
 }
@@ -58,8 +58,8 @@ func ConfigAddress(address string) string {
 // ShortProvider trims a provider source address to its type, so
 // "registry.terraform.io/hashicorp/aws" gives "aws".
 func ShortProvider(provider string) string {
-	if i := strings.LastIndex(provider, "/"); i != -1 {
-		return provider[i+1:]
+	if _, name, found := strings.CutLast(provider, "/"); found {
+		return name
 	}
 	return provider
 }
