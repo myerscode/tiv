@@ -37,6 +37,8 @@ Pass `--console` to review the same plan without leaving the terminal:
 tiv plan --console
 ```
 
+![tiv plan --console: opening a change into its diff, searching for the replaced queue and reading why it is replaced, following an edge to a resource that uses it, then cycling the graph, list and module views](/assets/gifs/plan-console.gif)
+
 Changed resources are laid out in dependency columns, each card bordered in its action's colour and led by its sign: `+` create (green), `~` update (amber), `−` destroy (red), `±` replace (purple), `≠` drifted (pink) for a resource changed outside Terraform that the plan leaves alone. Resources the plan leaves alone otherwise stay hidden until you ask for them. The header counts drifted resources, changed outputs and moves alongside the actions, and its first line warns when the plan errored or is partial.
 
 - `↑↓` move within a column; `←→` follow dependency edges across columns, with connector arrows drawn beside the selection

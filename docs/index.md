@@ -38,6 +38,10 @@ tiv state      # browse current infrastructure the same way
 tiv summary    # quick overview without leaving the terminal
 ```
 
+Add `--console` to `plan` or `state` to review the same report in the terminal instead:
+
+![tiv plan --console reviewing a plan in the terminal: a change opened into its diff, the replaced queue found by search with the reason and the attribute forcing the replacement, a dependency followed, and the graph, list and module views](/assets/gifs/plan-console.gif)
+
 ## How tiv finds its input
 
 Every command resolves input the same way, stopping at the first source that works:

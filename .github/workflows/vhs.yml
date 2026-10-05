@@ -1,0 +1,67 @@
+name: Record demos
+
+# Re-records the documentation GIFs with VHS from the tapes in vhs/ whenever
+# the tapes, the samples they use, or the code they show changes, and opens a
+# pull request with the result. A GIF is never byte-identical across runs, so
+# the recordings are reviewed rather than committed straight to main; merging
+# the pull request publishes them through deploy-docs.yml.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" enabled
+# under Settings → Actions → General.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "vhs/**"
+      - "cmd/**"
+      - "internal/console/**"
+      - "internal/ui/**"
+      - "internal/summary/**"
+      - "internal/view/**"
+      - "samples/Trenta/**"
+      - ".github/workflows/vhs.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: vhs
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build tiv
+        run: go build -o tiv .
+
+      # With no tape path the action only installs vhs, ttyd, ffmpeg and
+      # JetBrains Mono; the Makefile then records every tape the same way it
+      # does locally.
+      - name: Install VHS
+        uses: charmbracelet/vhs-action@v2
+
+      - name: Record the tapes
+        run: make gifs
+
+      - name: Open a pull request with the new recordings
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: vhs/recordings
+          delete-branch: true
+          add-paths: docs/gifs/*.gif
+          commit-message: "docs: re-record the demo GIFs"
+          title: "docs: re-record the demo GIFs"
+          body: |
+            Recorded by VHS from `vhs/*.tape` against the current build, triggered by `${{ github.event_name }}` on `${{ github.sha }}`.
+
+            Review the GIFs in the diff; merging publishes them to tiv.tf through the docs deploy.

@@ -4,6 +4,8 @@
 
 `tiv` turns Terraform plans and state into interactive reports, in your browser or in your terminal: attribute diffs, module grouping, and a dependency graph. A summary command covers the quick questions without leaving the shell. It ships as a single self-contained binary, and browser reports are served from a temporary localhost web server rather than written to disk.
 
+![tiv plan --console reviewing a plan in the terminal: a change opened into its diff, the replaced queue found by search with the reason and the attribute forcing the replacement, a dependency followed, and the graph, list and module views](docs/gifs/plan-console.gif)
+
 
 ## Quick start
 
@@ -25,15 +27,15 @@ Each command also accepts piped input, an explicit file flag, or a default file 
 
 ## Documentation
 
-The documentation is published at [tiv.tf](https://tiv.tf). The same pages live in this repository:
+The documentation is published at [tiv.tf](https://tiv.tf); its source is the `docs/` directory here.
 
 | Page | Covers |
 |------|--------|
-| [Getting started](docs/index.md) | Install, how input resolution works, the report server, global flags |
-| [tiv plan](docs/plan.md) | Visualizing pending changes, supplying plan files, terraform pass-through flags |
-| [tiv state](docs/state.md) | Browsing current infrastructure, local and remote state sources |
-| [tiv summary](docs/summary.md) | The terminal overview, backend detection, JSON output for scripting |
-| [Samples](docs/samples.md) | Coffee-shop fixtures for trying everything without real infrastructure |
+| [Getting started](https://tiv.tf/) | Install, how input resolution works, the report server, global flags |
+| [tiv plan](https://tiv.tf/plan/) | Visualizing pending changes, supplying plan files, terraform pass-through flags |
+| [tiv state](https://tiv.tf/state/) | Browsing current infrastructure, local and remote state sources |
+| [tiv summary](https://tiv.tf/summary/) | The terminal overview, backend detection, JSON output for scripting |
+| [Samples](https://tiv.tf/samples/) | Coffee-shop fixtures for trying everything without real infrastructure |
 
 ## Try it without infrastructure
 
@@ -41,7 +43,7 @@ The documentation is published at [tiv.tf](https://tiv.tf). The same pages live 
 tiv plan --plan samples/Venti/plan.json
 ```
 
-The [samples](docs/samples.md) tell the story of Brew & Bean, a coffee shop whose app grows from a static site to a four-module platform, with fully fictional identifiers throughout.
+The [samples](https://tiv.tf/samples/) tell the story of Brew & Bean, a coffee shop whose app grows from a static site to a four-module platform, with fully fictional identifiers throughout.
 
 
 ## License
