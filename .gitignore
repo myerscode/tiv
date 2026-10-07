@@ -1,1 +1,8 @@
 tiv
+
+# Terraform working artifacts under samples/*/iac
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log

@@ -16,7 +16,9 @@ PORT   ?= 4747
 # Every tape under vhs/ except the two that other tapes Source.
 TAPES := $(filter-out vhs/settings.tape vhs/project.tape,$(wildcard vhs/*.tape))
 
-.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean
+# Every sample's iac/ directory, each a standalone Terraform root module.
+IAC_DIRS := $(wildcard samples/*/iac)
+.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean iac-fmt iac-fmt-check iac-validate iac-check
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [SAMPLE=Trenta KIND=plan|state PORT=4747]\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -66,7 +68,19 @@ gifs: build ## Re-record the docs GIFs from vhs/*.tape (needs vhs: brew install 
 	@for tape in $(TAPES); do vhs $$tape || exit 1; done
 	@rm -rf /tmp/brew-and-bean
 
+iac-fmt: ## Format the sample Terraform under samples/*/iac in place
+	@for dir in $(IAC_DIRS); do echo "fmt $$dir"; terraform -chdir=$$dir fmt -recursive || exit 1; done
+
+iac-fmt-check: ## Fail if terraform fmt would change any sample Terraform (what CI checks)
+	@for dir in $(IAC_DIRS); do terraform -chdir=$$dir fmt -recursive -check -diff || exit 1; done
+
+iac-validate: ## Validate every sample's Terraform (offline init, then validate)
+	@for dir in $(IAC_DIRS); do echo "validate $$dir"; terraform -chdir=$$dir init -backend=false -input=false >/dev/null && terraform -chdir=$$dir validate || exit 1; done
+
+iac-check: iac-fmt-check iac-validate ## Formatting and validity of all sample Terraform
+
 clean: ## Remove the binary, the Go test cache and the recording scratch directory
 	rm -f $(BINARY)
 	rm -rf /tmp/brew-and-bean
 	go clean -testcache
+	@find samples -type d -name .terraform -prune -exec rm -rf {} + 2>/dev/null; find samples -name .terraform.lock.hcl -delete 2>/dev/null; true
