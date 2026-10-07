@@ -16,6 +16,14 @@ import (
 type Graph struct {
 	Nodes []GraphNode `json:"nodes"`
 	Edges []GraphEdge `json:"edges"`
+
+	// LinksNote explains why the edges carry no attribute labels when the
+	// source could not supply them: a plan with no configuration block, or a
+	// state report, whose format records dependencies but not the attributes
+	// that flow across them. It is empty when the edges are labelled, or when
+	// there are no edges to label. Renderers show it where they would show the
+	// labels.
+	LinksNote string `json:"links_note,omitempty"`
 }
 
 // GraphNode is a module container or resource node.
@@ -37,6 +45,21 @@ type GraphNode struct {
 
 // GraphEdge is a dependency edge between two resource nodes.
 type GraphEdge struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+
+	// Links names the attributes that flow across the edge, one per reference
+	// behind it: the consuming attribute on From and the producing attribute on
+	// To, or, where the edge crosses a module boundary, the input variable and
+	// the output it was fed from. It is empty for an edge with no nameable
+	// endpoints (an explicit depends_on, a reference through a local) and for
+	// state edges, whose source records no attribute data.
+	Links []EdgeLink `json:"links,omitempty"`
+}
+
+// EdgeLink is one attribute flow across a dependency edge: From consumes what
+// To produces. Both are plain names, never values.
+type EdgeLink struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 }
@@ -67,8 +90,26 @@ func buildPlanGraph(plan *tfjson.Plan, pv *PlanView, changed map[string]bool) *G
 	}
 
 	edges := planEdges(plan, changed)
-	return assembleGraph(resources, edges)
+	graph := assembleGraph(resources, edges)
+
+	// Without a configuration block there are no references to resolve, so the
+	// graph has neither edges nor labels. Say why rather than leave a reader
+	// guessing whether the resources genuinely depend on nothing.
+	if len(graph.Nodes) > 0 && (plan.Config == nil || plan.Config.RootModule == nil) {
+		graph.LinksNote = noteNoPlanConfig
+	}
+	return graph
 }
+
+// The notes a graph carries when it cannot label its edges, worded as the
+// summary's notes are: what is missing, and the command that supplies it.
+const (
+	noteNoPlanConfig = "Dependencies and their attributes are unavailable — this plan carries no " +
+		"configuration. Produce it with `terraform show -json <planfile>` from the project to draw and " +
+		"label them."
+	noteStateNoConfig = "Dependency attributes are unavailable — state records dependencies but not the " +
+		"attributes that flow across them."
+)
 
 // buildStateGraph builds the graph of everything in state, with dependency
 // edges from depends_on.
@@ -93,7 +134,14 @@ func buildStateGraph(state *tfjson.State, sv *StateView) *Graph {
 		collectDependsOn(state.Values.RootModule, present, &edges)
 	}
 
-	return assembleGraph(resources, edges)
+	graph := assembleGraph(resources, edges)
+	// State records which resources depend on which, never through which
+	// attribute, so its edges are never labelled. (Task 10 will recover the
+	// attributes from the project's HCL when it is present.)
+	if len(graph.Edges) > 0 {
+		graph.LinksNote = noteStateNoConfig
+	}
+	return graph
 }
 
 // collectDependsOn walks state modules gathering depends_on edges between
@@ -136,13 +184,18 @@ func planEdges(plan *tfjson.Plan, changed map[string]bool) []GraphEdge {
 			if len(froms) == 0 {
 				continue
 			}
-			for _, expr := range r.Expressions {
+			for attr, expr := range r.Expressions {
 				for _, ref := range expressionReferences(expr) {
+					consumer := consumerName(attr, ref)
 					for _, target := range resolver.resolve(moduleAddr, ref, 0) {
-						for _, to := range instances.of(target) {
+						for _, to := range instances.of(target.addr) {
 							for _, from := range froms {
 								if from != to {
-									edges = append(edges, GraphEdge{From: from, To: to})
+									edges = append(edges, GraphEdge{
+										From:  from,
+										To:    to,
+										Links: linkOf(consumer, target.producer),
+									})
 								}
 							}
 						}
@@ -152,6 +205,27 @@ func planEdges(plan *tfjson.Plan, changed map[string]bool) []GraphEdge {
 		}
 	}
 	return edges
+}
+
+// consumerName is the near end of an edge's label: the input variable a
+// cross-module reference enters through, so both sides read as the module's
+// interface, otherwise the attribute the reference sits in.
+func consumerName(attr, ref string) string {
+	if name, ok := strings.CutPrefix(ref, "var."); ok {
+		return strings.SplitN(name, ".", 2)[0]
+	}
+	return attr
+}
+
+// linkOf makes the one-element link slice for an edge, or none unless both
+// ends are named: "consumer ← producer" says nothing with half of it missing,
+// so a reference to a whole resource with no attribute (and no module output
+// to stand in for one) leaves the edge unlabelled.
+func linkOf(consumer, producer string) []EdgeLink {
+	if consumer == "" || producer == "" {
+		return nil
+	}
+	return []EdgeLink{{From: consumer, To: producer}}
 }
 
 // instanceIndex answers which changed instances an address refers to.
@@ -228,10 +302,22 @@ func (cr *configResolver) add(addr, parent string, config *tfjson.ConfigModule, 
 	}
 }
 
+// resolved is one endpoint a reference resolves to: the absolute address of
+// the depended-on resource, and the name a reader sees it produce under — the
+// module output the value came out of when the reference crossed a boundary,
+// otherwise the attribute on the resource itself.
+type resolved struct {
+	addr     string
+	producer string
+}
+
 // resolve turns one expression reference in moduleAddr's scope into zero or
-// more absolute resource addresses, following variables up into the parent
-// scope and module outputs down into child scopes.
-func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []string {
+// more resolved endpoints, following variables up into the parent scope and
+// module outputs down into child scopes. The producer name is the output a
+// cross-boundary reference entered through, so an edge is labelled by the
+// interface the two sides share rather than the private attribute at the far
+// end; a reference that stays in one scope keeps the attribute it names.
+func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []resolved {
 	if depth > maxResolveDepth {
 		return nil
 	}
@@ -251,14 +337,16 @@ func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []string {
 		if !ok {
 			return nil
 		}
-		var targets []string
+		var targets []resolved
 		for _, parentRef := range expressionReferences(binding) {
 			targets = append(targets, cr.resolve(scope.parent, parentRef, depth+1)...)
 		}
 		return targets
 
 	case "module":
-		// Follow a module output to its defining expression.
+		// Follow a module output to its defining expression. The output name is
+		// what the far end produces as far as a reader at this edge can see, so
+		// it labels the endpoint whatever attribute lies behind it.
 		if len(parts) < 3 {
 			return nil // bare module reference, too coarse to resolve
 		}
@@ -267,25 +355,48 @@ func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []string {
 		if !ok {
 			return nil
 		}
-		out, ok := child.config.Outputs[parts[2]]
+		output := parts[2]
+		out, ok := child.config.Outputs[output]
 		if !ok || out.Expression == nil {
 			return nil
 		}
-		var targets []string
+		var targets []resolved
 		for _, childRef := range expressionReferences(out.Expression) {
-			targets = append(targets, cr.resolve(childAddr, childRef, depth+1)...)
+			for _, t := range cr.resolve(childAddr, childRef, depth+1) {
+				targets = append(targets, resolved{addr: t.addr, producer: output})
+			}
 		}
 		return targets
 
 	default:
 		if address := referenceAddress(ref); address != "" {
-			return []string{absoluteAddress(moduleAddr, address)}
+			return []resolved{{addr: absoluteAddress(moduleAddr, address), producer: referenceAttribute(ref)}}
 		}
 		return nil
 	}
 }
 
-// expressionReferences collects references from an expression tree.
+// referenceAttribute is the attribute a direct resource reference names, the
+// segment after the address: "aws_vpc.main.id" -> "id",
+// "data.aws_region.current.name" -> "name". It is "" when the reference stops
+// at the resource, naming no attribute.
+func referenceAttribute(ref string) string {
+	parts := strings.Split(ref, ".")
+	start := 2
+	if parts[0] == "data" {
+		start = 3
+	}
+	if len(parts) <= start {
+		return ""
+	}
+	return strings.Join(parts[start:], ".")
+}
+
+// expressionReferences collects references from an expression tree. Terraform
+// emits a resource reference twice, once with the attribute used
+// ("aws_sqs_queue.q.arn") and once bare ("aws_sqs_queue.q"); the bare one is
+// dropped when its attributed sibling is present, so the edge is labelled by
+// the attribute that actually flows rather than by nothing.
 func expressionReferences(expr *tfjson.Expression) []string {
 	if expr == nil || expr.ExpressionData == nil {
 		return nil
@@ -296,7 +407,27 @@ func expressionReferences(expr *tfjson.Expression) []string {
 			refs = append(refs, expressionReferences(nested)...)
 		}
 	}
-	return refs
+	return withoutBareDuplicates(refs)
+}
+
+// withoutBareDuplicates drops a reference that is a strict prefix of another in
+// the list — the bare whole-resource reference Terraform pairs with each
+// attributed one.
+func withoutBareDuplicates(refs []string) []string {
+	out := refs[:0:0]
+	for _, ref := range refs {
+		bare := false
+		for _, other := range refs {
+			if other != ref && strings.HasPrefix(other, ref+".") {
+				bare = true
+				break
+			}
+		}
+		if !bare {
+			out = append(out, ref)
+		}
+	}
+	return out
 }
 
 // referenceAddress trims an expression reference down to a resource
@@ -389,16 +520,38 @@ func assembleGraph(resources []graphResource, edges []GraphEdge) *Graph {
 // walking the configuration, a tree of maps, so without this the served report
 // would differ from one run to the next.
 func dedupeEdges(edges []GraphEdge) []GraphEdge {
-	seen := map[GraphEdge]bool{}
+	index := map[[2]string]int{} // From,To -> position in out
 	out := make([]GraphEdge, 0, len(edges))
 	for _, edge := range edges {
-		if !seen[edge] {
-			seen[edge] = true
-			out = append(out, edge)
+		key := [2]string{edge.From, edge.To}
+		pos, seen := index[key]
+		if !seen {
+			index[key] = len(out)
+			out = append(out, GraphEdge{From: edge.From, To: edge.To})
+			pos = len(out) - 1
 		}
+		out[pos].Links = MergeLinks(out[pos].Links, edge.Links)
+	}
+	for i := range out {
+		slices.SortFunc(out[i].Links, func(a, b EdgeLink) int {
+			return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.To, b.To))
+		})
 	}
 	slices.SortFunc(out, func(a, b GraphEdge) int {
 		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.To, b.To))
 	})
 	return out
+}
+
+// MergeLinks appends the links of from to into, keeping each distinct
+// consumer/producer pair once. dedupeEdges uses it to fold a repeated edge's
+// labels together; a renderer aggregating several edges into one arrow (the
+// module overview) uses it the same way.
+func MergeLinks(into, from []EdgeLink) []EdgeLink {
+	for _, link := range from {
+		if !slices.Contains(into, link) {
+			into = append(into, link)
+		}
+	}
+	return into
 }

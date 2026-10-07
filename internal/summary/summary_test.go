@@ -3,6 +3,7 @@ package summary_test
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -516,5 +517,74 @@ func TestBuildHCL_variables(t *testing.T) {
 				t.Errorf("Variables = %+v, want [%+v]", info.Variables, tt.want)
 			}
 		})
+	}
+}
+
+// Sections is what both renderers print: every source present becomes labelled
+// lines in a fixed order, every source missing becomes its note, and a plan
+// that is not the whole story warns before its numbers.
+func TestSections(t *testing.T) {
+	t.Parallel()
+
+	stateInfo, err := summary.BuildState(fixtures.Sample(t, "Trenta", "state.json"))
+	if err != nil {
+		t.Fatalf("BuildState() unexpected error: %v", err)
+	}
+	stateInfo.Source, stateInfo.Path = "local file", "state.json"
+	planInfo, err := summary.BuildPlan(fixtures.Sample(t, "Trenta", "plan.json"))
+	if err != nil {
+		t.Fatalf("BuildPlan() unexpected error: %v", err)
+	}
+	planInfo.Source, planInfo.Complete = "file", false
+
+	s := &summary.Summary{State: stateInfo, Plan: planInfo, HCLNote: "no configuration"}
+	sections := s.Sections()
+
+	labels := func(sec summary.Section) []string {
+		out := make([]string, 0, len(sec.Lines))
+		for _, line := range sec.Lines {
+			out = append(out, line.Label)
+		}
+		return out
+	}
+	want := []struct {
+		title  string
+		note   string
+		labels []string
+	}{
+		{title: "State", labels: []string{"Source", "Terraform", "Resources", "Providers", "Modules", "Outputs"}},
+		{title: "Plan", labels: []string{"Warning", "Source", "Changes", "Drifted", "Moved", "Outputs"}},
+		{title: "Configuration (HCL)", note: "no configuration"},
+	}
+	if len(sections) != len(want) {
+		t.Fatalf("got %d sections, want %d", len(sections), len(want))
+	}
+	for i, w := range want {
+		got := sections[i]
+		if got.Title != w.title || got.Note != w.note || !slices.Equal(labels(got), w.labels) {
+			t.Errorf("section %d = %q note %q labels %v; want %q, %q, %v", i, got.Title, got.Note, labels(got), w.title, w.note, w.labels)
+		}
+	}
+
+	plan := sections[1]
+	if !plan.Lines[0].Warn || !strings.Contains(plan.Lines[0].Value, "partial plan") {
+		t.Errorf("a partial plan's first line should be its warning, got %+v", plan.Lines[0])
+	}
+	values := map[string]string{}
+	for _, line := range plan.Lines {
+		values[line.Label] = line.Value
+	}
+	for label, want := range map[string]string{
+		"Changes": "3 to add, 6 to change, 1 to destroy, 1 to replace (29 unchanged)",
+		"Drifted": "1 changed outside Terraform — aws_route53_zone.shop",
+		"Moved":   "1 — aws_dynamodb_table.loyalty_cards → module.ordering.aws_dynamodb_table.loyalty_cards",
+		"Outputs": "1 to add — store_count (6 unchanged)",
+	} {
+		if values[label] != want {
+			t.Errorf("%s = %q, want %q", label, values[label], want)
+		}
+	}
+	if got := sections[0].Lines[0].Value; got != "local file (state.json)" {
+		t.Errorf("state Source = %q, want the source with its path", got)
 	}
 }

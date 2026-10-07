@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/myerscode/tiv/internal/console"
+	"github.com/myerscode/tiv/internal/markdown"
 	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/state"
 	"github.com/myerscode/tiv/internal/terraform"
@@ -21,6 +22,7 @@ var (
 	stateChdir    string
 	stateConsole  bool
 	stateBrowser  bool
+	stateMarkdown bool
 )
 
 var stateCmd = &cobra.Command{
@@ -52,10 +54,12 @@ var stateCmd = &cobra.Command{
 			return err
 		}
 
-		if stateConsole {
-			if cmd.Flags().Changed("port") || cmd.Flags().Changed("open") {
-				ui.Debug("ignoring --port and --open; they only apply to the browser report")
-			}
+		switch {
+		case stateMarkdown:
+			noteBrowserFlagsIgnored(cmd)
+			return markdown.State(cmd.OutOrStdout(), report)
+		case stateConsole:
+			noteBrowserFlagsIgnored(cmd)
 			return console.Run(cmd.Context(), report)
 		}
 		return server.Serve(cmd.Context(), report, server.Options{Port: statePort, Open: stateOpen})
@@ -69,7 +73,8 @@ func init() {
 	stateCmd.Flags().StringVar(&stateChdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
 	stateCmd.Flags().BoolVar(&stateConsole, "console", false, "render the report as an interactive terminal UI")
 	stateCmd.Flags().BoolVar(&stateBrowser, "browser", false, "serve the report in the browser (the current default)")
-	stateCmd.MarkFlagsMutuallyExclusive("console", "browser")
+	stateCmd.Flags().BoolVar(&stateMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
+	stateCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown")
 
 	rootCmd.AddCommand(stateCmd)
 }

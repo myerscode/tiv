@@ -91,7 +91,7 @@ func TestBuildPlan_indexedEdges(t *testing.T) {
 				fixtures.Change("aws_subnet.private[0]", noop, values, values),
 				fixtures.Change("aws_subnet.private[1]", create, nil, values),
 			},
-			want: []view.GraphEdge{{From: "aws_subnet.private[1]", To: "aws_vpc.main"}},
+			want: []view.GraphEdge{{From: "aws_subnet.private[1]", To: "aws_vpc.main", Links: []view.EdgeLink{{From: "vpc_id", To: "id"}}}},
 		},
 		{
 			name: "for_each instance referencing an indexed resource reaches its changed instances",
@@ -108,7 +108,7 @@ func TestBuildPlan_indexedEdges(t *testing.T) {
 				fixtures.Change(`aws_route53_record.r["www"]`, create, nil, values),
 			},
 			want: []view.GraphEdge{
-				{From: `aws_route53_record.r["www"]`, To: "aws_subnet.private[0]"},
+				{From: `aws_route53_record.r["www"]`, To: "aws_subnet.private[0]", Links: []view.EdgeLink{{From: "zone_id", To: "id"}}},
 				{From: `aws_route53_record.r["www"]`, To: "aws_subnet.private[1]"},
 			},
 		},
@@ -141,8 +141,8 @@ func TestBuildPlan_indexedEdges(t *testing.T) {
 				fixtures.Change(`module.stores["uptown"].aws_s3_bucket.b`, create, nil, values),
 			},
 			want: []view.GraphEdge{
-				{From: `module.stores["downtown"].aws_s3_bucket.b`, To: "aws_kms_key.data"},
-				{From: `module.stores["uptown"].aws_s3_bucket.b`, To: "aws_kms_key.data"},
+				{From: `module.stores["downtown"].aws_s3_bucket.b`, To: "aws_kms_key.data", Links: []view.EdgeLink{{From: "kms_key_arn", To: "arn"}}},
+				{From: `module.stores["uptown"].aws_s3_bucket.b`, To: "aws_kms_key.data", Links: []view.EdgeLink{{From: "kms_key_arn", To: "arn"}}},
 			},
 		},
 	}
@@ -191,6 +191,55 @@ func TestBuildPlan_indexedModuleWiring(t *testing.T) {
 			t.Errorf("%s wiring = %+v, want %+v", module.Address, module.Wiring, want)
 		}
 	}
+}
+
+// When a source cannot supply attribute labels, the graph says why in
+// LinksNote; when it can, the note is empty.
+func TestGraph_linksNote(t *testing.T) {
+	t.Parallel()
+
+	create := tfjson.Actions{tfjson.ActionCreate}
+	values := map[string]any{"id": "x"}
+
+	t.Run("a plan with configuration carries no note", func(t *testing.T) {
+		t.Parallel()
+		root := &tfjson.ConfigModule{Resources: []*tfjson.ConfigResource{
+			configResource("aws_vpc.main", nil),
+			configResource("aws_subnet.private", map[string]*tfjson.Expression{"vpc_id": refs("aws_vpc.main.id")}),
+		}}
+		report, err := view.BuildPlan(configuredPlan(t, root,
+			fixtures.Change("aws_vpc.main", create, nil, values),
+			fixtures.Change("aws_subnet.private[0]", create, nil, values),
+		), ".")
+		if err != nil {
+			t.Fatalf("BuildPlan() unexpected error: %v", err)
+		}
+		if report.Graph.LinksNote != "" {
+			t.Errorf("note = %q, want none", report.Graph.LinksNote)
+		}
+	})
+
+	t.Run("a plan with no configuration explains the missing dependencies", func(t *testing.T) {
+		t.Parallel()
+		// fixtures.Plan builds a plan with resource changes but no Config.
+		report, err := view.BuildPlan(fixtures.Plan(t,
+			fixtures.Change("aws_vpc.main", create, nil, values),
+		), ".")
+		if err != nil {
+			t.Fatalf("BuildPlan() unexpected error: %v", err)
+		}
+		if !strings.Contains(report.Graph.LinksNote, "no configuration") {
+			t.Errorf("note = %q, want one about the missing configuration", report.Graph.LinksNote)
+		}
+	})
+
+	t.Run("state explains that attributes are not recorded", func(t *testing.T) {
+		t.Parallel()
+		report := fixtures.StateReport(t, "Trenta")
+		if !strings.Contains(report.Graph.LinksNote, "attributes") {
+			t.Errorf("note = %q, want one about unrecorded attributes", report.Graph.LinksNote)
+		}
+	})
 }
 
 func TestBuildState_deterministic(t *testing.T) {

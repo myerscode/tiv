@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/myerscode/tiv/internal/markdown"
 	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/state"
 	"github.com/myerscode/tiv/internal/summary"
 	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
 	"github.com/spf13/cobra"
 )
 
@@ -19,6 +21,7 @@ var (
 	summaryPlanFile  string
 	summaryRunPlan   bool
 	summaryJSON      bool
+	summaryMarkdown  bool
 )
 
 var summaryCmd = &cobra.Command{
@@ -40,21 +43,28 @@ var summaryCmd = &cobra.Command{
 		}
 
 		s := &summary.Summary{}
-		gatherSummaryState(cmd.Context(), cmd, wd, s)
-		gatherSummaryPlan(cmd.Context(), wd, s)
+		stateContent := gatherSummaryState(cmd.Context(), cmd, wd, s)
+		planContent := gatherSummaryPlan(cmd.Context(), wd, s)
 		gatherSummaryHCL(wd, s)
 
 		if s.State == nil && s.Plan == nil && s.HCL == nil {
 			return fmt.Errorf("nothing to summarize:\n  state: %s\n  plan: %s\n  hcl: %s", s.StateNote, s.PlanNote, s.HCLNote)
 		}
 
-		if summaryJSON {
+		switch {
+		case summaryJSON:
 			encoded, err := json.MarshalIndent(s, "", "  ")
 			if err != nil {
 				return err
 			}
-			fmt.Println(string(encoded))
-			return nil
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), string(encoded))
+			return err
+		case summaryMarkdown:
+			overview, err := overviewReport(stateContent, planContent, wd)
+			if err != nil {
+				return err
+			}
+			return markdown.Summary(cmd.OutOrStdout(), s, overview)
 		}
 
 		s.Render()
@@ -62,19 +72,36 @@ var summaryCmd = &cobra.Command{
 	},
 }
 
+// overviewReport builds the report the Markdown summary draws its module
+// overview from: the state when there is one, otherwise the plan, otherwise
+// nothing. It reads the same bytes the summary did, so the two agree.
+func overviewReport(stateContent, planContent []byte, wd string) (*view.Report, error) {
+	switch {
+	case stateContent != nil:
+		return view.BuildState(stateContent, wd)
+	case planContent != nil:
+		return view.BuildPlan(planContent, wd)
+	default:
+		return nil, nil
+	}
+}
+
 func init() {
 	summaryCmd.Flags().StringVar(&summaryStatePath, "state", "", "path to the Terraform state JSON or raw .tfstate file")
 	summaryCmd.Flags().StringVar(&summaryPlanFile, "plan-file", "", "path to a Terraform plan JSON file to include")
 	summaryCmd.Flags().BoolVar(&summaryRunPlan, "plan", false, "run terraform plan and include its changes")
 	summaryCmd.Flags().BoolVar(&summaryJSON, "json", false, "output the summary as JSON")
+	summaryCmd.Flags().BoolVar(&summaryMarkdown, "markdown", false, "output the summary as Markdown with a Mermaid module overview")
 	summaryCmd.MarkFlagsMutuallyExclusive("plan", "plan-file")
+	summaryCmd.MarkFlagsMutuallyExclusive("json", "markdown")
 
 	rootCmd.AddCommand(summaryCmd)
 }
 
 // gatherSummaryState resolves state (flag, default files, then backend via
-// terraform show) and fills the state section or its not-found note.
-func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *summary.Summary) {
+// terraform show) and fills the state section or its not-found note. It
+// returns the canonical state JSON it summarized, nil when there was none.
+func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *summary.Summary) []byte {
 	var content []byte
 	var source, path string
 
@@ -99,7 +126,7 @@ func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *s
 			source = "local file"
 		case explicit:
 			s.StateNote = fmt.Sprintf("state file %s is unusable: %v", path, err)
-			return
+			return nil
 		default:
 			// A leftover local file (e.g. empty after backend migration)
 			// should not block reading through the backend.
@@ -113,12 +140,12 @@ func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *s
 		runner, err := terraform.New(wd)
 		if err != nil {
 			s.StateNote = "not found — no local state file, and terraform is not available to check the backend"
-			return
+			return nil
 		}
 		out, err := runner.ShowState(ctx)
 		if err != nil {
 			s.StateNote = fmt.Sprintf("not found — no local state file, and the backend could not be read: %v", err)
-			return
+			return nil
 		}
 		content = out
 
@@ -132,13 +159,13 @@ func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *s
 	normalized, err := state.Normalize(content)
 	if err != nil {
 		s.StateNote = fmt.Sprintf("found via %s but unusable: %v", source, err)
-		return
+		return nil
 	}
 
 	info, err := summary.BuildState(normalized)
 	if err != nil {
 		s.StateNote = fmt.Sprintf("found via %s but could not be summarized: %v", source, err)
-		return
+		return nil
 	}
 
 	meta := state.Probe(content)
@@ -162,12 +189,14 @@ func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *s
 	}
 
 	s.State = info
+	return normalized
 }
 
 // gatherSummaryPlan includes a plan only when explicitly requested via
 // --plan-file (a saved plan JSON file) or --plan (generated by running
-// terraform plan).
-func gatherSummaryPlan(ctx context.Context, wd string, s *summary.Summary) {
+// terraform plan). It returns the plan JSON it summarized, nil when there was
+// none.
+func gatherSummaryPlan(ctx context.Context, wd string, s *summary.Summary) []byte {
 	var content []byte
 	var source string
 
@@ -176,7 +205,7 @@ func gatherSummaryPlan(ctx context.Context, wd string, s *summary.Summary) {
 		fileContent, err := plan.ReadFile(summaryPlanFile)
 		if err != nil {
 			s.PlanNote = fmt.Sprintf("could not read plan file %s: %v", summaryPlanFile, err)
-			return
+			return nil
 		}
 		content = fileContent
 		source = fmt.Sprintf("file (%s)", summaryPlanFile)
@@ -185,7 +214,7 @@ func gatherSummaryPlan(ctx context.Context, wd string, s *summary.Summary) {
 		runner, err := terraform.New(wd)
 		if err != nil {
 			s.PlanNote = fmt.Sprintf("could not generate plan: %v", err)
-			return
+			return nil
 		}
 		var out []byte
 		err = ui.Spin(ctx, "Running terraform plan…", func(ctx context.Context) error {
@@ -195,28 +224,29 @@ func gatherSummaryPlan(ctx context.Context, wd string, s *summary.Summary) {
 		})
 		if err != nil {
 			s.PlanNote = fmt.Sprintf("could not generate plan: %v", err)
-			return
+			return nil
 		}
 		normalized, err := plan.Normalize(out)
 		if err != nil {
 			s.PlanNote = fmt.Sprintf("generated plan was unusable: %v", err)
-			return
+			return nil
 		}
 		content = normalized
 		source = "generated (terraform plan)"
 
 	default:
 		s.PlanNote = "not requested — use --plan to generate one, or --plan-file <path> to include a saved plan"
-		return
+		return nil
 	}
 
 	info, err := summary.BuildPlan(content)
 	if err != nil {
 		s.PlanNote = fmt.Sprintf("plan could not be summarized: %v", err)
-		return
+		return nil
 	}
 	info.Source = source
 	s.Plan = info
+	return content
 }
 
 // gatherSummaryHCL inspects the Terraform configuration in the working

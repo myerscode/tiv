@@ -80,3 +80,11 @@ func firstExistingFile(paths ...string) string {
 	}
 	return ""
 }
+
+// noteBrowserFlagsIgnored says so when a report that never reaches the browser
+// was given the browser's flags.
+func noteBrowserFlagsIgnored(cmd *cobra.Command) {
+	if cmd.Flags().Changed("port") || cmd.Flags().Changed("open") {
+		ui.Debug("ignoring --port and --open; they only apply to the browser report")
+	}
+}

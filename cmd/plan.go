@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/myerscode/tiv/internal/console"
+	"github.com/myerscode/tiv/internal/markdown"
 	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/terraform"
@@ -23,6 +24,7 @@ var (
 	planVarFiles []string
 	planConsole  bool
 	planBrowser  bool
+	planMarkdown bool
 )
 
 var planCmd = &cobra.Command{
@@ -54,10 +56,12 @@ var planCmd = &cobra.Command{
 			return err
 		}
 
-		if planConsole {
-			if cmd.Flags().Changed("port") || cmd.Flags().Changed("open") {
-				ui.Debug("ignoring --port and --open; they only apply to the browser report")
-			}
+		switch {
+		case planMarkdown:
+			noteBrowserFlagsIgnored(cmd)
+			return markdown.Plan(cmd.OutOrStdout(), report)
+		case planConsole:
+			noteBrowserFlagsIgnored(cmd)
 			return console.Run(cmd.Context(), report)
 		}
 		return server.Serve(cmd.Context(), report, server.Options{Port: planPort, Open: planOpen})
@@ -73,7 +77,8 @@ func init() {
 	planCmd.Flags().StringArrayVar(&planVarFiles, "var-file", nil, "path to a Terraform variable file (repeatable, passed through to terraform plan)")
 	planCmd.Flags().BoolVar(&planConsole, "console", false, "render the report as an interactive terminal UI")
 	planCmd.Flags().BoolVar(&planBrowser, "browser", false, "serve the report in the browser (the current default)")
-	planCmd.MarkFlagsMutuallyExclusive("console", "browser")
+	planCmd.Flags().BoolVar(&planMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
+	planCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown")
 
 	rootCmd.AddCommand(planCmd)
 }
