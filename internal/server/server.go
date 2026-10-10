@@ -29,6 +29,24 @@ var webFS embed.FS
 // DefaultPort is tried first. When taken, a random free port is used.
 const DefaultPort = 4747
 
+// loopbackHost is the only host the report server answers to. Validating the
+// Host header against it stops a DNS-rebinding page from reaching the report
+// through a name that resolves to 127.0.0.1.
+const loopbackHost = "127.0.0.1"
+
+// contentSecurityPolicy locks the report down to its own origin, plus the
+// esm.sh CDN the graph still loads React, React Flow and ELK from. 'unsafe-inline'
+// covers the inline import map and the inline styles React Flow injects; neither
+// can be given a nonce reliably here. Once the graph libraries are vendored and
+// served from /static the esm.sh and 'unsafe-inline' script allowances can go.
+const contentSecurityPolicy = "default-src 'none'; " +
+	"script-src 'self' https://esm.sh 'unsafe-inline'; " +
+	"style-src 'self' https://esm.sh 'unsafe-inline'; " +
+	"connect-src 'self' https://esm.sh; " +
+	"img-src 'self' data:; " +
+	"font-src 'self' data:; " +
+	"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'"
+
 // Options control how the report is served.
 type Options struct {
 	// Port to listen on. 0 means DefaultPort with fallback to random.
@@ -118,6 +136,7 @@ func newEcho(report *view.Report) (*echo.Echo, error) {
 
 	e := echo.New()
 	e.Renderer = &renderer{pages: templates}
+	e.Use(loopbackOnly, secureHeaders)
 
 	e.GET("/", func(c *echo.Context) error {
 		return c.Render(http.StatusOK, report.Kind, report)
@@ -133,6 +152,38 @@ func newEcho(report *view.Report) (*echo.Echo, error) {
 	e.StaticFS("/static", static)
 
 	return e, nil
+}
+
+// loopbackOnly rejects any request whose Host header is not the loopback
+// address. The server binds 127.0.0.1, so a request arriving under another
+// host name was steered here by DNS rebinding; it never reaches the report.
+func loopbackOnly(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		host := c.Request().Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if host != loopbackHost {
+			return c.String(http.StatusBadRequest, "unexpected host")
+		}
+		return next(c)
+	}
+}
+
+// secureHeaders sets the report's response headers. The report is a one-shot
+// local view of possibly sensitive infrastructure data, so it denies framing,
+// MIME sniffing, referrer leakage and cross-origin embedding, caches nothing,
+// and constrains every resource to the report's own origin and the graph CDN.
+func secureHeaders(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		h := c.Response().Header()
+		h.Set("Content-Security-Policy", contentSecurityPolicy)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Cache-Control", "no-store")
+		return next(c)
+	}
 }
 
 // renderer adapts html/template to echo's Renderer interface. Each page

@@ -18,12 +18,23 @@ import (
 // bound and no browser is opened.
 func getAPI(t *testing.T, report *view.Report, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	// The server answers only to the loopback host it binds; a request has to
+	// arrive under that name to reach the report at all.
+	req.Host = "127.0.0.1:4747"
+	return serve(t, report, req)
+}
+
+// serve drives the routed handler with a request directly, so no port is
+// bound and no browser is opened.
+func serve(t *testing.T, report *view.Report, req *http.Request) *httptest.ResponseRecorder {
+	t.Helper()
 	e, err := server.NewEcho(report)
 	if err != nil {
 		t.Fatalf("NewEcho() unexpected error: %v", err)
 	}
 	rec := httptest.NewRecorder()
-	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	e.ServeHTTP(rec, req)
 	return rec
 }
 
