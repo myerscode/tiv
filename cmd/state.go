@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/myerscode/tiv/internal/console"
@@ -40,17 +41,7 @@ var stateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
-		stateContent, err := readState(cmd.Context(), cmd)
-		if err != nil {
-			return err
-		}
-
-		projectPath, err := projectPath(stateChdir)
-		if err != nil {
-			return err
-		}
-
-		report, err := view.BuildState(stateContent, projectPath)
+		report, err := resolveStateReport(cmd.Context(), cmd)
 		if err != nil {
 			return err
 		}
@@ -58,7 +49,7 @@ var stateCmd = &cobra.Command{
 		switch {
 		case stateOutput != "":
 			noteBrowserFlagsIgnored(cmd)
-			return writeHTMLExport(stateOutput, report)
+			return writeReport(stateOutput, report)
 		case stateMarkdown:
 			noteBrowserFlagsIgnored(cmd)
 			return markdown.State(cmd.OutOrStdout(), report)
@@ -78,36 +69,81 @@ func init() {
 	stateCmd.Flags().BoolVar(&stateConsole, "console", false, "render the report as an interactive terminal UI")
 	stateCmd.Flags().BoolVar(&stateBrowser, "browser", false, "serve the report in the browser (the current default)")
 	stateCmd.Flags().BoolVar(&stateMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
-	stateCmd.Flags().StringVarP(&stateOutput, "output", "o", "", "write a self-contained HTML report to this file instead of serving it")
+	stateCmd.Flags().StringVarP(&stateOutput, "output", "o", "", "write the report to this file instead of serving it: .html (self-contained viewer) or .json (saved report, reopen with tiv)")
 	stateCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 
 	rootCmd.AddCommand(stateCmd)
 }
 
-// readState resolves the state source: an explicit --state flag wins, then
-// piped stdin, then default state files in the current directory, and
-// finally running terraform ourselves with an HCL scan as last resort.
-func readState(ctx context.Context, cmd *cobra.Command) ([]byte, error) {
+// resolveStateReport resolves the state source and returns a report: an
+// explicit --state flag wins, then piped stdin, then default state files in the
+// current directory, and finally running terraform ourselves with an HCL scan
+// as last resort. A flag, stdin or default file that holds a saved tiv report
+// is reopened directly instead of being parsed as state; terraform is never run
+// to reopen one.
+func resolveStateReport(ctx context.Context, cmd *cobra.Command) (*view.Report, error) {
+	projectPath, err := projectPath(stateChdir)
+	if err != nil {
+		return nil, err
+	}
+
 	if cmd.Flags().Changed("state") {
 		ui.Debug("reading state from flag", "path", stateFilePath)
-		return state.ReadFile(stateFilePath)
+		raw, err := os.ReadFile(stateFilePath)
+		if err != nil {
+			return nil, fmt.Errorf("reading %s: %w", stateFilePath, err)
+		}
+		return stateReportFromBytes(raw, projectPath)
 	}
 
 	if stdinIsPiped() {
 		ui.Debug("reading state from stdin")
-		return state.Read(os.Stdin)
+		raw, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return nil, fmt.Errorf("reading stdin: %w", err)
+		}
+		return stateReportFromBytes(raw, projectPath)
 	}
 
 	if path := firstExistingFile(state.DefaultFileName, state.RawFileName); path != "" {
 		ui.Debug("reading state from default file", "path", path)
-		content, err := state.ReadFile(path)
-		if err == nil {
-			return content, nil
+		if raw, err := os.ReadFile(path); err == nil {
+			report, err := stateReportFromBytes(raw, projectPath)
+			if err == nil {
+				return report, nil
+			}
+			ui.Warn("Ignoring unusable state file", "path", path, "reason", err)
 		}
-		ui.Warn("Ignoring unusable state file", "path", path, "reason", err)
 	}
 
-	return executeState(ctx)
+	content, err := executeState(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return view.BuildState(content, projectPath)
+}
+
+// stateReportFromBytes reopens a saved tiv report when raw holds one, or else
+// normalizes raw as state (JSON or raw terraform.tfstate) and builds a report
+// from it. A saved report of the wrong kind is refused, naming the command
+// that opens it.
+func stateReportFromBytes(raw []byte, projectPath string) (*view.Report, error) {
+	if view.IsArtifact(raw) {
+		ui.Debug("reopening saved report")
+		report, err := view.ReadArtifact(raw)
+		if err != nil {
+			return nil, err
+		}
+		if report.Kind != "state" {
+			return nil, fmt.Errorf("this is a saved %s report; open it with tiv %s", report.Kind, report.Kind)
+		}
+		return report, nil
+	}
+	normalized, err := state.Normalize(raw)
+	if err != nil {
+		return nil, err
+	}
+	return view.BuildState(normalized, projectPath)
 }
 
 // executeState reads state by running terraform show, falling back to

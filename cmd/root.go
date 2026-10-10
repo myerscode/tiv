@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,25 +93,38 @@ func noteBrowserFlagsIgnored(cmd *cobra.Command) {
 	}
 }
 
-// writeHTMLExport writes a self-contained HTML report to path. The only
-// accepted extension is .html, so a mistyped format is refused instead of
-// writing an unopenable file.
-func writeHTMLExport(path string, report *view.Report) error {
-	if ext := strings.ToLower(filepath.Ext(path)); ext != ".html" && ext != ".htm" {
-		return fmt.Errorf("output %q must end in .html", path)
+// writeReport writes report to path, choosing the format from the extension:
+// .html (or .htm) writes a self-contained HTML report, .json writes a saved
+// report artifact that reopens later without the original plan or state. Any
+// other extension is refused, naming the two it accepts, rather than writing a
+// file nothing can read back.
+func writeReport(path string, report *view.Report) error {
+	ext := strings.ToLower(filepath.Ext(path))
+
+	var write func(io.Writer) error
+	var note string
+	switch ext {
+	case ".html", ".htm":
+		write = func(w io.Writer) error { return server.Export(w, report) }
+		note = "Wrote self-contained HTML report"
+	case ".json":
+		write = func(w io.Writer) error { return view.WriteArtifact(w, report) }
+		note = "Wrote saved report; reopen it with tiv " + report.Kind
+	default:
+		return fmt.Errorf("output %q must end in .html or .json", path)
 	}
 
 	file, err := os.Create(path)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", path, err)
 	}
-	if err := server.Export(file, report); err != nil {
+	if err := write(file); err != nil {
 		_ = file.Close()
 		return err
 	}
 	if err := file.Close(); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
-	ui.Info("Wrote self-contained HTML report", "path", path)
+	ui.Info(note, "path", path)
 	return nil
 }

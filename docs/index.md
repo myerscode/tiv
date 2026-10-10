@@ -72,6 +72,10 @@ instead of serving it. The file embeds the report and the viewer, opens straight
 disk, and makes no network request, so you can attach it to a pull request or share it.
 It still contains your infrastructure names and topology, so review it before sending it on.
 
+Pass `-o report.json` instead to save the report itself. The saved file reopens in the
+viewer with `tiv plan report.json` or `tiv state report.json` without re-running
+terraform, and carries only the display data the report already shows.
+
 ## Global flags
 
 Available on every command:

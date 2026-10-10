@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/myerscode/tiv/internal/console"
@@ -42,17 +43,7 @@ var planCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
-		planContent, err := readPlan(cmd.Context(), cmd)
-		if err != nil {
-			return err
-		}
-
-		projectPath, err := projectPath(planChdir)
-		if err != nil {
-			return err
-		}
-
-		report, err := view.BuildPlan(planContent, projectPath)
+		report, err := resolvePlanReport(cmd.Context(), cmd)
 		if err != nil {
 			return err
 		}
@@ -60,7 +51,7 @@ var planCmd = &cobra.Command{
 		switch {
 		case planOutput != "":
 			noteBrowserFlagsIgnored(cmd)
-			return writeHTMLExport(planOutput, report)
+			return writeReport(planOutput, report)
 		case planMarkdown:
 			noteBrowserFlagsIgnored(cmd)
 			return markdown.Plan(cmd.OutOrStdout(), report)
@@ -82,33 +73,50 @@ func init() {
 	planCmd.Flags().BoolVar(&planConsole, "console", false, "render the report as an interactive terminal UI")
 	planCmd.Flags().BoolVar(&planBrowser, "browser", false, "serve the report in the browser (the current default)")
 	planCmd.Flags().BoolVar(&planMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
-	planCmd.Flags().StringVarP(&planOutput, "output", "o", "", "write a self-contained HTML report to this file instead of serving it")
+	planCmd.Flags().StringVarP(&planOutput, "output", "o", "", "write the report to this file instead of serving it: .html (self-contained viewer) or .json (saved report, reopen with tiv)")
 	planCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 
 	rootCmd.AddCommand(planCmd)
 }
 
-// readPlan resolves the plan source: an explicit --plan flag wins, then
-// piped stdin, then the default plan file in the current directory, and
-// finally running terraform ourselves.
-func readPlan(ctx context.Context, cmd *cobra.Command) ([]byte, error) {
+// resolvePlanReport resolves the plan source and returns a report: an explicit
+// --plan flag wins, then piped stdin, then the default plan file in the current
+// directory, and finally running terraform ourselves. A flag, stdin or default
+// file that holds a saved tiv report is reopened directly instead of being
+// parsed as a plan; terraform is never run to reopen one.
+func resolvePlanReport(ctx context.Context, cmd *cobra.Command) (*view.Report, error) {
+	projectPath, err := projectPath(planChdir)
+	if err != nil {
+		return nil, err
+	}
+
 	if cmd.Flags().Changed("plan") {
 		ui.Debug("reading plan from flag", "path", planFilePath)
-		return plan.ReadFile(planFilePath)
+		raw, err := os.ReadFile(planFilePath)
+		if err != nil {
+			return nil, fmt.Errorf("reading %s: %w", planFilePath, err)
+		}
+		return planReportFromBytes(raw, projectPath)
 	}
 
 	if stdinIsPiped() {
 		ui.Debug("reading plan from stdin")
-		return plan.Read(os.Stdin)
+		raw, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return nil, fmt.Errorf("reading stdin: %w", err)
+		}
+		return planReportFromBytes(raw, projectPath)
 	}
 
 	if path := firstExistingFile(plan.DefaultFileName); path != "" {
 		ui.Debug("reading plan from default file", "path", path)
-		content, err := plan.ReadFile(path)
-		if err == nil {
-			return content, nil
+		if raw, err := os.ReadFile(path); err == nil {
+			report, err := planReportFromBytes(raw, projectPath)
+			if err == nil {
+				return report, nil
+			}
+			ui.Warn("Ignoring unusable plan file", "path", path, "reason", err)
 		}
-		ui.Warn("Ignoring unusable plan file", "path", path, "reason", err)
 	}
 
 	runner, err := terraform.New(planChdir)
@@ -126,5 +134,31 @@ func readPlan(ctx context.Context, cmd *cobra.Command) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return plan.Normalize(content)
+	normalized, err := plan.Normalize(content)
+	if err != nil {
+		return nil, err
+	}
+	return view.BuildPlan(normalized, projectPath)
+}
+
+// planReportFromBytes reopens a saved tiv report when raw holds one, or else
+// normalizes raw as plan JSON and builds a report from it. A saved report of
+// the wrong kind is refused, naming the command that opens it.
+func planReportFromBytes(raw []byte, projectPath string) (*view.Report, error) {
+	if view.IsArtifact(raw) {
+		ui.Debug("reopening saved report")
+		report, err := view.ReadArtifact(raw)
+		if err != nil {
+			return nil, err
+		}
+		if report.Kind != "plan" {
+			return nil, fmt.Errorf("this is a saved %s report; open it with tiv %s", report.Kind, report.Kind)
+		}
+		return report, nil
+	}
+	normalized, err := plan.Normalize(raw)
+	if err != nil {
+		return nil, err
+	}
+	return view.BuildPlan(normalized, projectPath)
 }
