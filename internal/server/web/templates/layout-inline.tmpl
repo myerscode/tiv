@@ -1,0 +1,28 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tiv · {{.Kind}} report</title>
+  <style>{{.Assets.XYFlowCSS}}</style>
+  <style>{{.Assets.AppCSS}}</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">tiv<span class="brand-sub">Terraform Infrastructure Viewer</span></div>
+    <span class="kind kind-{{.Kind}}">{{.Kind}}</span>
+    <div class="meta">
+      {{if .TerraformVersion}}<span class="meta-item">terraform {{.TerraformVersion}}</span>{{end}}
+      <span class="meta-item mono">{{.ProjectPath}}</span>
+      <span class="meta-item">{{.GeneratedAt.Format "2006-01-02 15:04"}}</span>
+    </div>
+  </header>
+  <main>
+    {{template "content" .}}
+  </main>
+  <script type="application/json" id="tiv-data">{{json .Report}}</script>
+  <script>{{.Assets.GraphJS}}</script>
+  <script>{{.Assets.AppJS}}</script>
+</body>
+</html>
+{{end}}

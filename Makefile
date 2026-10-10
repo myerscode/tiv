@@ -18,7 +18,7 @@ TAPES := $(filter-out vhs/settings.tape vhs/project.tape,$(wildcard vhs/*.tape))
 
 # Every sample's iac/ directory, each a standalone Terraform root module.
 IAC_DIRS := $(wildcard samples/*/iac)
-.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean iac-fmt iac-fmt-check iac-validate iac-check
+.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean iac-fmt iac-fmt-check iac-validate iac-check vendor-graph
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [SAMPLE=Trenta KIND=plan|state PORT=4747]\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -28,6 +28,8 @@ build: ## Build the tiv binary into ./tiv
 
 install: ## Install tiv into $(go env GOBIN)
 	go install .
+vendor-graph: ## Rebuild the embedded offline graph bundle (needs node; network on first run)
+	cd scripts/vendor-graph && npm install && node build.mjs
 
 test: ## Run the test suite with the race detector
 	go test -race -count=1 ./...

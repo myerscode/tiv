@@ -9,8 +9,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/ui"
+	"github.com/myerscode/tiv/internal/view"
 	"github.com/spf13/cobra"
 )
 
@@ -87,4 +90,27 @@ func noteBrowserFlagsIgnored(cmd *cobra.Command) {
 	if cmd.Flags().Changed("port") || cmd.Flags().Changed("open") {
 		ui.Debug("ignoring --port and --open; they only apply to the browser report")
 	}
+}
+
+// writeHTMLExport writes a self-contained HTML report to path. The only
+// accepted extension is .html, so a mistyped format is refused instead of
+// writing an unopenable file.
+func writeHTMLExport(path string, report *view.Report) error {
+	if ext := strings.ToLower(filepath.Ext(path)); ext != ".html" && ext != ".htm" {
+		return fmt.Errorf("output %q must end in .html", path)
+	}
+
+	file, err := os.Create(path)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", path, err)
+	}
+	if err := server.Export(file, report); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("writing %s: %w", path, err)
+	}
+	ui.Info("Wrote self-contained HTML report", "path", path)
+	return nil
 }

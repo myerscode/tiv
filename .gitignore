@@ -6,3 +6,6 @@ tiv
 *.tfstate
 *.tfstate.*
 crash.log
+
+# Build-only dependencies for the embedded graph bundle (scripts/vendor-graph)
+scripts/vendor-graph/node_modules/

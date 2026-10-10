@@ -64,7 +64,13 @@ When tiv reaches step 4 it shows a spinner while terraform works. Ctrl+C cancels
 - Your browser opens automatically. Pass `--open=false` to skip that and open the printed URL yourself.
 - The server runs until you press Ctrl+C.
 
-The graph needs internet access on first view: the rendering libraries load from a CDN.
+The report runs entirely offline: the graph's rendering libraries are bundled into the
+binary, so nothing is fetched from the network.
+
+Pass `-o report.html` to `plan` or `state` to write a single self-contained HTML file
+instead of serving it. The file embeds the report and the viewer, opens straight from
+disk, and makes no network request, so you can attach it to a pull request or share it.
+It still contains your infrastructure names and topology, so review it before sending it on.
 
 ## Global flags
 

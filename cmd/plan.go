@@ -25,6 +25,7 @@ var (
 	planConsole  bool
 	planBrowser  bool
 	planMarkdown bool
+	planOutput   string
 )
 
 var planCmd = &cobra.Command{
@@ -57,6 +58,9 @@ var planCmd = &cobra.Command{
 		}
 
 		switch {
+		case planOutput != "":
+			noteBrowserFlagsIgnored(cmd)
+			return writeHTMLExport(planOutput, report)
 		case planMarkdown:
 			noteBrowserFlagsIgnored(cmd)
 			return markdown.Plan(cmd.OutOrStdout(), report)
@@ -78,7 +82,8 @@ func init() {
 	planCmd.Flags().BoolVar(&planConsole, "console", false, "render the report as an interactive terminal UI")
 	planCmd.Flags().BoolVar(&planBrowser, "browser", false, "serve the report in the browser (the current default)")
 	planCmd.Flags().BoolVar(&planMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
-	planCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown")
+	planCmd.Flags().StringVarP(&planOutput, "output", "o", "", "write a self-contained HTML report to this file instead of serving it")
+	planCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 
 	rootCmd.AddCommand(planCmd)
 }

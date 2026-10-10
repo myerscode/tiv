@@ -66,11 +66,14 @@ func TestServer_cspConstrainsResources(t *testing.T) {
 		}
 	}
 
-	// The graph still loads its libraries from the CDN, so the policy has to
-	// allow that one origin for scripts; the report's own origin covers the
-	// rest. A client fetches the report payload from the same origin.
-	if !strings.Contains(csp, "script-src 'self' https://esm.sh") {
-		t.Errorf("CSP does not permit the graph CDN for scripts:\n%s", csp)
+	// Scripts come only from the report's own origin: the graph libraries are
+	// bundled and served from /static, with no CDN and no inline script. A
+	// client fetches the report payload from the same origin too.
+	if !strings.Contains(csp, "script-src 'self'") {
+		t.Errorf("CSP does not confine scripts to the report origin:\n%s", csp)
+	}
+	if strings.Contains(csp, "esm.sh") {
+		t.Errorf("CSP still allows the CDN after bundling:\n%s", csp)
 	}
 	if !strings.Contains(csp, "connect-src 'self'") {
 		t.Errorf("CSP does not permit same-origin fetches:\n%s", csp)

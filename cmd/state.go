@@ -23,6 +23,7 @@ var (
 	stateConsole  bool
 	stateBrowser  bool
 	stateMarkdown bool
+	stateOutput   string
 )
 
 var stateCmd = &cobra.Command{
@@ -55,6 +56,9 @@ var stateCmd = &cobra.Command{
 		}
 
 		switch {
+		case stateOutput != "":
+			noteBrowserFlagsIgnored(cmd)
+			return writeHTMLExport(stateOutput, report)
 		case stateMarkdown:
 			noteBrowserFlagsIgnored(cmd)
 			return markdown.State(cmd.OutOrStdout(), report)
@@ -74,7 +78,8 @@ func init() {
 	stateCmd.Flags().BoolVar(&stateConsole, "console", false, "render the report as an interactive terminal UI")
 	stateCmd.Flags().BoolVar(&stateBrowser, "browser", false, "serve the report in the browser (the current default)")
 	stateCmd.Flags().BoolVar(&stateMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
-	stateCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown")
+	stateCmd.Flags().StringVarP(&stateOutput, "output", "o", "", "write a self-contained HTML report to this file instead of serving it")
+	stateCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 
 	rootCmd.AddCommand(stateCmd)
 }

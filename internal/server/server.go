@@ -34,15 +34,14 @@ const DefaultPort = 4747
 // through a name that resolves to 127.0.0.1.
 const loopbackHost = "127.0.0.1"
 
-// contentSecurityPolicy locks the report down to its own origin, plus the
-// esm.sh CDN the graph still loads React, React Flow and ELK from. 'unsafe-inline'
-// covers the inline import map and the inline styles React Flow injects; neither
-// can be given a nonce reliably here. Once the graph libraries are vendored and
-// served from /static the esm.sh and 'unsafe-inline' script allowances can go.
+// contentSecurityPolicy locks the report down to its own origin. The graph
+// libraries are bundled and served from /static, so scripts need no CDN and no
+// inline allowance. 'unsafe-inline' remains only for styles, which React Flow
+// injects inline and cannot be given a nonce here.
 const contentSecurityPolicy = "default-src 'none'; " +
-	"script-src 'self' https://esm.sh 'unsafe-inline'; " +
-	"style-src 'self' https://esm.sh 'unsafe-inline'; " +
-	"connect-src 'self' https://esm.sh; " +
+	"script-src 'self'; " +
+	"style-src 'self' 'unsafe-inline'; " +
+	"connect-src 'self'; " +
 	"img-src 'self' data:; " +
 	"font-src 'self' data:; " +
 	"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'"
