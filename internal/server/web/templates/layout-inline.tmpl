@@ -20,6 +20,12 @@
   <main>
     {{template "content" .}}
   </main>
+  <footer class="site-footer">
+    <details>
+      <summary>The graph is built with open-source software; third-party notices</summary>
+      <pre class="notices">{{.Assets.Notices}}</pre>
+    </details>
+  </footer>
   <script type="application/json" id="tiv-data">{{json .Report}}</script>
   <script>{{.Assets.GraphJS}}</script>
   <script>{{.Assets.AppJS}}</script>

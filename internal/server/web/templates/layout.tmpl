@@ -20,6 +20,10 @@
   <main>
     {{template "content" .}}
   </main>
+  <footer class="site-footer">
+    The graph is built with open-source software;
+    <a href="/static/THIRD_PARTY_NOTICES.txt">third-party notices</a>.
+  </footer>
   <script type="application/json" id="tiv-data">{{json .}}</script>
   <script src="/static/graph.bundle.js" defer></script>
   <script src="/static/app.js" defer></script>

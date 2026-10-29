@@ -108,3 +108,17 @@ func TestServer_rejectsNonLoopbackHost(t *testing.T) {
 		})
 	}
 }
+
+func TestServer_servesThirdPartyNotices(t *testing.T) {
+	t.Parallel()
+
+	report := fixtures.PlanReport(t, "Short")
+	page := serve(t, report, loopbackRequest("/"))
+	if !strings.Contains(page.Body.String(), `href="/static/THIRD_PARTY_NOTICES.txt"`) {
+		t.Error("the report does not link to the third-party notices")
+	}
+	notices := serve(t, report, loopbackRequest("/static/THIRD_PARTY_NOTICES.txt"))
+	if notices.Code != http.StatusOK || !strings.Contains(notices.Body.String(), "elkjs") {
+		t.Errorf("GET notices = %d, body missing elkjs", notices.Code)
+	}
+}

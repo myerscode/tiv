@@ -51,6 +51,8 @@ type inlineAssets struct {
 	XYFlowCSS template.CSS
 	GraphJS   template.JS
 	AppJS     template.JS
+	// Notices is plain text, escaped into the page like any other value.
+	Notices string
 }
 
 // readInlineAssets loads the stylesheets and scripts the export inlines from
@@ -82,11 +84,16 @@ func readInlineAssets() (inlineAssets, error) {
 	if err != nil {
 		return inlineAssets{}, err
 	}
+	notices, err := read("THIRD_PARTY_NOTICES.txt")
+	if err != nil {
+		return inlineAssets{}, err
+	}
 
 	return inlineAssets{
 		AppCSS:    template.CSS(appCSS),
 		XYFlowCSS: template.CSS(xyflowCSS),
 		GraphJS:   template.JS(graphJS),
 		AppJS:     template.JS(appJS),
+		Notices:   string(notices),
 	}, nil
 }
