@@ -1,6 +1,7 @@
 package view
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -45,9 +46,17 @@ func WriteArtifact(w io.Writer, report *Report) error {
 	return nil
 }
 
+// formatKey is the envelope key that marks a saved tiv report.
+var formatKey = []byte(`"tiv_format"`)
+
 // IsArtifact reports whether data looks like a saved tiv report rather than a
-// raw plan or state export, so input resolution can reopen one directly.
+// raw plan or state export, so input resolution can reopen one directly. A
+// plan or state export almost never contains the key at all, so a byte scan
+// settles the common case without parsing the document.
 func IsArtifact(data []byte) bool {
+	if !bytes.Contains(data, formatKey) {
+		return false
+	}
 	var probe struct {
 		Format string `json:"tiv_format"`
 	}
