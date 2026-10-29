@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/labstack/echo/v5"
@@ -128,13 +129,13 @@ func listen(port int) (net.Listener, error) {
 // newEcho builds the echo instance with renderer, routes, and embedded
 // static assets.
 func newEcho(report *view.Report) (*echo.Echo, error) {
-	templates, err := parseTemplates()
+	pages, err := templates()
 	if err != nil {
 		return nil, err
 	}
 
 	e := echo.New()
-	e.Renderer = &renderer{pages: templates}
+	e.Renderer = &renderer{pages: pages}
 	// secureHeaders runs first so a rejected request carries them too.
 	e.Use(secureHeaders, loopbackOnly)
 
@@ -208,6 +209,11 @@ func (r *renderer) Render(_ *echo.Context, w io.Writer, name string, data any) e
 	}
 	return page.ExecuteTemplate(w, "layout", data)
 }
+
+// templates is the parsed template set per page. The templates are embedded
+// and never change, so they are parsed once and shared; a parsed html/template
+// is safe to execute concurrently.
+var templates = sync.OnceValues(parseTemplates)
 
 // parseTemplates loads a template set per page from the embedded files.
 func parseTemplates() (map[string]*template.Template, error) {
