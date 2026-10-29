@@ -88,3 +88,38 @@ func between(t *testing.T, s, start, end string) string {
 	}
 	return rest[:j]
 }
+
+func TestExport_carriesThirdPartyNotices(t *testing.T) {
+	t.Parallel()
+
+	// The export redistributes the bundled graph libraries, so it has to carry
+	// their licenses itself: it is opened from disk, where no link resolves.
+	var buf bytes.Buffer
+	if err := server.Export(&buf, fixtures.StateReport(t, "Short")); err != nil {
+		t.Fatalf("Export() error: %v", err)
+	}
+	html := buf.String()
+	for _, want := range []string{"elkjs", "Eclipse Public License", "react-dom", "MIT License", "d3-zoom"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("export notices do not mention %q", want)
+		}
+	}
+}
+
+func TestExport_inlinedScriptsCannotCloseTheirTag(t *testing.T) {
+	t.Parallel()
+
+	// The scripts are inlined verbatim, so a literal "</script" inside one
+	// would end its element early and break the page. A rebuilt bundle that
+	// contains one has to fail here rather than in a reader's browser. Each
+	// inlined file is checked whole, before it is wrapped in a tag.
+	for _, name := range []string{"graph.bundle.js", "app.js"} {
+		body, err := server.StaticFile(name)
+		if err != nil {
+			t.Fatalf("reading %s: %v", name, err)
+		}
+		if strings.Contains(strings.ToLower(string(body)), "</script") {
+			t.Errorf("%s contains a closing script tag and cannot be inlined", name)
+		}
+	}
+}

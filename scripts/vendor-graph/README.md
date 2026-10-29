@@ -13,7 +13,7 @@ script is run only to update the pinned versions in `package.json`.
 ```sh
 make vendor-graph        # from the repo root
 # or:
-npm install && node build.mjs
+npm ci && node build.mjs
 ```
 
 `node_modules/` here is build-only and git-ignored.
