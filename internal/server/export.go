@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"sync"
 
 	"github.com/myerscode/tiv/internal/view"
 )
@@ -15,7 +16,7 @@ import (
 // infrastructure names and topology the served report does; treat it as a
 // shareable artifact and review it before sending it on.
 func Export(w io.Writer, report *view.Report) error {
-	pages, err := parseTemplates()
+	pages, err := templates()
 	if err != nil {
 		return err
 	}
@@ -24,7 +25,7 @@ func Export(w io.Writer, report *view.Report) error {
 		return fmt.Errorf("unknown report kind %q", report.Kind)
 	}
 
-	assets, err := readInlineAssets()
+	assets, err := inlined()
 	if err != nil {
 		return err
 	}
@@ -49,6 +50,9 @@ type inlineAssets struct {
 	// Notices is plain text, escaped into the page like any other value.
 	Notices string
 }
+
+// inlined is the export's inlined assets, read from the embedded files once.
+var inlined = sync.OnceValues(readInlineAssets)
 
 // readInlineAssets loads the stylesheets and scripts the export inlines from
 // the embedded files. The graph script is the bundled, self-contained build.
