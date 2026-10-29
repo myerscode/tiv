@@ -41,3 +41,19 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.14.0
+
+  graph-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: scripts/vendor-graph/.nvmrc
+          cache: npm
+          cache-dependency-path: scripts/vendor-graph/package-lock.json
+
+      - name: Check the graph bundle matches its source
+        run: make vendor-graph-check

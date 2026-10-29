@@ -122,3 +122,14 @@ func TestServer_servesThirdPartyNotices(t *testing.T) {
 		t.Errorf("GET notices = %d, body missing elkjs", notices.Code)
 	}
 }
+
+func TestServer_doesNotServeGraphSource(t *testing.T) {
+	t.Parallel()
+
+	// Only the bundle runs in the page; its unbundled source lives outside the
+	// embedded tree and must not be reachable from the report.
+	rec := serve(t, fixtures.PlanReport(t, "Short"), loopbackRequest("/static/graph.js"))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("GET /static/graph.js = %d, want 404", rec.Code)
+	}
+}
