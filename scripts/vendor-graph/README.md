@@ -1,19 +1,22 @@
 # vendor-graph
 
-One-time bundler for the self-contained graph assets tiv embeds, so the browser
-report — served or exported with `tiv plan -o report.html` — needs no CDN and
+Source and bundler for the self-contained graph tiv embeds, so the browser
+report, served or exported with `tiv plan -o report.html`, needs no CDN and
 makes no network request.
 
-`build.mjs` bundles `internal/server/web/static/graph.js` and everything it
-imports (React, React DOM, `@xyflow/react`, elkjs) into one minified IIFE at
-`internal/server/web/static/graph.bundle.js`, and copies the React Flow
-stylesheet to `internal/server/web/static/xyflow.css`. Both are committed; this
-script is run only to update the pinned versions in `package.json`.
+`graph.js` is the graph's source. `build.mjs` bundles it with everything it
+imports (React, React DOM, `@xyflow/react`, elkjs and their dependencies) into
+one minified IIFE at `internal/server/web/static/graph.bundle.js`, copies the
+React Flow stylesheet to `internal/server/web/static/xyflow.css`, and writes
+`THIRD_PARTY_NOTICES.txt` from the license of every bundled package.
+
+The outputs are committed. Rebuild them after changing `graph.js` or the pinned
+versions in `package.json`; CI fails when they do not match a fresh build.
 
 ```sh
-make vendor-graph        # from the repo root
-# or:
-npm ci && node build.mjs
+make vendor-graph        # rebuild, from the repo root
+make vendor-graph-check  # rebuild and fail on any difference, as CI does
 ```
 
-`node_modules/` here is build-only and git-ignored.
+The Node major version is pinned in `.nvmrc`. `node_modules/` is build-only and
+git-ignored.

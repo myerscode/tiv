@@ -4,7 +4,7 @@
 // and refreshes the repository's THIRD_PARTY_NOTICES.txt. Re-run after changing
 // graph.js or the pinned versions in package.json.
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,34 +12,25 @@ const here = dirname(fileURLToPath(import.meta.url));
 const staticDir = resolve(here, "../../internal/server/web/static");
 mkdirSync(staticDir, { recursive: true });
 
-// esbuild resolves a file's bare imports (react, @xyflow/react, …) from that
-// file's own directory. graph.js lives in the Go tree, which has no
-// node_modules, so bundle a copy placed beside this script's node_modules and
-// write the result into the static dir.
-const entry = resolve(here, "graph.entry.js");
-writeFileSync(entry, readFileSync(resolve(staticDir, "graph.js")));
-let metafile;
-try {
-  const result = await build({
-    entryPoints: [entry],
-    bundle: true,
-    format: "iife",
-    target: "es2022",
-    minify: true,
-    // Licenses travel in THIRD_PARTY_NOTICES.txt, which the export and the
-    // server carry, rather than as comments scattered through the bundle.
-    legalComments: "none",
-    metafile: true,
-    define: { "process.env.NODE_ENV": '"production"' },
-    // Use ELK's self-contained browser bundle; the default entry pulls in a
-    // Node-only web-worker require the browser build does not need.
-    alias: { elkjs: resolve(here, "node_modules/elkjs/lib/elk.bundled.js") },
-    outfile: resolve(staticDir, "graph.bundle.js"),
-  });
-  metafile = result.metafile;
-} finally {
-  rmSync(entry, { force: true });
-}
+// graph.js is the graph's source. It sits beside node_modules, so esbuild
+// resolves its imports directly; only the bundle is embedded in the binary.
+const result = await build({
+  entryPoints: [resolve(here, "graph.js")],
+  bundle: true,
+  format: "iife",
+  target: "es2022",
+  minify: true,
+  // Licenses travel in THIRD_PARTY_NOTICES.txt, which the export and the
+  // server carry, rather than as comments scattered through the bundle.
+  legalComments: "none",
+  metafile: true,
+  define: { "process.env.NODE_ENV": '"production"' },
+  // Use ELK's self-contained browser bundle; the default entry pulls in a
+  // Node-only web-worker require the browser build does not need.
+  alias: { elkjs: resolve(here, "node_modules/elkjs/lib/elk.bundled.js") },
+  outfile: resolve(staticDir, "graph.bundle.js"),
+});
+const { metafile } = result;
 
 // The React Flow stylesheet, copied verbatim so the template can inline or
 // link it from our own origin instead of the CDN.
