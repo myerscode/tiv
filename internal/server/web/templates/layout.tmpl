@@ -4,8 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tiv · {{.Kind}} report</title>
+{{- with .Assets}}
+  <style>{{.XYFlowCSS}}</style>
+  <style>{{.AppCSS}}</style>
+{{- else}}
   <link rel="stylesheet" href="/static/xyflow.css">
   <link rel="stylesheet" href="/static/app.css">
+{{- end}}
 </head>
 <body>
   <header class="topbar">
@@ -21,12 +26,24 @@
     {{template "content" .}}
   </main>
   <footer class="site-footer">
+{{- with .Assets}}
+    <details>
+      <summary>The graph is built with open-source software; third-party notices</summary>
+      <pre class="notices">{{.Notices}}</pre>
+    </details>
+{{- else}}
     The graph is built with open-source software;
     <a href="/static/THIRD_PARTY_NOTICES.txt">third-party notices</a>.
+{{- end}}
   </footer>
-  <script type="application/json" id="tiv-data">{{json .}}</script>
+  <script type="application/json" id="tiv-data">{{json .Report}}</script>
+{{- with .Assets}}
+  <script>{{.GraphJS}}</script>
+  <script>{{.AppJS}}</script>
+{{- else}}
   <script src="/static/graph.bundle.js" defer></script>
   <script src="/static/app.js" defer></script>
+{{- end}}
 </body>
 </html>
 {{end}}
