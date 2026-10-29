@@ -133,3 +133,31 @@ func TestServer_doesNotServeGraphSource(t *testing.T) {
 		t.Errorf("GET /static/graph.js = %d, want 404", rec.Code)
 	}
 }
+
+func TestServer_securityHeadersOnErrorResponses(t *testing.T) {
+	t.Parallel()
+
+	report := fixtures.PlanReport(t, "Short")
+	tests := []struct {
+		name, method, host, path string
+		want                     int
+	}{
+		{name: "rejected host", method: http.MethodGet, host: "evil.example", path: "/", want: http.StatusBadRequest},
+		{name: "unknown route", method: http.MethodGet, host: "127.0.0.1", path: "/nope", want: http.StatusNotFound},
+		{name: "wrong method", method: http.MethodPost, host: "127.0.0.1", path: "/api/report", want: http.StatusMethodNotAllowed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			req := httptest.NewRequest(tt.method, tt.path, nil)
+			req.Host = tt.host
+			rec := serve(t, report, req)
+			if rec.Code != tt.want {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.want)
+			}
+			if rec.Header().Get("Content-Security-Policy") == "" || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+				t.Error("error response is missing the security headers")
+			}
+		})
+	}
+}
