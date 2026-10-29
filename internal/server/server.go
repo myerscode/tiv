@@ -135,7 +135,8 @@ func newEcho(report *view.Report) (*echo.Echo, error) {
 
 	e := echo.New()
 	e.Renderer = &renderer{pages: templates}
-	e.Use(loopbackOnly, secureHeaders)
+	// secureHeaders runs first so a rejected request carries them too.
+	e.Use(secureHeaders, loopbackOnly)
 
 	e.GET("/", func(c *echo.Context) error {
 		return c.Render(http.StatusOK, report.Kind, report)
