@@ -125,6 +125,8 @@ func TestIsArtifact(t *testing.T) {
 		{name: "raw tfstate", data: `{"version":4,"lineage":"abc"}`, want: false},
 		{name: "not json", data: `nonsense`, want: false},
 		{name: "empty object", data: `{}`, want: false},
+		{name: "key only inside a value", data: `{"format_version":"1.0","values":{"note":"\"tiv_format\""}}`, want: false},
+		{name: "key nested, not top level", data: `{"values":{"tiv_format":"1"}}`, want: false},
 	}
 
 	for _, tt := range tests {
