@@ -15,11 +15,11 @@ import (
 // infrastructure names and topology the served report does; treat it as a
 // shareable artifact and review it before sending it on.
 func Export(w io.Writer, report *view.Report) error {
-	pages, err := parsePages("web/templates/layout-inline.tmpl", "HTML export")
+	pages, err := parseTemplates()
 	if err != nil {
 		return err
 	}
-	page, ok := pages[report.Kind]
+	set, ok := pages[report.Kind]
 	if !ok {
 		return fmt.Errorf("unknown report kind %q", report.Kind)
 	}
@@ -29,13 +29,8 @@ func Export(w io.Writer, report *view.Report) error {
 		return err
 	}
 
-	data := struct {
-		*view.Report
-		Assets inlineAssets
-	}{Report: report, Assets: assets}
-
 	var buf bytes.Buffer
-	if err := page.ExecuteTemplate(&buf, "layout", data); err != nil {
+	if err := set.ExecuteTemplate(&buf, "layout", page{Report: report, Assets: &assets}); err != nil {
 		return fmt.Errorf("rendering %s HTML export: %w", report.Kind, err)
 	}
 	if _, err := w.Write(buf.Bytes()); err != nil {
