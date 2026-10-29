@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -48,6 +49,46 @@ func TestArtifact_roundTrip(t *testing.T) {
 					if got.State == nil || got.Plan != nil {
 						t.Errorf("reopened report is not a state")
 					}
+				}
+			})
+		}
+	}
+}
+
+func TestArtifact_reopensEverythingTheConsoleReads(t *testing.T) {
+	t.Parallel()
+
+	// The console reads data the browser payload omits: the resources a plan
+	// leaves alone and each module's wiring. A reopened report has to be the
+	// whole report, so it is compared field for field, not only the parts the
+	// browser shows.
+	for _, size := range fixtures.Sizes {
+		for _, kind := range []string{"plan", "state"} {
+			t.Run(kind+" "+size, func(t *testing.T) {
+				t.Parallel()
+				want := buildReport(t, kind, size)
+
+				var buf bytes.Buffer
+				if err := view.WriteArtifact(&buf, want); err != nil {
+					t.Fatalf("WriteArtifact() error: %v", err)
+				}
+				got, err := view.ReadArtifact(buf.Bytes())
+				if err != nil {
+					t.Fatalf("ReadArtifact() error: %v", err)
+				}
+				// Times decode with a different location value; compare the
+				// instant, then the rest of the report exactly.
+				if !got.GeneratedAt.Equal(want.GeneratedAt) {
+					t.Errorf("GeneratedAt = %v, want %v", got.GeneratedAt, want.GeneratedAt)
+				}
+				got.GeneratedAt = want.GeneratedAt
+				// Drift is omitempty, so an empty list comes back nil. Every
+				// reader ranges over it, so the two are the same report.
+				if got.Plan != nil && got.Plan.Drift == nil && len(want.Plan.Drift) == 0 {
+					got.Plan.Drift = want.Plan.Drift
+				}
+				if !reflect.DeepEqual(got, want) {
+					t.Error("reopened report differs from the original")
 				}
 			})
 		}

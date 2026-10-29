@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 )
 
 // ArtifactFormat is the saved-report format version. It changes only when the
@@ -18,16 +17,29 @@ const ArtifactFormat = "1"
 type artifact struct {
 	Format string `json:"tiv_format"`
 	*Report
+	// Console carries the plan data the browser payload leaves out but the
+	// terminal console reads, so a reopened report shows everything the
+	// original did.
+	Console *consoleData `json:"console,omitempty"`
 }
 
-// WriteArtifact writes report to w as a saved tiv report: the same
-// display-safe JSON the browser receives, wrapped with a format version so it
-// can be reopened later without the original plan or state. It carries no
-// attribute values the served report would not show.
+// consoleData is the plan data kept out of the browser payload: the resources
+// the plan leaves alone, and each module's inputs and outputs keyed by module
+// address.
+type consoleData struct {
+	Untouched []ModuleChanges         `json:"untouched,omitempty"`
+	Wiring    map[string]ModuleWiring `json:"wiring,omitempty"`
+}
+
+// WriteArtifact writes report to w as a saved tiv report that reopens later
+// without the original plan or state. It holds the attribute values the report
+// shows, with sensitive values already masked, and the plan data only the
+// terminal console reads.
 func WriteArtifact(w io.Writer, report *Report) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(artifact{Format: ArtifactFormat, Report: report}); err != nil {
+	env := artifact{Format: ArtifactFormat, Report: report, Console: consoleOf(report)}
+	if err := enc.Encode(env); err != nil {
 		return fmt.Errorf("writing report artifact: %w", err)
 	}
 	return nil
@@ -62,14 +74,41 @@ func ReadArtifact(data []byte) (*Report, error) {
 	if env.Kind != "plan" && env.Kind != "state" {
 		return nil, fmt.Errorf("report artifact has unknown kind %q", env.Kind)
 	}
+	restoreConsole(env.Report, env.Console)
 	return env.Report, nil
 }
 
-// ReadArtifactFile reads and decodes a saved tiv report from path.
-func ReadArtifactFile(path string) (*Report, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("reading %s: %w", path, err)
+// consoleOf collects the console-only plan data from report, or nil when there
+// is none to keep.
+func consoleOf(report *Report) *consoleData {
+	if report.Plan == nil {
+		return nil
 	}
-	return ReadArtifact(data)
+	wiring := map[string]ModuleWiring{}
+	for _, group := range [][]ModuleChanges{report.Plan.Modules, report.Plan.Untouched} {
+		for _, module := range group {
+			if len(module.Wiring.Inputs) > 0 || len(module.Wiring.Outputs) > 0 {
+				wiring[module.Address] = module.Wiring
+			}
+		}
+	}
+	if len(report.Plan.Untouched) == 0 && len(wiring) == 0 {
+		return nil
+	}
+	return &consoleData{Untouched: report.Plan.Untouched, Wiring: wiring}
+}
+
+// restoreConsole puts the console-only plan data back onto a decoded report.
+func restoreConsole(report *Report, console *consoleData) {
+	if report.Plan == nil || console == nil {
+		return
+	}
+	report.Plan.Untouched = console.Untouched
+	for _, group := range [][]ModuleChanges{report.Plan.Modules, report.Plan.Untouched} {
+		for i := range group {
+			if wiring, ok := console.Wiring[group[i].Address]; ok {
+				group[i].Wiring = wiring
+			}
+		}
+	}
 }

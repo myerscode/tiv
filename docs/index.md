@@ -73,8 +73,9 @@ disk, and makes no network request, so you can attach it to a pull request or sh
 It still contains your infrastructure names and topology, so review it before sending it on.
 
 Pass `-o report.json` instead to save the report itself. The saved file reopens in the
-viewer with `tiv plan report.json` or `tiv state report.json` without re-running
-terraform, and carries only the display data the report already shows.
+browser, the console or Markdown with `tiv plan --plan report.json` or
+`tiv state --state report.json`, without re-running terraform. It reflects the
+infrastructure when it was saved, and tiv says so when it reopens one.
 
 ## Global flags
 
