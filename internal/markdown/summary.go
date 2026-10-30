@@ -19,7 +19,7 @@ func Summary(w io.Writer, s *summary.Summary, overview *view.Report) error {
 	for _, section := range s.Sections() {
 		d.heading(2, section.Title)
 		if section.Note != "" {
-			d.para(section.Note)
+			d.para(prose(section.Note))
 			continue
 		}
 		rows := make([][]string, 0, len(section.Lines))
@@ -28,7 +28,7 @@ func Summary(w io.Writer, s *summary.Summary, overview *view.Report) error {
 				d.quote("**Warning:** " + line.Value)
 				continue
 			}
-			rows = append(rows, []string{line.Label, line.Value})
+			rows = append(rows, []string{line.Label, prose(line.Value)})
 		}
 		d.table([]string{"Field", "Value"}, rows)
 	}

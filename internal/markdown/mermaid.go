@@ -321,7 +321,7 @@ func writeDiagrams(d *doc, report *view.Report) {
 	}
 	for _, diagram := range diagrams {
 		if diagram.Title != "" {
-			d.heading(3, diagram.Title)
+			d.heading(3, code(diagram.Title))
 		}
 		d.mermaid(diagram.Body)
 	}

@@ -150,7 +150,7 @@ func writeChangeGroups(d *doc, modules []view.ModuleChanges, headers []string, r
 		d.table(headers, rows)
 
 		for _, change := range module.Changes {
-			d.heading(4, change.Address)
+			d.heading(4, code(change.Address))
 			if body := diffBlock(change.Rows, change.HiddenUnchanged, change.Action); body != "" {
 				d.fence("diff", body)
 			} else {

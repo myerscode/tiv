@@ -46,7 +46,7 @@ func State(w io.Writer, report *view.Report) error {
 		d.table([]string{"Resource", "Type", "Provider", "Notes"}, rows)
 
 		for _, resource := range module.Resources {
-			d.heading(4, resource.Address)
+			d.heading(4, code(resource.Address))
 			if body := attrBlock(resource.Attributes); body != "" {
 				d.fence("text", body)
 			} else {
