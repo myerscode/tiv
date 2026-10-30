@@ -14,6 +14,8 @@ package markdown
 import (
 	"strings"
 	"time"
+
+	"github.com/myerscode/tiv/internal/view"
 )
 
 // doc accumulates a Markdown document. Each method writes one block and the
@@ -90,7 +92,11 @@ func escapeText(text string) string {
 }
 
 // code wraps text in inline code, choosing a delimiter longer than any
-// backtick run inside it. Empty text stays empty rather than becoming “.
+// backtick run inside it. Markdown reads nothing inside a code span, so this
+// is how every value taken from the input is written. Text that starts or ends
+// with a backtick is padded with a space, which the reader strips, so the
+// backtick is not taken as part of the delimiter. Empty text stays empty
+// rather than becoming “.
 func code(text string) string {
 	if text == "" {
 		return ""
@@ -99,7 +105,27 @@ func code(text string) string {
 	for strings.Contains(text, marker) {
 		marker += "`"
 	}
+	if strings.HasPrefix(text, "`") || strings.HasSuffix(text, "`") {
+		text = " " + text + " "
+	}
 	return marker + text + marker
+}
+
+// inlineMarkup holds the characters that can start inline Markdown or HTML:
+// emphasis, links and images, raw tags, entities and strikethrough. Escaping
+// them leaves the text reading the same. Pipes are left to cell, which escapes
+// them where they matter; escaping them here too would double the backslash.
+var inlineMarkup = strings.NewReplacer(
+	`\`, `\\`, "`", "\\`", "*", `\*`, "_", `\_`, "[", `\[`, "]", `\]`,
+	"<", `\<`, ">", `\>`, "&", `\&`, "~", `\~`,
+)
+
+// prose prepares text that mixes words with values from the input, such as a
+// path or an error message, for a paragraph or a table cell. Line breaks are collapsed so no
+// line can start a heading, list or HTML block, and inline markup is escaped.
+func prose(text string) string {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	return inlineMarkup.Replace(strings.ReplaceAll(text, "\n", " "))
 }
 
 func mapStrings(values []string, f func(string) string) []string {
@@ -119,12 +145,17 @@ func plural(count int, noun string) string {
 }
 
 // moduleTitle names a module group the way the browser does: its label, led by
-// the enclosing module's address when it is nested.
+// the enclosing module's address when it is nested. Both are module addresses,
+// whose instance keys can hold any text, so each is written as code. The root
+// module's label is tiv's own name for it, not an address, so it stays plain.
 func moduleTitle(parent, label string) string {
-	if parent == "" {
+	if parent == "" && label == view.RootLabel {
 		return label
 	}
-	return parent + " › " + label
+	if parent == "" {
+		return code(label)
+	}
+	return code(parent) + " › " + code(label)
 }
 
 // metaLine is the line under a report's title: where it is about, which
