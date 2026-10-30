@@ -1,0 +1,55 @@
+---
+title: "tiv diff"
+description: "Compare two Terraform plans to see what a configuration change does to the plan"
+sidebar:
+  order: 4
+---
+
+Compare two plans made against the same state: which changes the second plan adds, which it no longer makes, and which it makes differently, attribute by attribute. It answers the question a pull request raises: what does this change do to the plan?
+
+## Quick start
+
+Plan once from the main branch and once from your change, then compare:
+
+```sh
+git switch main
+terraform plan -out=base.tfplan && terraform show -json base.tfplan > base.json
+git switch my-change
+terraform plan -out=head.tfplan && terraform show -json head.tfplan > head.json
+
+tiv diff base.json head.json
+```
+
+Either side can also be a plan report saved with `tiv plan -o report.json`. `tiv diff` never runs terraform.
+
+## Reading the comparison
+
+- **Only in the head plan**: changes the head plans that the base does not.
+- **Only in the base plan**: changes the base planned that the head no longer makes.
+- **Planned differently**: changes both plans make, with a different action or different planned values. Each attribute the plans set differently is listed with the value each plan moves it to, or `unchanged` when that plan leaves it alone. A plan that destroys the resource sets no attributes, so only the action is shown.
+- **Outputs planned differently**: root outputs the plans change differently.
+- The last line counts the changes both plans make the same way.
+
+## What it cannot tell you
+
+- **Partial or errored plans.** A plan made with `-target` or `-exclude`, or one that stopped on an error, leaves changes out. tiv warns when either plan is one of these, because a change missing from it may still be needed.
+- **Sensitive values.** Terraform masks them in the plan, so two different sensitive values look the same and are not reported as a difference.
+- **Values known only after apply.** Both plans show `(known after apply)`, so they compare as equal even if they will turn out different.
+- **Drift.** What refreshing found changed outside Terraform is not compared; it describes the state, not the change.
+
+## Output formats
+
+```sh
+tiv diff base.json head.json              # text, in the terminal
+tiv diff base.json head.json --markdown   # Markdown, for a pull request comment
+tiv diff base.json head.json --json       # JSON, for scripts
+```
+
+The Markdown writes every resource address and value as code, so nothing taken from a plan can add links or markup to the comment it is pasted into.
+
+## Flags
+
+| Flag | Default | What it does |
+|------|---------|--------------|
+| `--markdown` | false | Write the comparison to stdout as Markdown |
+| `--json` | false | Write the comparison to stdout as JSON (excludes `--markdown`) |
