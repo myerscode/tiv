@@ -4,10 +4,11 @@
 #   vhs vhs/plan-console.tape      # or: make gifs
 #
 # Dark theme to match the console's default palette; the window bar and
-# rounded corners frame the GIF on the docs pages. No FontFamily: VHS's default
-# stack picks JetBrains Mono where it is installed (CI installs it) and the
-# system monospace elsewhere, whereas naming a missing font falls back badly.
+# rounded corners frame the GIF on the docs pages. The font is named so a local
+# recording matches CI, where the VHS action installs JetBrains Mono; install it
+# locally with `brew install --cask font-jetbrains-mono`.
 Set Shell bash
+Set FontFamily "JetBrains Mono"
 Set FontSize 14
 Set Width 1340
 Set Theme "Catppuccin Mocha"

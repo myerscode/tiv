@@ -19,6 +19,7 @@ on:
       - "internal/console/**"
       - "internal/ui/**"
       - "internal/summary/**"
+      - "internal/compare/**"
       - "internal/view/**"
       - "samples/Trenta/**"
       - ".github/workflows/vhs.yml"
