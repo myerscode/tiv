@@ -22,6 +22,8 @@ tiv diff base.json head.json
 
 Either side can also be a plan report saved with `tiv plan -o report.json`. `tiv diff` never runs terraform.
 
+![tiv diff base.json head.json comparing two plans: a new store's opening hours only in the head plan, the budget deletion only in the base plan, and the analytics export batch size planned differently](/assets/gifs/diff.gif)
+
 ## Reading the comparison
 
 - **Only in the head plan**: changes the head plans that the base does not.
