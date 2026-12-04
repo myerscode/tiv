@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/markdown"
@@ -35,7 +36,7 @@ var stateCmd = &cobra.Command{
 		"The state is read from (in order of precedence):\n" +
 		"  1. the --state flag (state JSON or a raw .tfstate file)\n" +
 		"  2. piped stdin, e.g. terraform show -json | tiv state\n" +
-		"  3. " + state.DefaultFileName + " or " + state.RawFileName + " in the current directory\n" +
+		"  3. " + state.DefaultFileName + " or " + state.RawFileName + " in the --chdir directory (default: current)\n" +
 		"  4. running terraform show for you (falling back to scanning HCL files)\n\n" +
 		"Pass --console to read the report in the terminal instead of the browser.",
 	RunE: func(cmd *cobra.Command, _ []string) error {
@@ -105,7 +106,7 @@ func resolveStateReport(ctx context.Context, cmd *cobra.Command) (*view.Report, 
 		return stateReportFromBytes(raw, projectPath)
 	}
 
-	if path := firstExistingFile(state.DefaultFileName, state.RawFileName); path != "" {
+	if path := firstExistingFile(filepath.Join(projectPath, state.DefaultFileName), filepath.Join(projectPath, state.RawFileName)); path != "" {
 		ui.Debug("reading state from default file", "path", path)
 		if raw, err := os.ReadFile(path); err == nil {
 			report, err := stateReportFromBytes(raw, projectPath)

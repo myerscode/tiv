@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/markdown"
@@ -37,8 +38,8 @@ var planCmd = &cobra.Command{
 		"The plan is read from (in order of precedence):\n" +
 		"  1. the --plan flag\n" +
 		"  2. piped stdin, e.g. terraform show -json plan.out | tiv plan\n" +
-		"  3. " + plan.DefaultFileName + " in the current directory\n" +
-		"  4. running terraform plan for you in the current directory\n\n" +
+		"  3. " + plan.DefaultFileName + " in the --chdir directory (default: current)\n" +
+		"  4. running terraform plan for you in the --chdir directory\n\n" +
 		"Pass --console to read the report in the terminal instead of the browser.",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
@@ -108,7 +109,7 @@ func resolvePlanReport(ctx context.Context, cmd *cobra.Command) (*view.Report, e
 		return planReportFromBytes(raw, projectPath)
 	}
 
-	if path := firstExistingFile(plan.DefaultFileName); path != "" {
+	if path := firstExistingFile(filepath.Join(projectPath, plan.DefaultFileName)); path != "" {
 		ui.Debug("reading plan from default file", "path", path)
 		if raw, err := os.ReadFile(path); err == nil {
 			report, err := planReportFromBytes(raw, projectPath)
