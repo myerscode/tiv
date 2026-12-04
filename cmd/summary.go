@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/myerscode/tiv/internal/markdown"
 	"github.com/myerscode/tiv/internal/plan"
@@ -22,6 +23,7 @@ var (
 	summaryRunPlan   bool
 	summaryJSON      bool
 	summaryMarkdown  bool
+	summaryChdir     string
 )
 
 var summaryCmd = &cobra.Command{
@@ -29,7 +31,7 @@ var summaryCmd = &cobra.Command{
 	Short: "Summarize a Terraform project from its state, plan, and configuration",
 	Long: "Summarize a Terraform project: resources, providers, modules, and\n" +
 		"versions, gathered from state, an optional plan, and the HCL\n" +
-		"configuration in the current directory.\n\n" +
+		"configuration in the current directory (or --chdir).\n\n" +
 		"State is read from --state, then " + state.DefaultFileName + " or " + state.RawFileName +
 		" in the current\ndirectory, then the backend via terraform show. A plan is only\n" +
 		"included when requested: --plan-file reads a saved plan JSON file,\n" +
@@ -37,7 +39,7 @@ var summaryCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
-		wd, err := os.Getwd()
+		wd, err := projectPath(summaryChdir)
 		if err != nil {
 			return err
 		}
@@ -90,6 +92,7 @@ func init() {
 	summaryCmd.Flags().StringVar(&summaryStatePath, "state", "", "path to the Terraform state JSON or raw .tfstate file")
 	summaryCmd.Flags().StringVar(&summaryPlanFile, "plan-file", "", "path to a Terraform plan JSON file to include")
 	summaryCmd.Flags().BoolVar(&summaryRunPlan, "plan", false, "run terraform plan and include its changes")
+	summaryCmd.Flags().StringVar(&summaryChdir, "chdir", "", "directory to summarize (default: the current directory)")
 	summaryCmd.Flags().BoolVar(&summaryJSON, "json", false, "output the summary as JSON")
 	summaryCmd.Flags().BoolVar(&summaryMarkdown, "markdown", false, "output the summary as Markdown with a Mermaid module overview")
 	summaryCmd.MarkFlagsMutuallyExclusive("plan", "plan-file")
@@ -109,7 +112,7 @@ func gatherSummaryState(ctx context.Context, cmd *cobra.Command, wd string, s *s
 	if explicit {
 		path = summaryStatePath
 	} else {
-		path = firstExistingFile(state.DefaultFileName, state.RawFileName)
+		path = firstExistingFile(filepath.Join(wd, state.DefaultFileName), filepath.Join(wd, state.RawFileName))
 	}
 
 	if path != "" {

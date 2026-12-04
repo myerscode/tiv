@@ -73,4 +73,5 @@ The last five fields are the ones a pipeline should check before trusting a plan
 | `--state` | none | Path to state JSON or a raw `.tfstate` file |
 | `--plan-file` | none | Path to a plan JSON file to include |
 | `--plan` | false | Run `terraform plan` and include its changes |
+| `--chdir` | none | Directory to summarize instead of the current one |
 | `--json` | false | Output everything as JSON |
