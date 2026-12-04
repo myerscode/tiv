@@ -69,4 +69,4 @@ Raw `.tfstate` files are transformed into the same canonical form, keeping modul
 | `--browser` | false | Serve the report in the browser (the current default; excludes `--console`) |
 | `--port` | 4747 | Report server port (random fallback when taken) |
 | `--open` | true | Open the report in your browser |
-| `--chdir` | none | Directory to run terraform in (like `terraform -chdir`) |
+| `--chdir` | none | Directory to run terraform in and to look for default input files (like `terraform -chdir`) |
