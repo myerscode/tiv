@@ -294,8 +294,8 @@ func renderValue(value any) string {
 		return fmt.Sprintf("%v", value)
 	}
 	rendered := string(encoded)
-	if len(rendered) > 200 {
-		rendered = rendered[:200] + "…"
+	if runes := []rune(rendered); len(runes) > 200 {
+		rendered = string(runes[:200]) + "…"
 	}
 	return rendered
 }
