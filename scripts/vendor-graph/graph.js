@@ -3,7 +3,7 @@
 // Layout re-runs whenever the action filters change.
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Background, Controls, Handle, MiniMap, Position, ReactFlow } from "@xyflow/react";
+import { Background, Controls, Handle, Position, ReactFlow } from "@xyflow/react";
 import ELK from "elkjs";
 
 const h = React.createElement;
@@ -177,8 +177,9 @@ function App() {
     onNodeClick,
   },
     h(Background, { gap: 24 }),
-    h(Controls, { showInteractive: false }),
-    h(MiniMap, { pannable: true }));
+    // No minimap: it drew as an empty panel over the graph's corner, and the
+    // controls' fit-view button already reframes the whole graph.
+    h(Controls, { showInteractive: false }));
 }
 
 const mount = document.getElementById("graph");

@@ -204,7 +204,12 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .rf-resource.action-delete { border-left-color: var(--delete); background: color-mix(in srgb, var(--delete) 6%, var(--surface)); }
 .rf-resource.action-replace { border-left-color: var(--replace); background: color-mix(in srgb, var(--replace) 6%, var(--surface)); }
 .rf-resource.action-read { border-left-color: var(--read); }
-.rf-resource.action-no-op { border-style: dashed; border-left-style: solid; border-left-color: var(--text-soft); opacity: .8; }
+.rf-resource.action-no-op {
+  border: 1.5px dashed var(--text-soft);
+  border-left: 4px solid var(--text-soft);
+  box-shadow: none;
+}
+.rf-resource.action-no-op .rf-resource-label { color: var(--text-soft); }
 .rf-resource.action-drift { border-left-color: var(--drift); background: color-mix(in srgb, var(--drift) 6%, var(--surface)); }
 
 .rf-handle { opacity: 0; }
@@ -329,6 +334,9 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .card.action-drift { border-left-color: var(--drift); }
 .card.action-no-op { border-style: dashed; border-left-style: solid; border-left-color: var(--text-soft); }
 .card.action-no-op .action-dot { background: var(--text-soft); }
+/* An affected card's body holds only its dependency chips, so the chips' own
+   divider would double the body's. */
+.card.action-no-op .deps { border-top: 0; padding-top: 2px; }
 .card.action-drift .action-dot { background: var(--drift); }
 
 .action-label { font-size: 12.5px; color: var(--text-soft); }
