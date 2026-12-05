@@ -11,7 +11,7 @@ sidebar:
 - [`tiv plan`](plan/): see what a plan will add, change, and destroy before you apply it
 - [`tiv state`](state/): browse everything Terraform currently manages
 - [`tiv summary`](summary/): a one-screen project overview in the terminal
-- [`tiv diff`](diff/): compare two plans to see what a change does to the plan
+- [`tiv diff`](diff/): compare two plans or two states to see what a change does
 - [Samples](samples/): try every command without real infrastructure
 
 ## Install
