@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -40,6 +41,8 @@ func Run(ctx context.Context, report *view.Report) error {
 	if !term.IsTerminal(os.Stdout.Fd()) {
 		return fmt.Errorf("the console report needs an interactive terminal; drop --console or use --browser")
 	}
+
+	sanitize(reflect.ValueOf(report))
 
 	program := tea.NewProgram(newModel(report), tea.WithContext(ctx))
 	_, err := program.Run()
