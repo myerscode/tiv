@@ -59,13 +59,12 @@ func (f *reportFlags) checkOutput(cmd *cobra.Command, in inputSource) error {
 	for _, name := range in.defaults {
 		inputs = append(inputs, filepath.Join(projectPath, name))
 	}
-	out, err := os.Stat(f.output)
-	if err != nil {
-		return nil // nothing there yet, so nothing to overwrite
-	}
-	for _, input := range inputs {
-		if info, err := os.Stat(input); err == nil && os.SameFile(out, info) {
-			return fmt.Errorf("--output %s would overwrite the %s input; choose another path", f.output, in.noun)
+	// No file at the output path yet means nothing to overwrite.
+	if out, statErr := os.Stat(f.output); statErr == nil {
+		for _, input := range inputs {
+			if info, err := os.Stat(input); err == nil && os.SameFile(out, info) {
+				return fmt.Errorf("--output %s would overwrite the %s input; choose another path", f.output, in.noun)
+			}
 		}
 	}
 	return nil
