@@ -161,5 +161,63 @@
   </div>
 </section>
 {{end}}
+
+{{with .Config}}
+<section class="list">
+  <div class="list-head"><h2>Configuration</h2></div>
+  <details class="panel config">
+    <summary>How the project is put together</summary>
+    <p class="muted">From the plan's configuration. Inputs and outputs list the references they use, not constant values.</p>
+    {{if .Modules}}
+    <h3 class="config-title">Modules</h3>
+    <table class="table config-modules">
+      <thead><tr><th>module</th><th>source</th><th>inputs</th><th>outputs</th><th>resources</th></tr></thead>
+      <tbody>
+        {{range .Modules}}
+        <tr>
+          <td class="attr mono" style="--depth: {{.Depth}}">{{.Address}}{{if .Repeat}} <span class="tag">{{.Repeat}}</span>{{end}}</td>
+          <td class="mono">{{.Source}}{{if .Version}} <span class="muted-inline">{{.Version}}</span>{{end}}</td>
+          <td>{{range .Inputs}}<div><span class="mono">{{.Name}}</span>{{range .References}} <span class="ref mono">{{.}}</span>{{end}}</div>{{end}}</td>
+          <td>{{range .Outputs}}<div><span class="mono">{{.Name}}</span>{{if .Sensitive}} <span class="tag">sensitive</span>{{end}}{{range .References}} <span class="ref mono">{{.}}</span>{{end}}</div>{{end}}</td>
+          <td>{{.Resources}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    {{if .Variables}}
+    <h3 class="config-title">Variables</h3>
+    <table class="table config-variables">
+      <thead><tr><th>variable</th><th>description</th><th>value used</th></tr></thead>
+      <tbody>
+        {{range .Variables}}
+        <tr>
+          <td class="attr mono">{{.Name}}{{if .Required}} <span class="tag">required</span>{{end}}{{if .Sensitive}} <span class="tag">sensitive</span>{{end}}</td>
+          <td>{{.Description}}</td>
+          <td class="mono {{if .Sensitive}}sensitive{{end}}">{{.Value}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    {{if .Providers}}
+    <h3 class="config-title">Providers</h3>
+    <table class="table config-providers">
+      <thead><tr><th>provider</th><th>version</th><th>module</th><th>resources</th></tr></thead>
+      <tbody>
+        {{range .Providers}}
+        <tr>
+          <td class="attr mono">{{.Name}}{{if .Alias}}.{{.Alias}}{{end}}</td>
+          <td class="mono">{{.Version}}</td>
+          <td class="mono">{{.ModuleAddress}}</td>
+          <td>{{.Resources}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+  </details>
+</section>
+{{end}}
 {{end}}
 {{end}}
