@@ -106,6 +106,7 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 		ByAction:         map[string][]string{},
 		Drifted:          []string{},
 		Moved:            []MoveInfo{},
+		Affected:         []AffectedInfo{},
 		OutputsByAction:  map[string][]string{},
 		Complete:         plan.Complete == nil || *plan.Complete,
 	}
@@ -159,6 +160,18 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 	for _, names := range info.OutputsByAction {
 		sort.Strings(names)
 	}
+	// The view already resolves references between resources, so the blast
+	// radius is read from it rather than worked out a second time.
+	report, err := view.BuildPlan(content, "")
+	if err != nil {
+		return nil, err
+	}
+	for _, module := range report.Plan.Affected {
+		for _, rc := range module.Changes {
+			info.Affected = append(info.Affected, AffectedInfo{Address: rc.Address, Uses: rc.DependsOn})
+		}
+	}
+	sort.Slice(info.Affected, func(i, j int) bool { return info.Affected[i].Address < info.Affected[j].Address })
 	sort.Strings(info.Drifted)
 	sort.Slice(info.Moved, func(i, j int) bool { return info.Moved[i].To < info.Moved[j].To })
 

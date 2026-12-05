@@ -50,7 +50,7 @@ tiv summary --plan                  # run terraform plan and include the changes
 tiv summary --plan-file plan.json   # include a saved plan JSON file instead
 ```
 
-With a plan included you get change counts: `2 to add, 5 to change, 0 to destroy, 1 to replace, 1 to read (16 unchanged)`. Data source reads are counted separately from unchanged resources, since a read is something Terraform will do. Three more lines appear when there is something to say: `Drifted` names the resources refreshing found changed outside Terraform, `Moved` lists what a `moved` block renamed, and `Outputs` counts and names the root outputs the plan changes. A plan that errored, or that was made with `-target` or `-exclude` and so covers only part of the configuration, opens with a `Warning` line, since its counts are not the whole story.
+With a plan included you get change counts: `2 to add, 5 to change, 0 to destroy, 1 to replace, 1 to read (16 unchanged)`. Data source reads are counted separately from unchanged resources, since a read is something Terraform will do. Four more lines appear when there is something to say: `Drifted` names the resources refreshing found changed outside Terraform, `Moved` lists what a `moved` block renamed, `Affected` names the resources the plan leaves alone that use a resource it changes, with the changed resources each one uses, and `Outputs` counts and names the root outputs the plan changes. A plan that errored, or that was made with `-target` or `-exclude` and so covers only part of the configuration, opens with a `Warning` line, since its counts are not the whole story.
 
 **Configuration (HCL)** scans the `.tf` files in the current directory: resource counts, required terraform version, provider requirements with version constraints, module calls, and variable counts.
 
@@ -61,10 +61,10 @@ With a plan included you get change counts: `2 to add, 5 to change, 0 to destroy
 ```sh
 tiv summary --json -q | jq '.state.resources'
 tiv summary --json -q | jq '.plan.by_action'
-tiv summary --plan-file plan.json --json -q | jq '.plan | {complete, errored, drifted, moved, outputs_by_action}'
+tiv summary --plan-file plan.json --json -q | jq '.plan | {complete, errored, drifted, moved, affected, outputs_by_action}'
 ```
 
-The last five fields are the ones a pipeline should check before trusting a plan: `complete` is false for a `-target` or `-exclude` plan, `errored` is true when planning stopped on an error, `drifted` lists resources changed outside Terraform, `moved` pairs each renamed resource's old address with its new one, and `outputs_by_action` groups root outputs the way `by_action` groups resources, `no-op` included.
+The last six fields are the ones a pipeline should check before trusting a plan: `complete` is false for a `-target` or `-exclude` plan, `errored` is true when planning stopped on an error, `drifted` lists resources changed outside Terraform, `moved` pairs each renamed resource's old address with its new one, `affected` lists each untouched resource that uses a changed one (`address`, and the changed addresses it `uses`), and `outputs_by_action` groups root outputs the way `by_action` groups resources, `no-op` included.
 
 ## Flags
 

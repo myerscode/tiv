@@ -553,7 +553,7 @@ func TestSections(t *testing.T) {
 		labels []string
 	}{
 		{title: "State", labels: []string{"Source", "Terraform", "Resources", "Providers", "Modules", "Outputs"}},
-		{title: "Plan", labels: []string{"Warning", "Source", "Changes", "Drifted", "Moved", "Outputs"}},
+		{title: "Plan", labels: []string{"Warning", "Source", "Changes", "Drifted", "Moved", "Affected", "Outputs"}},
 		{title: "Configuration (HCL)", note: "no configuration"},
 	}
 	if len(sections) != len(want) {
