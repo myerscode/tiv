@@ -39,7 +39,7 @@ func Run(ctx context.Context, report *view.Report) error {
 		return fmt.Errorf("the report has neither plan nor state to show")
 	}
 	if !term.IsTerminal(os.Stdout.Fd()) {
-		return fmt.Errorf("the console report needs an interactive terminal; drop --console or use --browser")
+		return fmt.Errorf("the console report needs an interactive terminal; drop --console to open the report in the browser")
 	}
 
 	sanitize(reflect.ValueOf(report))

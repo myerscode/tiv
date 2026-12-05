@@ -49,7 +49,7 @@ Changed resources are laid out in dependency columns, each card bordered in its 
 - `m` cycles all → each action present; `p` cycles providers; the two filters combine
 - `?` shows the full key reference; `q` quits
 
-`--console` and `--browser` are mutually exclusive. The browser remains the default for now.
+The browser is the default. `--console` shows the report in the terminal instead.
 
 ## Supplying a plan yourself
 
@@ -115,7 +115,6 @@ tiv will not write over its own input: `-o plan.json` would replace the plan JSO
 |------|---------|--------------|
 | `--plan` | none | Path to a plan JSON file |
 | `--console` | false | Render the report as an interactive terminal UI |
-| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`, `--markdown` and `-o`) |
 | `--markdown` | false | Write the report to stdout as Markdown with Mermaid diagrams |
 | `-o`, `--output` | none | Write the report to a file instead of serving it: `.html` or `.json` |
 | `--port` | 4747 | Report server port (random fallback when taken) |

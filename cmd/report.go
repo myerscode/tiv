@@ -21,7 +21,6 @@ type reportFlags struct {
 	open     bool
 	chdir    string
 	console  bool
-	browser  bool
 	markdown bool
 	output   string
 }
@@ -34,10 +33,9 @@ func (f *reportFlags) register(cmd *cobra.Command) {
 	flags.BoolVar(&f.open, "open", true, "open the report in your browser")
 	flags.StringVar(&f.chdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
 	flags.BoolVar(&f.console, "console", false, "render the report as an interactive terminal UI")
-	flags.BoolVar(&f.browser, "browser", false, "serve the report in the browser (the current default)")
 	flags.BoolVar(&f.markdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
 	flags.StringVarP(&f.output, "output", "o", "", "write the report to this file instead of serving it: .html (self-contained viewer) or .json (saved report, reopen with tiv)")
-	cmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
+	cmd.MarkFlagsMutuallyExclusive("console", "markdown", "output")
 }
 
 // present delivers report the way the flags ask: to a file, as Markdown on

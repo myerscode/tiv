@@ -697,7 +697,7 @@ func TestRun_notATerminal(t *testing.T) {
 	if err == nil {
 		t.Fatal("Run() started without a terminal")
 	}
-	for _, want := range []string{"interactive terminal", "--console", "--browser"} {
+	for _, want := range []string{"interactive terminal", "--console", "browser"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q does not mention %q", err, want)
 		}
