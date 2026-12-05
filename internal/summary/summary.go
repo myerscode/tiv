@@ -81,10 +81,12 @@ type PlanInfo struct {
 
 	// Drifted lists the resources refreshing found changed outside Terraform,
 	// Moved the ones a moved block renamed, and OutputsByAction the root
-	// outputs by what the plan does to them, no-op included. A script watching
-	// a plan cares about all three, whatever the resource counts say.
+	// outputs by what the plan does to them, no-op included. Affected lists the
+	// resources the plan leaves alone that use a resource it changes. A script
+	// watching a plan cares about all of them, whatever the resource counts say.
 	Drifted         []string            `json:"drifted"`
 	Moved           []MoveInfo          `json:"moved"`
+	Affected        []AffectedInfo      `json:"affected"`
 	OutputsByAction map[string][]string `json:"outputs_by_action"`
 
 	// Complete is false when the plan was made with -target or -exclude and so
@@ -98,6 +100,13 @@ type PlanInfo struct {
 type MoveInfo struct {
 	From string `json:"from"`
 	To   string `json:"to"`
+}
+
+// AffectedInfo is a resource the plan leaves alone that uses resources the
+// plan changes.
+type AffectedInfo struct {
+	Address string   `json:"address"`
+	Uses    []string `json:"uses"`
 }
 
 // ProviderRequirement is a provider required by the HCL configuration.

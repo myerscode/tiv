@@ -120,6 +120,13 @@ func (s *Summary) planSection() Section {
 		}
 		add("Moved", fmt.Sprintf("%d — %s", len(moves), strings.Join(moves, ", ")))
 	}
+	if len(p.Affected) > 0 {
+		affected := make([]string, 0, len(p.Affected))
+		for _, a := range p.Affected {
+			affected = append(affected, a.Address+" (uses "+strings.Join(a.Uses, ", ")+")")
+		}
+		add("Affected", fmt.Sprintf("%d untouched but using a changed resource — %s", len(affected), strings.Join(affected, "; ")))
+	}
 	if outputs := formatOutputChanges(p.OutputsByAction); outputs != "" {
 		add("Outputs", outputs)
 	}
