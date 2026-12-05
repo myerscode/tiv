@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -91,7 +92,12 @@ func reportFromInput(cmd *cobra.Command, in inputSource, projectPath string, par
 		if err != nil {
 			return nil, fmt.Errorf("reading stdin: %w", err)
 		}
-		return build(raw)
+		// CI runners and editors often attach an empty, non-terminal stdin.
+		// Nothing piped means no input, so carry on to the defaults.
+		if len(bytes.TrimSpace(raw)) > 0 {
+			return build(raw)
+		}
+		ui.Debug("stdin is empty; ignoring it")
 	}
 
 	candidates := make([]string, len(in.defaults))
