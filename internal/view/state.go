@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/myerscode/tiv/internal/terraform"
 )
 
 // StateView is the "show everything" report.
@@ -134,7 +135,7 @@ func collectModule(module *tfjson.StateModule, sv *StateView, byModule map[strin
 			sv.Providers[r.ProviderName]++
 		}
 
-		moduleAddr := moduleOf(r.Address)
+		moduleAddr := terraform.ModuleOf(r.Address)
 		byModule[moduleAddr] = append(byModule[moduleAddr], StateResource{
 			Address:    r.Address,
 			Type:       r.Type,

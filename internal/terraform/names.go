@@ -63,3 +63,58 @@ func ShortProvider(provider string) string {
 	}
 	return provider
 }
+
+// SplitAddress splits an address or expression reference on its dots, leaving
+// alone any dot inside an instance key: `module.dns["example.com"].aws_zone.z`
+// gives module, `dns["example.com"]`, aws_zone, z.
+func SplitAddress(address string) []string {
+	var parts []string
+	start := 0
+	inKey, inQuote := false, false
+	for i := 0; i < len(address); i++ {
+		switch c := address[i]; {
+		case inQuote:
+			switch c {
+			case '\\':
+				i++ // keep an escaped quote from closing the string
+			case '"':
+				inQuote = false
+			}
+		case inKey:
+			switch c {
+			case '"':
+				inQuote = true
+			case ']':
+				inKey = false
+			}
+		case c == '[':
+			inKey = true
+		case c == '.':
+			parts = append(parts, address[start:i])
+			start = i + 1
+		}
+	}
+	return append(parts, address[start:])
+}
+
+// ModuleOf is the module address a resource address sits in, "" for the root
+// module: `module.a.module.b["x.y"].aws_s3_bucket.b` gives
+// `module.a.module.b["x.y"]`.
+func ModuleOf(address string) string {
+	parts := SplitAddress(address)
+	i := 0
+	for i+1 < len(parts) && parts[i] == "module" {
+		i += 2
+	}
+	if i == 0 {
+		return ""
+	}
+	return strings.Join(parts[:i], ".")
+}
+
+// BaseName is a name without its instance key: `x[0]` and `d["a.b"]` give x
+// and d.
+func BaseName(segment string) string {
+	name, _, _ := strings.Cut(segment, "[")
+	return name
+}
