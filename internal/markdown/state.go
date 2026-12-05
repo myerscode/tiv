@@ -41,7 +41,7 @@ func State(w io.Writer, report *view.Report) error {
 			if resource.Mode == "data" {
 				note = "data source"
 			}
-			rows = append(rows, []string{code(resource.Address), resource.Type, resource.Provider, note})
+			rows = append(rows, []string{code(resource.Address), escapeText(resource.Type), escapeText(resource.Provider), note})
 		}
 		d.table([]string{"Resource", "Type", "Provider", "Notes"}, rows)
 

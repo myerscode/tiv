@@ -111,11 +111,11 @@ var (
 )
 
 func changeRow(change view.ResourceChange) []string {
-	return []string{code(change.Address), change.ActionLabel, change.Reason, changeNotes(change)}
+	return []string{code(change.Address), change.ActionLabel, escapeText(change.Reason), changeNotes(change)}
 }
 
 func driftRow(change view.ResourceChange) []string {
-	return []string{code(change.Address), change.Provider}
+	return []string{code(change.Address), escapeText(change.Provider)}
 }
 
 // changeNotes collects what the browser shows as tags on a change: that it is
