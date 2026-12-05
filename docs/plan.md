@@ -85,6 +85,8 @@ These apply when tiv runs terraform for you, and are omitted otherwise:
 tiv plan --chdir infra --var 'region=eu-west-1' --var-file prod.tfvars
 ```
 
+Running `terraform plan` executes your configuration, including providers and `external` data sources, and takes the state lock. `--var` values are passed as command-line arguments, so other users on the machine can see them in the process list; put secrets in a `--var-file` instead.
+
 ## Flags
 
 | Flag | Default | What it does |
