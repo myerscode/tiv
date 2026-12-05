@@ -86,6 +86,10 @@ func Plan(w io.Writer, report *view.Report) error {
 		}
 	}
 
+	if pv.Config != nil {
+		writeConfig(d, pv.Config)
+	}
+
 	_, err := io.WriteString(w, d.String())
 	return err
 }
@@ -178,4 +182,70 @@ func writeChangeGroups(d *doc, modules []view.ModuleChanges, headers []string, r
 			}
 		}
 	}
+}
+
+// writeConfig writes the configuration as three tables: the module calls in
+// tree order, the root variables and the provider configurations. It holds
+// references rather than values, so the only value shown is a variable's.
+func writeConfig(d *doc, cv *view.ConfigView) {
+	d.heading(2, "Configuration")
+	d.para("How the project is put together, from the plan's configuration. Inputs and outputs list the references they use, not constant values.")
+
+	if len(cv.Modules) > 0 {
+		d.heading(3, "Modules")
+		rows := make([][]string, 0, len(cv.Modules))
+		for _, m := range cv.Modules {
+			inputs := make([]string, 0, len(m.Inputs))
+			for _, in := range m.Inputs {
+				inputs = append(inputs, configBinding(in.Name, in.References, false))
+			}
+			outputs := make([]string, 0, len(m.Outputs))
+			for _, out := range m.Outputs {
+				outputs = append(outputs, configBinding(out.Name, out.References, out.Sensitive))
+			}
+			rows = append(rows, []string{
+				code(m.Address), code(m.Source), code(m.Version), m.Repeat,
+				strings.Join(inputs, "; "), strings.Join(outputs, "; "), strconv.Itoa(m.Resources),
+			})
+		}
+		d.table([]string{"Module", "Source", "Version", "Repeat", "Inputs", "Outputs", "Resources"}, rows)
+	}
+
+	if len(cv.Variables) > 0 {
+		d.heading(3, "Variables")
+		rows := make([][]string, 0, len(cv.Variables))
+		for _, v := range cv.Variables {
+			rows = append(rows, []string{code(v.Name), escapeText(v.Description), yesNo(v.Required), yesNo(v.Sensitive), code(v.Value)})
+		}
+		d.table([]string{"Variable", "Description", "Required", "Sensitive", "Value"}, rows)
+	}
+
+	if len(cv.Providers) > 0 {
+		d.heading(3, "Providers")
+		rows := make([][]string, 0, len(cv.Providers))
+		for _, p := range cv.Providers {
+			rows = append(rows, []string{code(p.Name), code(p.Alias), code(p.Version), code(p.ModuleAddress), strconv.Itoa(p.Resources)})
+		}
+		d.table([]string{"Provider", "Alias", "Version", "Module", "Resources"}, rows)
+	}
+}
+
+// configBinding writes one input or output as its name and, when it uses any,
+// the references it reads, e.g. `queue_arn` ← `module.ordering.queue_arn`.
+func configBinding(name string, references []string, sensitive bool) string {
+	text := code(name)
+	if len(references) > 0 {
+		text += " ← " + strings.Join(mapStrings(references, code), ", ")
+	}
+	if sensitive {
+		text += " (sensitive)"
+	}
+	return text
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
 }

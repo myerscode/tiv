@@ -64,6 +64,10 @@ type PlanView struct {
 	// it uses in DependsOn. Their values are left out (Rows is empty); the
 	// copies in Untouched keep them for the console.
 	Affected []ModuleChanges `json:"affected,omitempty"`
+
+	// Config is how the project is put together, read from the plan's
+	// configuration block, and nil when the plan has none.
+	Config *ConfigView `json:"config,omitempty"`
 }
 
 // ModuleChanges is the set of planned changes within one module.
@@ -275,6 +279,7 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 		}
 	}
 	pv.Affected = affectedChanges(pv.Untouched)
+	pv.Config = buildConfig(&plan)
 
 	return report, nil
 }

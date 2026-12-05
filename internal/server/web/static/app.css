@@ -458,3 +458,13 @@ td.sensitive { color: var(--text-soft); font-style: italic; }
   white-space: pre-wrap;
   font-size: 11px;
 }
+
+/* The configuration section: a collapsed panel of module, variable and provider tables. */
+.config > summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.config-title { margin: 14px 0 2px; font-size: 13px; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.config .ref { color: var(--text-soft); margin-left: 4px; }
+.config .ref::before { content: "← "; }
+.config .ref + .ref::before { content: ", "; }
+.config-modules td:first-child { width: 22%; }
+.config-modules td:nth-child(2) { white-space: nowrap; }
+.muted-inline { color: var(--text-soft); font-size: 12px; }
