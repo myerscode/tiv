@@ -6,6 +6,7 @@ package compare
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -78,6 +79,8 @@ type Attribute struct {
 type Value struct {
 	Before string `json:"before"`
 	After  string `json:"after"`
+
+	sensitive bool // either side was masked
 }
 
 // OutputEntry is one root output the two plans change differently.
@@ -110,6 +113,7 @@ func Plans(base, head *view.Report, baseSource, headSource string) (*Comparison,
 	}
 	c.Warnings = append(warnings("base", base.Plan), warnings("head", head.Plan)...)
 
+	masked := 0
 	baseChanges, headChanges := changes(base.Plan), changes(head.Plan)
 	for _, address := range unionKeys(baseChanges, headChanges) {
 		b, inBase := baseChanges[address]
@@ -124,7 +128,9 @@ func Plans(base, head *view.Report, baseSource, headSource string) (*Comparison,
 			// the action alone says how the plans differ.
 			var attributes []Attribute
 			if b.Action != view.ActionDelete && h.Action != view.ActionDelete {
-				attributes = compareAttributes(b.Rows, h.Rows)
+				var hidden int
+				attributes, hidden = compareAttributes(b.Rows, h.Rows)
+				masked += hidden
 			}
 			if b.Action == h.Action && len(attributes) == 0 {
 				c.Same++
@@ -134,6 +140,10 @@ func Plans(base, head *view.Report, baseSource, headSource string) (*Comparison,
 		}
 	}
 
+	if masked > 0 {
+		c.Warnings = append(c.Warnings, fmt.Sprintf(
+			"%d sensitive attribute value(s) are masked in both plans, so a difference between them cannot be seen", masked))
+	}
 	c.Outputs = compareOutputs(base.Plan.Outputs, head.Plan.Outputs)
 	return c, nil
 }
@@ -178,17 +188,20 @@ func planned(change view.ResourceChange) *Planned {
 }
 
 // compareAttributes lists the attributes two diffs of one resource change
-// differently, by path.
-func compareAttributes(base, head []view.AttrDiff) []Attribute {
+// differently, by path. masked counts the attributes both diffs mask: they
+// compare equal as text whatever the secret behind them, so the caller warns.
+func compareAttributes(base, head []view.AttrDiff) (out []Attribute, masked int) {
 	baseValues, headValues := map[string]Value{}, map[string]Value{}
 	flatten("", base, baseValues)
 	flatten("", head, headValues)
 
-	var out []Attribute
 	for _, path := range unionKeys(baseValues, headValues) {
 		b, inBase := baseValues[path]
 		h, inHead := headValues[path]
 		if inBase && inHead && b == h {
+			if b.sensitive {
+				masked++
+			}
 			continue
 		}
 		attribute := Attribute{Path: path}
@@ -200,7 +213,7 @@ func compareAttributes(base, head []view.AttrDiff) []Attribute {
 		}
 		out = append(out, attribute)
 	}
-	return out
+	return out, masked
 }
 
 // flatten records each leaf of an attribute diff by its path. A plan that
@@ -220,7 +233,7 @@ func flatten(prefix string, rows []view.AttrDiff, out map[string]Value) {
 			flatten(path, row.Children, out)
 			continue
 		}
-		out[path] = Value{Before: row.Before, After: row.After}
+		out[path] = Value{Before: row.Before, After: row.After, sensitive: row.Sensitive}
 	}
 }
 
