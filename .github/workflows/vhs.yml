@@ -45,11 +45,11 @@ jobs:
       - name: Build tiv
         run: go build -o tiv .
 
-      # With no tape path the action only installs vhs, ttyd, ffmpeg and
+      # With no tape path the action only installs vhs, ffmpeg and
       # JetBrains Mono; the Makefile then records every tape the same way it
       # does locally.
       - name: Install VHS
-        uses: charmbracelet/vhs-action@v2
+        uses: charmbracelet/vhs-action@v3
 
       - name: Record the tapes
         run: make gifs
