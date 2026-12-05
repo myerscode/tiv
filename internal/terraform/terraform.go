@@ -1,6 +1,6 @@
-// Package terraform runs the terraform binary via hashicorp/terraform-exec
-// and returns raw output. Parsing that output belongs to the plan, state,
-// and graph packages.
+// Package terraform runs the terraform binary and reads a project's
+// configuration and backend. Parsing terraform's output belongs to the plan
+// and state packages.
 package terraform
 
 import (
@@ -113,13 +113,4 @@ func (r *Runner) Plan(ctx context.Context, opts PlanOptions) ([]byte, error) {
 	}
 
 	return r.ShowPlan(ctx, tmp.Name())
-}
-
-// Graph runs `terraform graph`, returning raw DOT output.
-func (r *Runner) Graph(ctx context.Context) ([]byte, error) {
-	graph, err := r.tf.Graph(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("terraform graph failed: %w", err)
-	}
-	return []byte(graph), nil
 }
