@@ -135,8 +135,7 @@ func buildStateGraph(state *tfjson.State, sv *StateView) *Graph {
 
 	graph := assembleGraph(resources, edges)
 	// State records which resources depend on which, never through which
-	// attribute, so its edges are never labelled. (Task 10 will recover the
-	// attributes from the project's HCL when it is present.)
+	// attribute, so its edges are never labelled.
 	if len(graph.Edges) > 0 {
 		graph.LinksNote = noteStateNoConfig
 	}
