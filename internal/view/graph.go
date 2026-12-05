@@ -167,12 +167,25 @@ func collectDependsOn(module *tfjson.StateModule, present map[string]bool, edges
 // resolve down to the concrete resources behind them. The configuration
 // names a resource once however many instances count or for_each give it,
 // so each configuration address stands for every changed instance of it, and
-// an edge joins each referencing instance to each referenced one. Duplicates
-// are left for dedupeEdges.
+// an edge joins each referencing instance to each referenced one.
 func planEdges(plan *tfjson.Plan, changed map[string]bool) []GraphEdge {
 	var edges []GraphEdge
 	if plan.Config == nil || plan.Config.RootModule == nil {
 		return edges
+	}
+
+	// Merge repeats as they are found: a reference between two resources with
+	// many instances each pairs every instance with every other, and keeping
+	// each repeat until dedupeEdges ran could hold hundreds of thousands.
+	index := map[[2]string]int{}
+	add := func(from, to string, links []EdgeLink) {
+		key := [2]string{from, to}
+		if at, seen := index[key]; seen {
+			edges[at].Links = MergeLinks(edges[at].Links, links)
+			return
+		}
+		index[key] = len(edges)
+		edges = append(edges, GraphEdge{From: from, To: to, Links: links})
 	}
 
 	instances := indexInstances(changed)
@@ -190,11 +203,7 @@ func planEdges(plan *tfjson.Plan, changed map[string]bool) []GraphEdge {
 						for _, to := range instances.of(target.addr) {
 							for _, from := range froms {
 								if from != to {
-									edges = append(edges, GraphEdge{
-										From:  from,
-										To:    to,
-										Links: linkOf(consumer, target.producer),
-									})
+									add(from, to, linkOf(consumer, target.producer))
 								}
 							}
 						}
