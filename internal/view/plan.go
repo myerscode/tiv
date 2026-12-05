@@ -397,6 +397,12 @@ func buildOutputChanges(changes map[string]*tfjson.Change) ([]OutputChange, int)
 	return outputs, unchanged
 }
 
+// ActionOf names a change's action in one word: one of the Action constants.
+func ActionOf(actions tfjson.Actions) string {
+	action, _ := classifyActions(actions)
+	return action
+}
+
 // classifyActions maps tfjson change actions to a single action name and a
 // display label.
 func classifyActions(actions tfjson.Actions) (string, string) {

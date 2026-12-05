@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/myerscode/tiv/internal/terraform"
+	"github.com/myerscode/tiv/internal/view"
 )
 
 // BuildState summarizes canonical state representation JSON.
@@ -120,7 +121,7 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 		}
 		info.Total++
 
-		key := actionKey(rc.Change.Actions)
+		key := view.ActionOf(rc.Change.Actions)
 		switch key {
 		case "replace":
 			info.Replace++
@@ -147,7 +148,7 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 	}
 	for name, change := range plan.OutputChanges {
 		if change != nil {
-			key := actionKey(change.Actions)
+			key := view.ActionOf(change.Actions)
 			info.OutputsByAction[key] = append(info.OutputsByAction[key], name)
 		}
 	}
@@ -162,25 +163,6 @@ func BuildPlan(content []byte) (*PlanInfo, error) {
 	sort.Slice(info.Moved, func(i, j int) bool { return info.Moved[i].To < info.Moved[j].To })
 
 	return info, nil
-}
-
-// actionKey names a change's action the way the plan report does: one word,
-// replace for a delete-and-create pair, no-op when nothing happens.
-func actionKey(actions tfjson.Actions) string {
-	switch {
-	case actions.Replace():
-		return "replace"
-	case actions.Create():
-		return "create"
-	case actions.Update():
-		return "update"
-	case actions.Delete():
-		return "delete"
-	case actions.Read():
-		return "read"
-	default:
-		return "no-op"
-	}
 }
 
 // BuildHCL summarizes an inspected HCL module.
