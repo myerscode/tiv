@@ -3,6 +3,7 @@ package view
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	"strconv"
 
@@ -76,7 +77,8 @@ func (b diffBuilder) node(name, path string, before, after, unknown, beforeSensi
 			return d, false
 		}
 		d.Before, d.After = renderValue(before), renderValue(after)
-		d.Changed = d.Before != d.After
+		// The rendered text is cut at 200 characters, so compare the values.
+		d.Changed = !reflect.DeepEqual(before, after)
 		return d, true
 	}
 
