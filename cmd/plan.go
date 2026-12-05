@@ -3,14 +3,9 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
 
-	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/markdown"
 	"github.com/myerscode/tiv/internal/plan"
-	"github.com/myerscode/tiv/internal/server"
 	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
 	"github.com/myerscode/tiv/internal/view"
@@ -19,15 +14,9 @@ import (
 
 var (
 	planFilePath string
-	planPort     int
-	planOpen     bool
-	planChdir    string
 	planVars     []string
 	planVarFiles []string
-	planConsole  bool
-	planBrowser  bool
-	planMarkdown bool
-	planOutput   string
+	planFlags    reportFlags
 )
 
 var planCmd = &cobra.Command{
@@ -49,33 +38,15 @@ var planCmd = &cobra.Command{
 			return err
 		}
 
-		switch {
-		case planOutput != "":
-			noteBrowserFlagsIgnored(cmd)
-			return writeReport(planOutput, report)
-		case planMarkdown:
-			noteBrowserFlagsIgnored(cmd)
-			return markdown.Plan(cmd.OutOrStdout(), report)
-		case planConsole:
-			noteBrowserFlagsIgnored(cmd)
-			return console.Run(cmd.Context(), report)
-		}
-		return server.Serve(cmd.Context(), report, server.Options{Port: planPort, Open: planOpen})
+		return planFlags.present(cmd, report, markdown.Plan)
 	},
 }
 
 func init() {
 	planCmd.Flags().StringVar(&planFilePath, "plan", "", "path to the Terraform plan JSON file")
-	planCmd.Flags().IntVar(&planPort, "port", 0, fmt.Sprintf("port to serve the report on (default %d, falling back to a random port)", server.DefaultPort))
-	planCmd.Flags().BoolVar(&planOpen, "open", true, "open the report in your browser")
-	planCmd.Flags().StringVar(&planChdir, "chdir", "", "directory to run terraform in (passed through as terraform -chdir)")
+	planFlags.register(planCmd)
 	planCmd.Flags().StringArrayVar(&planVars, "var", nil, "set a Terraform input variable, e.g. --var 'region=eu-west-1' (repeatable, passed through to terraform plan)")
 	planCmd.Flags().StringArrayVar(&planVarFiles, "var-file", nil, "path to a Terraform variable file (repeatable, passed through to terraform plan)")
-	planCmd.Flags().BoolVar(&planConsole, "console", false, "render the report as an interactive terminal UI")
-	planCmd.Flags().BoolVar(&planBrowser, "browser", false, "serve the report in the browser (the current default)")
-	planCmd.Flags().BoolVar(&planMarkdown, "markdown", false, "write the report to stdout as Markdown with Mermaid diagrams")
-	planCmd.Flags().StringVarP(&planOutput, "output", "o", "", "write the report to this file instead of serving it: .html (self-contained viewer) or .json (saved report, reopen with tiv)")
-	planCmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 
 	rootCmd.AddCommand(planCmd)
 }
@@ -86,46 +57,24 @@ func init() {
 // file that holds a saved tiv report is reopened directly instead of being
 // parsed as a plan; terraform is never run to reopen one.
 func resolvePlanReport(ctx context.Context, cmd *cobra.Command) (*view.Report, error) {
-	projectPath, err := projectPath(planChdir)
+	projectPath, err := projectPath(planFlags.chdir)
 	if err != nil {
 		return nil, err
 	}
 
-	if cmd.Flags().Changed("plan") {
-		ui.Debug("reading plan from flag", "path", planFilePath)
-		raw, err := os.ReadFile(planFilePath)
-		if err != nil {
-			return nil, fmt.Errorf("reading %s: %w", planFilePath, err)
-		}
+	input := inputSource{noun: "plan", flag: "plan", flagPath: &planFilePath, defaults: []string{plan.DefaultFileName}}
+	if report, err := reportFromInput(cmd, input, projectPath, func(raw []byte) (*view.Report, error) {
 		return planReportFromBytes(raw, projectPath)
+	}); report != nil || err != nil {
+		return report, err
 	}
 
-	if stdinIsPiped() {
-		ui.Debug("reading plan from stdin")
-		raw, err := io.ReadAll(os.Stdin)
-		if err != nil {
-			return nil, fmt.Errorf("reading stdin: %w", err)
-		}
-		return planReportFromBytes(raw, projectPath)
-	}
-
-	if path := firstExistingFile(filepath.Join(projectPath, plan.DefaultFileName)); path != "" {
-		ui.Debug("reading plan from default file", "path", path)
-		if raw, err := os.ReadFile(path); err == nil {
-			report, err := planReportFromBytes(raw, projectPath)
-			if err == nil {
-				return report, nil
-			}
-			ui.Warn("Ignoring unusable plan file", "path", path, "reason", err)
-		}
-	}
-
-	runner, err := terraform.New(planChdir)
+	runner, err := terraform.New(planFlags.chdir)
 	if err != nil {
 		return nil, fmt.Errorf("no plan input found and cannot run terraform: %w", err)
 	}
 
-	ui.Debug("running terraform plan", "chdir", planChdir, "vars", len(planVars), "var-files", len(planVarFiles))
+	ui.Debug("running terraform plan", "chdir", planFlags.chdir, "vars", len(planVars), "var-files", len(planVarFiles))
 	var content []byte
 	err = ui.Spin(ctx, "No plan input found; running terraform plan…", func(ctx context.Context) error {
 		var planErr error
@@ -146,16 +95,8 @@ func resolvePlanReport(ctx context.Context, cmd *cobra.Command) (*view.Report, e
 // normalizes raw as plan JSON and builds a report from it. A saved report of
 // the wrong kind is refused, naming the command that opens it.
 func planReportFromBytes(raw []byte, projectPath string) (*view.Report, error) {
-	if view.IsArtifact(raw) {
-		ui.Debug("reopening saved report")
-		report, err := view.ReadArtifact(raw)
-		if err != nil {
-			return nil, err
-		}
-		if report.Kind != "plan" {
-			return nil, fmt.Errorf("this is a saved %s report; open it with tiv %s", report.Kind, report.Kind)
-		}
-		return report, nil
+	if report, handled, err := reopenArtifact(raw, "plan"); handled {
+		return report, err
 	}
 	normalized, err := plan.Normalize(raw)
 	if err != nil {
