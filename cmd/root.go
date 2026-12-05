@@ -12,7 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/myerscode/tiv/internal/plan"
 	"github.com/myerscode/tiv/internal/server"
+	"github.com/myerscode/tiv/internal/state"
 	"github.com/myerscode/tiv/internal/ui"
 	"github.com/myerscode/tiv/internal/view"
 	"github.com/spf13/cobra"
@@ -93,45 +95,99 @@ func noteBrowserFlagsIgnored(cmd *cobra.Command) {
 	}
 }
 
-// writeReport writes report to path, choosing the format from the extension:
-// .html (or .htm) writes a self-contained HTML report, .json writes a saved
-// report artifact that reopens later without the original plan or state. Any
-// other extension is refused, naming the two it accepts, rather than writing a
-// file nothing can read back.
-func writeReport(path string, report *view.Report) error {
-	ext := strings.ToLower(filepath.Ext(path))
+// defaultInputs are the files tiv reads from the current directory when no
+// input is named. Writing a report over one would replace the user's terraform
+// export and make the next run reopen a stale report instead.
+var defaultInputs = []string{plan.DefaultFileName, state.DefaultFileName, state.RawFileName}
 
-	var write func(io.Writer) error
-	var note string
-	switch ext {
+// reportFormat names the format an output path selects by its extension, or
+// refuses the path, naming the two extensions it accepts.
+func reportFormat(path string) (string, error) {
+	switch strings.ToLower(filepath.Ext(path)) {
 	case ".html", ".htm":
-		write = func(w io.Writer) error { return server.Export(w, report) }
-		note = "Wrote self-contained HTML report; it lists your infrastructure, so review it before sharing"
+		return "html", nil
 	case ".json":
-		write = func(w io.Writer) error { return view.WriteArtifact(w, report) }
-		note = "Wrote saved report; reopen it with tiv " + report.Kind
+		return "json", nil
 	default:
-		return fmt.Errorf("output %q must end in .html or .json", path)
+		return "", fmt.Errorf("output %q must end in .html or .json", path)
+	}
+}
+
+// validateOutput refuses an output path before any input is read or terraform
+// is run: one with an unsupported extension, or one that is the input file
+// itself or a default input in the current directory.
+func validateOutput(output, input string) error {
+	if _, err := reportFormat(output); err != nil {
+		return err
+	}
+	for _, candidate := range append([]string{input}, defaultInputs...) {
+		if candidate != "" && samePath(output, candidate) {
+			return fmt.Errorf("output %q would overwrite %q, an input tiv reads; write the report to another file, e.g. report.json", output, candidate)
+		}
+	}
+	return nil
+}
+
+// samePath reports whether two paths name the same file: equal once made
+// absolute, or the same existing file reached through a link.
+func samePath(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	if errA != nil || errB != nil {
+		return false
+	}
+	if absA == absB {
+		return true
+	}
+	infoA, errA := os.Stat(absA)
+	infoB, errB := os.Stat(absB)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
+}
+
+// writeReport writes report to path in the format its extension selects: .html
+// (or .htm) writes a self-contained HTML report, .json a saved report that
+// reopens later without the original plan or state.
+//
+// The report is written to a temporary file beside path and renamed over it
+// once complete, so a failed write leaves any existing file untouched. The
+// temporary file is created readable by its owner only, which the rename
+// carries over: a report holds the attribute values of the infrastructure it
+// describes.
+func writeReport(path string, report *view.Report) error {
+	format, err := reportFormat(path)
+	if err != nil {
+		return err
 	}
 
-	// Write beside the target and rename, so a failed write never leaves a
-	// truncated report, and the file is private (0600): it holds infrastructure
-	// names and values.
-	file, err := os.CreateTemp(filepath.Dir(path), ".tiv-*"+ext)
+	write := func(w io.Writer) error { return server.Export(w, report) }
+	note := "Wrote self-contained HTML report; it lists your infrastructure, so review it before sharing"
+	if format == "json" {
+		write = func(w io.Writer) error { return view.WriteArtifact(w, report) }
+		note = "Wrote saved report; reopen it with tiv " + report.Kind
+	}
+
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", path, err)
 	}
-	defer func() { _ = os.Remove(file.Name()) }() // no-op once renamed
-	if err := write(file); err != nil {
-		_ = file.Close()
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
+		}
+	}()
+
+	if err := write(tmp); err != nil {
 		return err
 	}
-	if err := file.Close(); err != nil {
+	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
-	if err := os.Rename(file.Name(), path); err != nil {
+	if err := os.Rename(tmp.Name(), path); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
+	committed = true
 	ui.Info(note, "path", path)
 	return nil
 }
