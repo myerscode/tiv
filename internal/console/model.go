@@ -151,8 +151,9 @@ func (m model) nodeVisible(node *resource) bool {
 		return slices.ContainsFunc(node.Members, m.nodeVisible)
 	}
 	// A plan is about what changes, so what it leaves alone stays out of the
-	// way until asked for.
-	if node.Action == view.ActionNoop && !m.showUnchanged {
+	// way until asked for. An affected resource is part of what the plan
+	// reaches, so it shows from the start.
+	if node.Action == view.ActionNoop && !node.Affected && !m.showUnchanged {
 		return false
 	}
 	if m.facetFilter != "" && node.facet() != m.facetFilter {

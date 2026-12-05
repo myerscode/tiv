@@ -43,6 +43,8 @@ type resource struct {
 	MovedFrom       string
 	ImportID        string
 	Drifted         bool
+	// Affected marks a resource the plan leaves alone that uses one it changes.
+	Affected bool
 
 	// DependsOn and UsedBy mirror the view model's dependency chips and
 	// drive both the ←/→ navigation and the connector arrows.
@@ -116,6 +118,7 @@ func planNode(c *view.ResourceChange, module view.ModuleChanges) *resource {
 		MovedFrom:   c.MovedFrom,
 		ImportID:    c.ImportID,
 		Drifted:     c.Drifted,
+		Affected:    c.Affected,
 		DependsOn:   c.DependsOn,
 		UsedBy:      c.UsedBy,
 	}
