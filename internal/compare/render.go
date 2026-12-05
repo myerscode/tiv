@@ -91,3 +91,71 @@ func sameVerb(n int) string {
 	}
 	return "changes are"
 }
+
+// Render prints the comparison as human-readable text: the two states' counts,
+// any warning, then the resources the head state adds, drops and changes.
+func (c *StateComparison) Render() {
+	ui.Header("Comparing states")
+	ui.Label("Base:")
+	ui.Println("%s  %s", c.Base.Source, ui.Style.Muted.Render(stateCounts(c.Base)))
+	ui.Label("Head:")
+	ui.Println("%s  %s", c.Head.Source, ui.Style.Muted.Render(stateCounts(c.Head)))
+	for _, warning := range c.Warnings {
+		ui.Label("Warning:")
+		ui.Println("%s", ui.Style.Unknown.Render(warning))
+	}
+
+	if !c.Differs() {
+		ui.Header("No differences")
+		ui.Println("Both states hold the same %d %s.", c.Same, ui.Plural(c.Same, "resource"))
+		return
+	}
+
+	if len(c.Added) > 0 {
+		ui.Header("Only in the head state (%d)", len(c.Added))
+		for _, e := range c.Added {
+			ui.Println("%s %s", ui.Style.Added.Render("+"), e.Address)
+		}
+	}
+	if len(c.Removed) > 0 {
+		ui.Header("Only in the base state (%d)", len(c.Removed))
+		for _, e := range c.Removed {
+			ui.Println("%s %s", ui.Style.Removed.Render("-"), e.Address)
+		}
+	}
+	if len(c.Changed) > 0 {
+		ui.Header("Changed between the states (%d)", len(c.Changed))
+		for _, e := range c.Changed {
+			ui.Println("%s %s", ui.Style.Unknown.Render("~"), e.Address)
+			for _, a := range e.Attributes {
+				ui.Println("    %s: %s → %s", a.Path, DescribeState(a.Base), DescribeState(a.Head))
+			}
+		}
+	}
+	if len(c.Outputs) > 0 {
+		ui.Header("Outputs that differ (%d)", len(c.Outputs))
+		for _, o := range c.Outputs {
+			ui.Println("  %s: %s → %s", o.Name, DescribeState(o.Base), DescribeState(o.Head))
+		}
+	}
+	if c.Same > 0 {
+		ui.Println("")
+		ui.Println("%s", ui.Style.Muted.Render(fmt.Sprintf("%d %s the same in both.", c.Same, stateSameVerb(c.Same))))
+	}
+}
+
+// stateCounts is a side's terraform version and resource counts.
+func stateCounts(s StateSide) string {
+	text := fmt.Sprintf("%d managed, %d data", s.Managed, s.Data)
+	if s.TerraformVersion != "" {
+		text = "terraform " + s.TerraformVersion + ", " + text
+	}
+	return text
+}
+
+func stateSameVerb(n int) string {
+	if n == 1 {
+		return "resource is"
+	}
+	return "resources are"
+}
