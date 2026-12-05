@@ -27,9 +27,9 @@ func sanitize(v reflect.Value) {
 		}
 		sanitize(v.Elem())
 	case reflect.Struct:
-		for i := range v.NumField() {
-			if v.Field(i).CanSet() {
-				sanitize(v.Field(i))
+		for _, field := range v.Fields() {
+			if field.CanSet() {
+				sanitize(field)
 			}
 		}
 	case reflect.Slice, reflect.Array:
