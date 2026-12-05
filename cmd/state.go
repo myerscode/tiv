@@ -31,6 +31,10 @@ var stateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
+		if err := stateFlags.checkOutput(cmd, stateInput()); err != nil {
+			return err
+		}
+
 		report, err := resolveStateReport(cmd.Context(), cmd)
 		if err != nil {
 			return err
@@ -47,6 +51,11 @@ func init() {
 	rootCmd.AddCommand(stateCmd)
 }
 
+// stateInput describes where the state command looks for its input.
+func stateInput() inputSource {
+	return inputSource{noun: "state", flag: "state", flagPath: &stateFilePath, defaults: []string{state.DefaultFileName, state.RawFileName}}
+}
+
 // resolveStateReport resolves the state source and returns a report: an
 // explicit --state flag wins, then piped stdin, then default state files in the
 // current directory, and finally running terraform ourselves with an HCL scan
@@ -59,7 +68,7 @@ func resolveStateReport(ctx context.Context, cmd *cobra.Command) (*view.Report, 
 		return nil, err
 	}
 
-	input := inputSource{noun: "state", flag: "state", flagPath: &stateFilePath, defaults: []string{state.DefaultFileName, state.RawFileName}}
+	input := stateInput()
 	if report, err := reportFromInput(cmd, input, projectPath, func(raw []byte) (*view.Report, error) {
 		return stateReportFromBytes(raw, projectPath)
 	}); report != nil || err != nil {

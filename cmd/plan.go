@@ -33,6 +33,10 @@ var planCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
+		if err := planFlags.checkOutput(cmd, planInput()); err != nil {
+			return err
+		}
+
 		report, err := resolvePlanReport(cmd.Context(), cmd)
 		if err != nil {
 			return err
@@ -51,6 +55,11 @@ func init() {
 	rootCmd.AddCommand(planCmd)
 }
 
+// planInput describes where the plan command looks for its input.
+func planInput() inputSource {
+	return inputSource{noun: "plan", flag: "plan", flagPath: &planFilePath, defaults: []string{plan.DefaultFileName}}
+}
+
 // resolvePlanReport resolves the plan source and returns a report: an explicit
 // --plan flag wins, then piped stdin, then the default plan file in the current
 // directory, and finally running terraform ourselves. A flag, stdin or default
@@ -62,7 +71,7 @@ func resolvePlanReport(ctx context.Context, cmd *cobra.Command) (*view.Report, e
 		return nil, err
 	}
 
-	input := inputSource{noun: "plan", flag: "plan", flagPath: &planFilePath, defaults: []string{plan.DefaultFileName}}
+	input := planInput()
 	if report, err := reportFromInput(cmd, input, projectPath, func(raw []byte) (*view.Report, error) {
 		return planReportFromBytes(raw, projectPath)
 	}); report != nil || err != nil {

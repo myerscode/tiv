@@ -40,6 +40,37 @@ func (f *reportFlags) register(cmd *cobra.Command) {
 	cmd.MarkFlagsMutuallyExclusive("console", "browser", "markdown", "output")
 }
 
+// checkOutput refuses an --output path that is the input file, named by flag or
+// found by default. Writing the report over it would replace the user's
+// terraform export, and the next run would reopen a stale report instead. It
+// runs before any input is read or terraform is run.
+func (f *reportFlags) checkOutput(cmd *cobra.Command, in inputSource) error {
+	if f.output == "" {
+		return nil
+	}
+	projectPath, err := projectPath(f.chdir)
+	if err != nil {
+		return err
+	}
+	inputs := make([]string, 0, len(in.defaults)+1)
+	if cmd.Flags().Changed(in.flag) {
+		inputs = append(inputs, *in.flagPath)
+	}
+	for _, name := range in.defaults {
+		inputs = append(inputs, filepath.Join(projectPath, name))
+	}
+	out, err := os.Stat(f.output)
+	if err != nil {
+		return nil // nothing there yet, so nothing to overwrite
+	}
+	for _, input := range inputs {
+		if info, err := os.Stat(input); err == nil && os.SameFile(out, info) {
+			return fmt.Errorf("--output %s would overwrite the %s input; choose another path", f.output, in.noun)
+		}
+	}
+	return nil
+}
+
 // present delivers report the way the flags ask: to a file, as Markdown on
 // stdout, in the terminal, or (the default) in the browser.
 func (f *reportFlags) present(cmd *cobra.Command, report *view.Report, markdown func(io.Writer, *view.Report) error) error {
