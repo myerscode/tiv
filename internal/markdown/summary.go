@@ -25,7 +25,7 @@ func Summary(w io.Writer, s *summary.Summary, overview *view.Report) error {
 		rows := make([][]string, 0, len(section.Lines))
 		for _, line := range section.Lines {
 			if line.Warn {
-				d.quote("**Warning:** " + line.Value)
+				d.quote("**Warning:** " + prose(line.Value))
 				continue
 			}
 			rows = append(rows, []string{line.Label, prose(line.Value)})

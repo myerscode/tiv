@@ -5,7 +5,10 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,7 +61,11 @@ type Options struct {
 // Serve renders the report over a temporary localhost web server, blocking
 // until ctx is cancelled or the server fails.
 func Serve(ctx context.Context, report *view.Report, opts Options) error {
-	e, err := newEcho(report)
+	token, err := newToken()
+	if err != nil {
+		return err
+	}
+	e, err := newEcho(report, token)
 	if err != nil {
 		return err
 	}
@@ -68,7 +75,7 @@ func Serve(ctx context.Context, report *view.Report, opts Options) error {
 		return err
 	}
 
-	url := fmt.Sprintf("http://%s", listener.Addr())
+	url := fmt.Sprintf("http://%s/?token=%s", listener.Addr(), token)
 	ui.Serving(report.Kind, url)
 
 	if opts.Open {
@@ -78,7 +85,16 @@ func Serve(ctx context.Context, report *view.Report, opts Options) error {
 		}
 	}
 
-	srv := &http.Server{Handler: e, ReadHeaderTimeout: 10 * time.Second}
+	// Generous limits: the report is local, but a stuck client should not hold a
+	// connection open for the life of the server.
+	srv := &http.Server{
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+	}
 
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
@@ -128,7 +144,7 @@ func listen(port int) (net.Listener, error) {
 
 // newEcho builds the echo instance with renderer, routes, and embedded
 // static assets.
-func newEcho(report *view.Report) (*echo.Echo, error) {
+func newEcho(report *view.Report, token string) (*echo.Echo, error) {
 	pages, err := templates()
 	if err != nil {
 		return nil, err
@@ -139,12 +155,15 @@ func newEcho(report *view.Report) (*echo.Echo, error) {
 	// secureHeaders runs first so a rejected request carries them too.
 	e.Use(secureHeaders, loopbackOnly)
 
+	// The page and the API carry the report; the static assets are the same
+	// embedded files for every report and carry none of it.
+	gate := requireToken(token)
 	e.GET("/", func(c *echo.Context) error {
 		return c.Render(http.StatusOK, report.Kind, page{Report: report})
-	})
+	}, gate)
 	e.GET("/api/report", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, report)
-	})
+	}, gate)
 
 	static, err := fs.Sub(webFS, "web/static")
 	if err != nil {
@@ -153,6 +172,30 @@ func newEcho(report *view.Report) (*echo.Echo, error) {
 	e.StaticFS("/static", static)
 
 	return e, nil
+}
+
+// newToken makes the per-run secret the report's URL carries. Binding to
+// loopback keeps other machines out; the token keeps out other users and
+// processes on this one, which can reach any loopback port.
+func newToken() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generating the report token: %w", err)
+	}
+	return hex.EncodeToString(b), nil
+}
+
+// requireToken rejects a request that does not carry the run's token.
+func requireToken(token string) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			given := c.Request().URL.Query().Get("token")
+			if subtle.ConstantTimeCompare([]byte(given), []byte(token)) != 1 {
+				return c.String(http.StatusForbidden, "missing or wrong report token; open the URL tiv printed")
+			}
+			return next(c)
+		}
+	}
 }
 
 // loopbackOnly rejects any request whose Host header is not the loopback

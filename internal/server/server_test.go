@@ -33,6 +33,9 @@ func serve(t *testing.T, report *view.Report, req *http.Request) *httptest.Respo
 	if err != nil {
 		t.Fatalf("NewEcho() unexpected error: %v", err)
 	}
+	query := req.URL.Query()
+	query.Set("token", server.TestToken)
+	req.URL.RawQuery = query.Encode()
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 	return rec

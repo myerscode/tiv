@@ -15,7 +15,7 @@ From an initialized Terraform directory:
 tiv plan
 ```
 
-tiv runs `terraform plan` into a temporary file, converts it, and serves the report at `http://127.0.0.1:4747`, opening your browser. Nothing is applied, and no plan files are left behind.
+tiv runs `terraform plan` into a temporary file, converts it, and serves the report at `http://127.0.0.1:4747/?token=…`, opening your browser. Nothing is applied, and no plan files are left behind.
 
 ## Reading the report
 

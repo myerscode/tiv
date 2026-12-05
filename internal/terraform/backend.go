@@ -3,6 +3,7 @@ package terraform
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -133,35 +134,55 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-// sensitiveConfigKeys are backend config keys whose values must never be
-// displayed or serialized.
-var sensitiveConfigKeys = []string{
-	"secret", "password", "token", "credentials", "conn_str", "private_key", "access_key",
+// displayableConfigKeys are the backend settings that name where state lives
+// and how it is reached, and never hold a secret. Every other key is redacted:
+// a list of what to hide misses the next credential a backend adds (GCS's
+// encryption_key, say), while this list can only ever hide too much.
+var displayableConfigKeys = map[string]bool{
+	// local
+	"path": true, "workspace_dir": true,
+	// s3, gcs, cos, oss
+	"bucket": true, "key": true, "region": true, "prefix": true, "encrypt": true,
+	"workspace_key_prefix": true, "dynamodb_table": true, "use_lockfile": true,
+	"profile": true, "role_arn": true, "kms_key_id": true,
+	// azurerm
+	"storage_account_name": true, "container_name": true, "resource_group_name": true,
+	"subscription_id": true, "tenant_id": true, "environment": true,
+	// remote, cloud
+	"hostname": true, "organization": true, "workspaces": true,
+	// consul, http, kubernetes, pg
+	"address": true, "lock_address": true, "unlock_address": true, "scheme": true,
+	"namespace": true, "secret_suffix": true, "schema_name": true,
 }
 
-// redactConfig returns a copy of config with null values dropped and
-// sensitive values replaced.
+// redactConfig returns a copy of config with null values dropped and every
+// value that is not known to be safe replaced. A URL keeps its address but
+// loses any user and password embedded in it.
 func redactConfig(config map[string]any) map[string]any {
 	redacted := make(map[string]any, len(config))
 	for key, value := range config {
-		if value == nil {
+		switch {
+		case value == nil:
 			continue
-		}
-
-		lower := strings.ToLower(key)
-		sensitive := false
-		for _, marker := range sensitiveConfigKeys {
-			if strings.Contains(lower, marker) {
-				sensitive = true
-				break
-			}
-		}
-
-		if sensitive {
+		case !displayableConfigKeys[strings.ToLower(key)]:
 			redacted[key] = "(redacted)"
-		} else {
+		default:
+			if text, ok := value.(string); ok {
+				value = withoutUserinfo(text)
+			}
 			redacted[key] = value
 		}
 	}
 	return redacted
+}
+
+// withoutUserinfo drops the user and password from a URL such as an http
+// backend address, leaving anything that is not a URL with credentials alone.
+func withoutUserinfo(text string) string {
+	u, err := url.Parse(text)
+	if err != nil || u.User == nil {
+		return text
+	}
+	u.User = nil
+	return u.String()
 }
