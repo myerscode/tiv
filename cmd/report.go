@@ -169,11 +169,12 @@ func reopenArtifact(raw []byte, kind string) (report *view.Report, handled bool,
 	if !view.IsArtifact(raw) {
 		return nil, false, nil
 	}
-	ui.Debug("reopening saved report")
 	report, err = view.ReadArtifact(raw)
 	if err != nil {
 		return nil, true, err
 	}
+	// The report shows the infrastructure as it was, not as it is now.
+	ui.Info("Reopening a saved report", "generated", report.GeneratedAt.Format("2006-01-02 15:04"))
 	if report.Kind != kind {
 		return nil, true, fmt.Errorf("this is a saved %s report; open it with tiv %s", report.Kind, report.Kind)
 	}
