@@ -50,6 +50,19 @@ func Plan(w io.Writer, report *view.Report) error {
 		writeChangeGroups(d, pv.Modules, changeHeaders, changeRow)
 	}
 
+	if len(pv.Affected) > 0 {
+		d.heading(2, "Affected")
+		d.para("Resources this plan leaves alone that use something it changes. A replace or delete can still break them.")
+		for _, module := range pv.Affected {
+			d.heading(3, escapeText(moduleTitle(module.Parent, module.Label)))
+			rows := make([][]string, 0, len(module.Changes))
+			for _, change := range module.Changes {
+				rows = append(rows, affectedRow(change))
+			}
+			d.table(affectedHeaders, rows)
+		}
+	}
+
 	if len(pv.Moves) > 0 {
 		d.heading(2, "Moved")
 		rows := make([][]string, 0, len(pv.Moves))
@@ -108,10 +121,17 @@ func writePlanCounts(d *doc, pv *view.PlanView) {
 var (
 	changeHeaders = []string{"Resource", "Action", "Reason", "Notes"}
 	driftHeaders  = []string{"Resource", "Provider"}
+	// affectedHeaders head the table of resources the plan reaches without
+	// changing: each, and the changes it uses.
+	affectedHeaders = []string{"Resource", "Uses"}
 )
 
 func changeRow(change view.ResourceChange) []string {
 	return []string{code(change.Address), change.ActionLabel, escapeText(change.Reason), changeNotes(change)}
+}
+
+func affectedRow(change view.ResourceChange) []string {
+	return []string{code(change.Address), strings.Join(mapStrings(change.DependsOn, code), ", ")}
 }
 
 func driftRow(change view.ResourceChange) []string {

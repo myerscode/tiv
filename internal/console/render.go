@@ -201,6 +201,9 @@ func (m model) renderPlanCounts() string {
 	if pv.Drifted > 0 {
 		parts = append(parts, countChip(view.ActionDrift, pv.Drifted, "drifted"))
 	}
+	if n := pv.AffectedCount(); n > 0 {
+		parts = append(parts, ui.Style.Muted.Render(fmt.Sprintf("%d affected", n)))
+	}
 	if pv.Unchanged > 0 {
 		// Name the key that reveals them, so the count is an invitation rather
 		// than a dead end.
@@ -234,6 +237,10 @@ func (m model) renderLegend() string {
 	for _, facet := range m.facets {
 		out.WriteString(lipgloss.NewStyle().Foreground(m.facetColor(facet)).Render("■"))
 		out.WriteString(ui.Style.Muted.Render(" " + m.facetNoun(facet, 1) + "   "))
+	}
+	if m.isPlan() && m.report.Plan.AffectedCount() > 0 {
+		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("╎"))
+		out.WriteString(ui.Style.Muted.Render(" affected   "))
 	}
 	if m.showUnchanged {
 		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("■"))

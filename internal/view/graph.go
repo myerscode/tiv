@@ -2,6 +2,7 @@ package view
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"sort"
 
@@ -72,23 +73,54 @@ type graphResource struct {
 	Mode     string
 }
 
-// buildPlanGraph builds the graph of changed resources, with dependency
-// edges between changed resources only.
-func buildPlanGraph(plan *tfjson.Plan, pv *PlanView, changed map[string]bool) *Graph {
-	var resources []graphResource
-	for _, module := range pv.Modules {
+// buildPlanGraph builds the graph of changed resources, with dependency edges
+// between them, and of the affected resources: the ones the plan leaves alone
+// that depend on a changed one, drawn with their no-op action and an edge to
+// each changed resource they use. It returns the affected addresses too.
+func buildPlanGraph(plan *tfjson.Plan, pv *PlanView, changed map[string]bool) (*Graph, map[string]bool) {
+	untouched := map[string]bool{}
+	for _, module := range pv.Untouched {
 		for _, change := range module.Changes {
-			resources = append(resources, graphResource{
-				Address:  change.Address,
-				Module:   module.Address,
-				Action:   change.Action,
-				Provider: terraform.ShortProvider(change.Provider),
-				Mode:     change.Mode,
-			})
+			untouched[change.Address] = true
+		}
+	}
+	everything := maps.Clone(changed)
+	maps.Copy(everything, untouched)
+
+	// Keep the edges a reader of the plan needs: between changes, and from an
+	// untouched resource to a change it depends on. An edge from a change to an
+	// untouched resource, or between two untouched ones, is not about the plan.
+	affected := map[string]bool{}
+	var edges []GraphEdge
+	for _, edge := range planEdges(plan, everything) {
+		switch {
+		case changed[edge.From] && changed[edge.To]:
+			edges = append(edges, edge)
+		case untouched[edge.From] && changed[edge.To]:
+			edges = append(edges, edge)
+			affected[edge.From] = true
 		}
 	}
 
-	edges := planEdges(plan, changed)
+	var resources []graphResource
+	add := func(groups []ModuleChanges, keep func(string) bool) {
+		for _, module := range groups {
+			for _, change := range module.Changes {
+				if keep(change.Address) {
+					resources = append(resources, graphResource{
+						Address:  change.Address,
+						Module:   module.Address,
+						Action:   change.Action,
+						Provider: terraform.ShortProvider(change.Provider),
+						Mode:     change.Mode,
+					})
+				}
+			}
+		}
+	}
+	add(pv.Modules, func(string) bool { return true })
+	add(pv.Untouched, func(address string) bool { return affected[address] })
+
 	graph := assembleGraph(resources, edges)
 
 	// Without a configuration block there are no references to resolve, so the
@@ -97,7 +129,7 @@ func buildPlanGraph(plan *tfjson.Plan, pv *PlanView, changed map[string]bool) *G
 	if len(graph.Nodes) > 0 && (plan.Config == nil || plan.Config.RootModule == nil) {
 		graph.LinksNote = noteNoPlanConfig
 	}
-	return graph
+	return graph, affected
 }
 
 // The notes a graph carries when it cannot label its edges, worded as the

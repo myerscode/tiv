@@ -26,17 +26,21 @@ var classStyles = map[string]string{
 	view.ActionDrift:   "fill:#fce7f3,stroke:#db2777,color:#500724",
 	classData:          "fill:#e0f2fe,stroke:#0284c7,color:#082f49",
 	classStub:          "fill:#f1f5f9,stroke:#94a3b8,color:#475569,stroke-dasharray:4 3",
+	classAffected:      "fill:#ffffff,stroke:#64748b,color:#334155,stroke-dasharray:4 3",
 }
 
 const (
 	classData = "data"
 	classStub = "stub"
+	// classAffected draws a resource the plan leaves alone but reaches. It is
+	// not the no-op action's name, which Mermaid would not take as a class.
+	classAffected = "affected"
 )
 
 // classOrder fixes the order classDef lines are written in.
 var classOrder = []string{
 	view.ActionCreate, view.ActionUpdate, view.ActionDelete, view.ActionReplace,
-	view.ActionRead, view.ActionDrift, classData, classStub,
+	view.ActionRead, view.ActionDrift, classAffected, classData, classStub,
 }
 
 // severity ranks actions by how much a reader needs to notice them, so a
@@ -53,6 +57,7 @@ type graphIndex struct {
 	owner     map[string]string           // resource id -> module id
 	moduleID  map[string]string           // module graph id -> mermaid id
 	nodeID    map[string]string           // resource graph id -> mermaid id
+	affected  map[string]bool             // resource graph ids the plan leaves alone
 	edges     []view.GraphEdge
 }
 
@@ -64,6 +69,7 @@ func indexGraph(report *view.Report) *graphIndex {
 		owner:     map[string]string{},
 		moduleID:  map[string]string{},
 		nodeID:    map[string]string{},
+		affected:  map[string]bool{},
 	}
 	if report.Graph == nil {
 		return g
@@ -84,6 +90,7 @@ func indexGraph(report *view.Report) *graphIndex {
 			g.nodeID[node.ID] = "n" + strconv.Itoa(resources)
 			g.resources[node.Parent] = append(g.resources[node.Parent], node)
 			g.owner[node.ID] = node.Parent
+			g.affected[node.ID] = node.Action == view.ActionNoop
 		}
 	}
 	return g
@@ -215,10 +222,15 @@ func (g *graphIndex) wholeGraph() string {
 // across it when the plan named any: "consumer ← producer", one per line.
 func (g *graphIndex) writeEdge(f *flow, edge view.GraphEdge) {
 	from, to := g.nodeID[edge.From], g.nodeID[edge.To]
+	// An affected resource's edge is dotted, as the browser dashes it.
+	arrow := "-->"
+	if g.affected[edge.From] {
+		arrow = "-.->"
+	}
 	if lbl := edgeLabel(edge.Links); lbl != "" {
-		f.line(0, `%s -->|"%s"| %s`, from, lbl, to)
+		f.line(0, `%s %s|"%s"| %s`, from, arrow, lbl, to)
 	} else {
-		f.line(0, "%s --> %s", from, to)
+		f.line(0, "%s %s %s", from, arrow, to)
 	}
 }
 
@@ -259,6 +271,8 @@ func (g *graphIndex) writeResource(f *flow, resource view.GraphNode, depth int) 
 		f.line(depth, `%s["%s"]`, id, label(resource.Label))
 	}
 	switch {
+	case g.plan && resource.Action == view.ActionNoop:
+		f.classify(id, classAffected)
 	case g.plan:
 		f.classify(id, resource.Action)
 	case resource.Mode == "data":
@@ -449,6 +463,9 @@ func (g *graphIndex) summarise(members []view.GraphNode) (string, string) {
 		} else {
 			parts = append(parts, fmt.Sprintf("%d %s", counts[action], action))
 		}
+	}
+	if n := counts[view.ActionNoop]; n > 0 {
+		parts = append(parts, fmt.Sprintf("%d affected", n))
 	}
 	class := ""
 	for _, action := range severity {

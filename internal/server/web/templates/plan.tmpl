@@ -29,6 +29,11 @@
     <span class="chip-count">≠{{.Drifted}}</span> drifted
   </button>
   {{end}}
+  {{with .AffectedCount}}
+  <button class="chip chip-affected" data-action="no-op" title="Unchanged resources that use something this plan changes">
+    <span class="chip-count">{{.}}</span> affected
+  </button>
+  {{end}}
   {{if .Unchanged}}<span class="chip chip-muted"><span class="chip-count">{{.Unchanged}}</span> unchanged</span>{{end}}
 </section>
 
@@ -91,6 +96,32 @@
   </section>
   {{end}}
 </section>
+
+{{if .Affected}}
+<section class="list">
+  <div class="list-head">
+    <h2>Affected</h2>
+    <p class="list-note">Resources this plan leaves alone that use something it changes. A replace or delete can still break them.</p>
+  </div>
+  {{range .Affected}}
+  <section class="module" data-module="{{.Address}}">
+    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    {{range .Changes}}
+    <details class="card action-no-op" id="{{.Address}}" data-address="{{.Address}}" data-action="no-op" open>
+      <summary>
+        <span class="action-dot"></span>
+        <span class="addr mono">{{.Address}}</span>
+        {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
+        <span class="action-label">unchanged · uses {{len .DependsOn}} changed resource{{if gt (len .DependsOn) 1}}s{{end}}</span>
+        <span class="provider">{{.Provider}}</span>
+      </summary>
+      <div class="card-body">{{template "deps" .}}</div>
+    </details>
+    {{end}}
+  </section>
+  {{end}}
+</section>
+{{end}}
 
 {{if .Moves}}
 <section class="list">

@@ -57,6 +57,13 @@ type PlanView struct {
 	// every attribute of every untouched resource would more than double the
 	// browser report's payload for data that page never touches.
 	Untouched []ModuleChanges `json:"-"`
+
+	// Affected lists, by module, the untouched resources that depend on one
+	// the plan changes: the blast radius a reviewer cannot see in the change
+	// list. Each is flagged Affected, keeps its no-op action, and names what
+	// it uses in DependsOn. Their values are left out (Rows is empty); the
+	// copies in Untouched keep them for the console.
+	Affected []ModuleChanges `json:"affected,omitempty"`
 }
 
 // ModuleChanges is the set of planned changes within one module.
@@ -108,6 +115,10 @@ type ResourceChange struct {
 	// DependsOn and UsedBy mirror the graph edges touching this resource.
 	DependsOn []string `json:"depends_on,omitempty"`
 	UsedBy    []string `json:"used_by,omitempty"`
+
+	// Affected marks a resource the plan leaves alone that depends on one it
+	// changes.
+	Affected bool `json:"affected,omitempty"`
 }
 
 // AttrDiff is one attribute in a before/after diff. A scalar carries its two
@@ -249,18 +260,54 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 		GeneratedAt:      time.Now(),
 		Plan:             pv,
 	}
-	report.Graph = buildPlanGraph(&plan, pv, changed)
+	var affected map[string]bool
+	report.Graph, affected = buildPlanGraph(&plan, pv, changed)
 
 	deps, usedBy := dependencyIndex(report.Graph)
-	for i := range pv.Modules {
-		for j := range pv.Modules[i].Changes {
-			change := &pv.Modules[i].Changes[j]
-			change.DependsOn = deps[change.Address]
-			change.UsedBy = usedBy[change.Address]
+	for _, group := range [][]ModuleChanges{pv.Modules, pv.Untouched} {
+		for i := range group {
+			for j := range group[i].Changes {
+				change := &group[i].Changes[j]
+				change.DependsOn = deps[change.Address]
+				change.UsedBy = usedBy[change.Address]
+				change.Affected = affected[change.Address]
+			}
 		}
 	}
+	pv.Affected = affectedChanges(pv.Untouched)
 
 	return report, nil
+}
+
+// AffectedCount is how many resources Affected lists.
+func (pv *PlanView) AffectedCount() int {
+	n := 0
+	for _, module := range pv.Affected {
+		n += len(module.Changes)
+	}
+	return n
+}
+
+// affectedChanges picks the affected resources out of the untouched ones,
+// keeping the module grouping and dropping their values, which a reader of
+// the blast radius does not need and which would bloat the browser payload.
+func affectedChanges(untouched []ModuleChanges) []ModuleChanges {
+	var out []ModuleChanges
+	for _, module := range untouched {
+		var changes []ResourceChange
+		for _, change := range module.Changes {
+			if change.Affected {
+				change.Rows, change.HiddenUnchanged = []AttrDiff{}, 0
+				changes = append(changes, change)
+			}
+		}
+		if len(changes) > 0 {
+			// Wiring is console-only, and the console reads it from Untouched.
+			module.Changes, module.Wiring = changes, ModuleWiring{}
+			out = append(out, module)
+		}
+	}
+	return out
 }
 
 // ModuleWiring is what one module is handed and what it hands back.

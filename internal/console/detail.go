@@ -60,6 +60,10 @@ func changeNotes(node *resource) []string {
 	if node.Drifted {
 		notes = append(notes, "also changed outside Terraform")
 	}
+	if node.Affected {
+		notes = append(notes, fmt.Sprintf("unchanged, but uses %d %s this plan changes",
+			len(node.DependsOn), ui.Plural(len(node.DependsOn), "resource")))
+	}
 	return notes
 }
 
