@@ -31,8 +31,10 @@ var stateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
-		if err := stateFlags.checkOutput(cmd, stateInput()); err != nil {
-			return err
+		if stateFlags.output != "" {
+			if err := validateOutput(stateFlags.output, inputFlagPath(cmd, stateInput())); err != nil {
+				return err
+			}
 		}
 
 		report, err := resolveStateReport(cmd.Context(), cmd)

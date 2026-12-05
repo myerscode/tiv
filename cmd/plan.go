@@ -33,8 +33,10 @@ var planCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
-		if err := planFlags.checkOutput(cmd, planInput()); err != nil {
-			return err
+		if planFlags.output != "" {
+			if err := validateOutput(planFlags.output, inputFlagPath(cmd, planInput())); err != nil {
+				return err
+			}
 		}
 
 		report, err := resolvePlanReport(cmd.Context(), cmd)
