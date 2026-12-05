@@ -75,3 +75,4 @@ The last five fields are the ones a pipeline should check before trusting a plan
 | `--plan` | false | Run `terraform plan` and include its changes |
 | `--chdir` | none | Directory to summarize instead of the current one |
 | `--json` | false | Output everything as JSON |
+| `--markdown` | false | Output the summary as Markdown with a Mermaid module overview (excludes `--json`) |

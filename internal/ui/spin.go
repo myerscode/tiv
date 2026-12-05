@@ -47,7 +47,7 @@ func Spin(ctx context.Context, title string, action func(context.Context) error)
 	if err != nil {
 		if started.Load() {
 			// The action already ran (or is finishing); never run it twice.
-			return fmt.Errorf("spinner failed mid-run: %v", err)
+			return fmt.Errorf("spinner failed mid-run: %w", err)
 		}
 		// The spinner failed before doing any work. Run it plainly instead.
 		Info(title)
