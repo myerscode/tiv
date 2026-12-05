@@ -279,6 +279,15 @@ func BuildPlan(content []byte, projectPath string) (*Report, error) {
 	return report, nil
 }
 
+// AffectedCount is how many resources Affected lists.
+func (pv *PlanView) AffectedCount() int {
+	n := 0
+	for _, module := range pv.Affected {
+		n += len(module.Changes)
+	}
+	return n
+}
+
 // affectedChanges picks the affected resources out of the untouched ones,
 // keeping the module grouping and dropping their values, which a reader of
 // the blast radius does not need and which would bloat the browser payload.

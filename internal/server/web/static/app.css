@@ -127,6 +127,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .chip-drift .chip-count { color: var(--drift); }
 .chip-brand .chip-count { color: var(--brand); }
 .chip-muted { color: var(--text-soft); }
+.chip-affected { border-style: dashed; color: var(--text-soft); }
 
 /* A plan that is not the whole story says so before anything else. */
 .notice {
@@ -203,6 +204,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .rf-resource.action-delete { border-left-color: var(--delete); background: color-mix(in srgb, var(--delete) 6%, var(--surface)); }
 .rf-resource.action-replace { border-left-color: var(--replace); background: color-mix(in srgb, var(--replace) 6%, var(--surface)); }
 .rf-resource.action-read { border-left-color: var(--read); }
+.rf-resource.action-no-op { border-style: dashed; border-left-style: solid; border-left-color: var(--text-soft); opacity: .8; }
 .rf-resource.action-drift { border-left-color: var(--drift); background: color-mix(in srgb, var(--drift) 6%, var(--surface)); }
 
 .rf-handle { opacity: 0; }
@@ -325,6 +327,8 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
 .card.action-read { border-left-color: var(--read); }
 .card.action-read .action-dot { background: var(--read); }
 .card.action-drift { border-left-color: var(--drift); }
+.card.action-no-op { border-style: dashed; border-left-style: solid; border-left-color: var(--text-soft); }
+.card.action-no-op .action-dot { background: var(--text-soft); }
 .card.action-drift .action-dot { background: var(--drift); }
 
 .action-label { font-size: 12.5px; color: var(--text-soft); }

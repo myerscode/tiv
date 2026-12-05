@@ -112,12 +112,18 @@ async function layout(hiddenActions) {
   };
   for (const top of result.children || []) collect(top, undefined);
 
+  // An edge from an affected resource (one the plan leaves alone) is dashed, so
+  // the blast radius reads apart from the dependencies between changes.
   const edges = (graph.edges || []).map((e, i) => ({
     id: `edge-${i}`,
     source: e.from,
     target: e.to,
     hidden: !visibleIds.has(e.from) || !visibleIds.has(e.to),
     markerEnd: { type: "arrowclosed" },
+    ...(byId[e.from] && byId[e.from].action === "no-op" && {
+      className: "rf-edge-affected",
+      style: { strokeDasharray: "6 4" },
+    }),
   }));
 
   return { nodes, edges };
