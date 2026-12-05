@@ -71,7 +71,12 @@ binary, so nothing is fetched from the network.
 Pass `-o report.html` to `plan` or `state` to write a single self-contained HTML file
 instead of serving it. The file embeds the report and the viewer, opens straight from
 disk, and makes no network request, so you can attach it to a pull request or share it.
-It still contains your infrastructure names and topology, so review it before sending it on.
+
+Both formats contain what the report shows: resource names and topology, and every
+attribute value from your plan or state. Values terraform marks sensitive are masked,
+but anything a provider does not mark, such as user data, policy documents or
+endpoints, is included as-is. tiv writes these files readable by you only; review one
+before you share it, the same way you would the plan or state it came from.
 
 Pass `-o report.json` instead to save the report itself. The saved file reopens in the
 browser, the console or Markdown with `tiv plan --plan report.json` or
