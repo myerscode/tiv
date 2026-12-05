@@ -19,7 +19,7 @@ Then, from any initialized Terraform directory:
 tiv plan       # what would change, in your browser
 tiv state      # what exists right now, in your browser
 tiv summary    # project overview, in the terminal
-tiv diff base.json head.json   # what a change does to the plan
+tiv diff base.json head.json   # what a change does to the plan, or between two states
 ```
 
 Add `--console` to `plan` or `state` for the same report as an interactive terminal UI instead of a browser tab.
@@ -36,7 +36,7 @@ The documentation is published at [tiv.tf](https://tiv.tf); its source is the `d
 | [tiv plan](https://tiv.tf/plan/) | Visualizing pending changes, supplying plan files, terraform pass-through flags |
 | [tiv state](https://tiv.tf/state/) | Browsing current infrastructure, local and remote state sources |
 | [tiv summary](https://tiv.tf/summary/) | The terminal overview, backend detection, JSON output for scripting |
-| [tiv diff](https://tiv.tf/diff/) | Comparing two plans, reading the comparison, what it cannot tell you |
+| [tiv diff](https://tiv.tf/diff/) | Comparing two plans or two states, reading the comparison, what it cannot tell you |
 | [Samples](https://tiv.tf/samples/) | Coffee-shop fixtures for trying everything without real infrastructure |
 
 ## Try it without infrastructure
