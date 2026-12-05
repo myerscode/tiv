@@ -91,7 +91,12 @@ func TestBuildPlan_indexedEdges(t *testing.T) {
 				fixtures.Change("aws_subnet.private[0]", noop, values, values),
 				fixtures.Change("aws_subnet.private[1]", create, nil, values),
 			},
-			want: []view.GraphEdge{{From: "aws_subnet.private[1]", To: "aws_vpc.main", Links: []view.EdgeLink{{From: "vpc_id", To: "id"}}}},
+			// private[0] is untouched but uses the changed VPC, so it is in the
+			// blast radius and keeps its edge.
+			want: []view.GraphEdge{
+				{From: "aws_subnet.private[0]", To: "aws_vpc.main", Links: []view.EdgeLink{{From: "vpc_id", To: "id"}}},
+				{From: "aws_subnet.private[1]", To: "aws_vpc.main", Links: []view.EdgeLink{{From: "vpc_id", To: "id"}}},
+			},
 		},
 		{
 			name: "for_each instance referencing an indexed resource reaches its changed instances",
