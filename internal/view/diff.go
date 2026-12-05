@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
-	"strings"
 
 	tfjson "github.com/hashicorp/terraform-json"
 )
@@ -311,17 +310,4 @@ func rawToAny(raw json.RawMessage) any {
 		return nil
 	}
 	return value
-}
-
-// moduleOf returns the module address of a resource address, "" for root.
-func moduleOf(address string) string {
-	parts := strings.Split(address, ".")
-	i := 0
-	for i+1 < len(parts) && parts[i] == "module" {
-		i += 2
-	}
-	if i == 0 {
-		return ""
-	}
-	return strings.Join(parts[:i], ".")
 }

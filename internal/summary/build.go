@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/myerscode/tiv/internal/terraform"
 )
 
 // BuildState summarizes canonical state representation JSON.
@@ -60,7 +60,7 @@ func collectStateModule(module *tfjson.StateModule, info *StateInfo, modules map
 	}
 
 	for _, r := range module.Resources {
-		if prefix := moduleFromAddress(r.Address); prefix != "" {
+		if prefix := terraform.ModuleOf(r.Address); prefix != "" {
 			modules[prefix] = true
 		}
 
@@ -87,20 +87,6 @@ func collectStateModule(module *tfjson.StateModule, info *StateInfo, modules map
 	for _, child := range module.ChildModules {
 		collectStateModule(child, info, modules)
 	}
-}
-
-// moduleFromAddress returns the module prefix of a resource address, e.g.
-// "module.a.module.b" from "module.a.module.b.aws_x.y", or "" for root.
-func moduleFromAddress(address string) string {
-	parts := strings.Split(address, ".")
-	i := 0
-	for i+1 < len(parts) && parts[i] == "module" {
-		i += 2
-	}
-	if i == 0 {
-		return ""
-	}
-	return strings.Join(parts[:i], ".")
 }
 
 // BuildPlan summarizes canonical plan representation JSON.
