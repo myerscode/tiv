@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
@@ -23,52 +24,14 @@ func InspectHCL(dir string) (*tfconfig.Module, error) {
 // ScanHCL parses the Terraform HCL configuration in dir and returns it in
 // the canonical state representation format. Resources carry configuration
 // metadata (source file and position) rather than real values, since
-// nothing has been applied.
+// nothing has been applied. Calls to local modules (a ./ or ../ source) are
+// followed, so their resources appear under the module's address; a count or
+// for_each on a resource or call is not expanded, as its value is unknown.
 func ScanHCL(dir string) ([]byte, error) {
-	module, diags := tfconfig.LoadModule(dir)
-	if diags.HasErrors() {
-		return nil, fmt.Errorf("loading terraform module: %s", diags.Error())
+	resources, err := scanModule(dir, dir, "", 0)
+	if err != nil {
+		return nil, err
 	}
-
-	type repResource struct {
-		Address      string         `json:"address"`
-		Mode         string         `json:"mode"`
-		Type         string         `json:"type"`
-		Name         string         `json:"name"`
-		ProviderName string         `json:"provider_name"`
-		Values       map[string]any `json:"values"`
-	}
-
-	resources := make([]repResource, 0)
-
-	for _, r := range module.ManagedResources {
-		resources = append(resources, repResource{
-			Address:      r.Type + "." + r.Name,
-			Mode:         "managed",
-			Type:         r.Type,
-			Name:         r.Name,
-			ProviderName: inferProvider(r.Type),
-			Values: map[string]any{
-				"source": "HCL",
-				"pos":    position(dir, r.Pos),
-			},
-		})
-	}
-
-	for _, r := range module.DataResources {
-		resources = append(resources, repResource{
-			Address:      "data." + r.Type + "." + r.Name,
-			Mode:         "data",
-			Type:         r.Type,
-			Name:         r.Name,
-			ProviderName: inferProvider(r.Type),
-			Values: map[string]any{
-				"source": "HCL",
-				"pos":    position(dir, r.Pos),
-			},
-		})
-	}
-
 	if len(resources) == 0 {
 		return nil, fmt.Errorf("no resources found in HCL configuration in %s", dir)
 	}
@@ -87,6 +50,75 @@ func ScanHCL(dir string) ([]byte, error) {
 		return nil, fmt.Errorf("encoding state representation: %w", err)
 	}
 	return out, nil
+}
+
+// hclResource is a resource in the state representation format.
+type hclResource struct {
+	Address      string         `json:"address"`
+	Mode         string         `json:"mode"`
+	Type         string         `json:"type"`
+	Name         string         `json:"name"`
+	ProviderName string         `json:"provider_name"`
+	Values       map[string]any `json:"values"`
+}
+
+// maxModuleDepth stops a module that calls itself, directly or not.
+const maxModuleDepth = 16
+
+// scanModule collects the resources declared in the module at dir and in the
+// local modules it calls, addressed under prefix. root is the directory
+// positions are shown relative to.
+func scanModule(root, dir, prefix string, depth int) ([]hclResource, error) {
+	if depth > maxModuleDepth {
+		return nil, fmt.Errorf("module calls nest deeper than %d levels at %s", maxModuleDepth, dir)
+	}
+	module, diags := tfconfig.LoadModule(dir)
+	if diags.HasErrors() {
+		return nil, fmt.Errorf("loading terraform module: %s", diags.Error())
+	}
+
+	var resources []hclResource
+	add := func(r *tfconfig.Resource, mode, address string) {
+		if prefix != "" {
+			address = prefix + "." + address
+		}
+		resources = append(resources, hclResource{
+			Address:      address,
+			Mode:         mode,
+			Type:         r.Type,
+			Name:         r.Name,
+			ProviderName: inferProvider(r.Type),
+			Values: map[string]any{
+				"source": "HCL",
+				"pos":    position(root, r.Pos),
+			},
+		})
+	}
+	for _, r := range module.ManagedResources {
+		add(r, "managed", r.Type+"."+r.Name)
+	}
+	for _, r := range module.DataResources {
+		add(r, "data", "data."+r.Type+"."+r.Name)
+	}
+
+	for _, call := range module.ModuleCalls {
+		if !strings.HasPrefix(call.Source, "./") && !strings.HasPrefix(call.Source, "../") {
+			continue // a registry or remote module is not on disk until init
+		}
+		child := "module." + call.Name
+		if prefix != "" {
+			child = prefix + "." + child
+		}
+		nested, err := scanModule(root, filepath.Join(dir, call.Source), child, depth+1)
+		if err != nil {
+			return nil, err
+		}
+		resources = append(resources, nested...)
+	}
+
+	// Stable order: maps in the module make declaration order unreliable.
+	slices.SortFunc(resources, func(a, b hclResource) int { return strings.Compare(a.Address, b.Address) })
+	return resources, nil
 }
 
 // position formats a source position relative to dir, so the report does not
