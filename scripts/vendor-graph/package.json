@@ -1,7 +1,7 @@
 {
   "name": "tiv-vendor-graph",
   "private": true,
-  "description": "One-time bundler for the offline graph assets embedded into tiv. Run `npm install && node build.mjs`.",
+  "description": "One-time bundler for the offline graph assets embedded into tiv. Run `npm ci && node build.mjs`, or `make vendor-graph`.",
   "type": "module",
   "dependencies": {
     "@xyflow/react": "12.12.0",
