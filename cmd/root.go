@@ -106,7 +106,7 @@ func writeReport(path string, report *view.Report) error {
 	switch ext {
 	case ".html", ".htm":
 		write = func(w io.Writer) error { return server.Export(w, report) }
-		note = "Wrote self-contained HTML report"
+		note = "Wrote self-contained HTML report; it lists your infrastructure, so review it before sharing"
 	case ".json":
 		write = func(w io.Writer) error { return view.WriteArtifact(w, report) }
 		note = "Wrote saved report; reopen it with tiv " + report.Kind
@@ -114,15 +114,22 @@ func writeReport(path string, report *view.Report) error {
 		return fmt.Errorf("output %q must end in .html or .json", path)
 	}
 
-	file, err := os.Create(path)
+	// Write beside the target and rename, so a failed write never leaves a
+	// truncated report, and the file is private (0600): it holds infrastructure
+	// names and values.
+	file, err := os.CreateTemp(filepath.Dir(path), ".tiv-*"+ext)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", path, err)
 	}
+	defer func() { _ = os.Remove(file.Name()) }() // no-op once renamed
 	if err := write(file); err != nil {
 		_ = file.Close()
 		return err
 	}
 	if err := file.Close(); err != nil {
+		return fmt.Errorf("writing %s: %w", path, err)
+	}
+	if err := os.Rename(file.Name(), path); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
 	ui.Info(note, "path", path)
