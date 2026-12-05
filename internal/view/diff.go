@@ -65,7 +65,9 @@ func (b diffBuilder) node(name, path string, before, after, unknown, beforeSensi
 		// Masked whole: even the shape of a secret says too much.
 		d.Before = renderSide(before, isTrue(beforeSensitive), &d)
 		d.After = renderSide(after, isTrue(afterSensitive), &d)
-		d.Changed = d.Before != d.After
+		// Compare the values, not the masks: two different secrets both render
+		// as (sensitive), and terraform still shows that the value changes.
+		d.Changed = !reflect.DeepEqual(before, after)
 		return d, before != nil || after != nil
 	}
 

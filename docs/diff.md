@@ -35,7 +35,7 @@ Either side can also be a plan report saved with `tiv plan -o report.json`. `tiv
 ## What it cannot tell you
 
 - **Partial or errored plans.** A plan made with `-target` or `-exclude`, or one that stopped on an error, leaves changes out. tiv warns when either plan is one of these, because a change missing from it may still be needed.
-- **Sensitive values.** Terraform masks them in the plan, so two different sensitive values look the same and are not reported as a difference.
+- **Sensitive values.** tiv masks them, so two plans that set a sensitive value to different secrets look the same. tiv warns with a count of the masked values it could not compare.
 - **Values known only after apply.** Both plans show `(known after apply)`, so they compare as equal even if they will turn out different.
 - **Drift.** What refreshing found changed outside Terraform is not compared; it describes the state, not the change.
 
