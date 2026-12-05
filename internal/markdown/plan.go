@@ -142,7 +142,7 @@ func changeNotes(change view.ResourceChange) string {
 // table of its changes, then a heading per change over its diff.
 func writeChangeGroups(d *doc, modules []view.ModuleChanges, headers []string, row func(view.ResourceChange) []string) {
 	for _, module := range modules {
-		d.heading(3, moduleTitle(module.Parent, module.Label))
+		d.heading(3, escapeText(moduleTitle(module.Parent, module.Label)))
 		rows := make([][]string, 0, len(module.Changes))
 		for _, change := range module.Changes {
 			rows = append(rows, row(change))

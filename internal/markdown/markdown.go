@@ -33,7 +33,7 @@ func (d *doc) write(text string) {
 func (d *doc) String() string { return d.buf.String() }
 
 func (d *doc) heading(level int, text string) {
-	d.write(strings.Repeat("#", level) + " " + escapeText(text) + "\n\n")
+	d.write(strings.Repeat("#", level) + " " + text + "\n\n")
 }
 
 func (d *doc) para(text string) {
