@@ -3,6 +3,7 @@ package terraform
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
@@ -49,7 +50,7 @@ func ScanHCL(dir string) ([]byte, error) {
 			ProviderName: inferProvider(r.Type),
 			Values: map[string]any{
 				"source": "HCL",
-				"pos":    fmt.Sprintf("%s:%d", r.Pos.Filename, r.Pos.Line),
+				"pos":    position(dir, r.Pos),
 			},
 		})
 	}
@@ -63,7 +64,7 @@ func ScanHCL(dir string) ([]byte, error) {
 			ProviderName: inferProvider(r.Type),
 			Values: map[string]any{
 				"source": "HCL",
-				"pos":    fmt.Sprintf("%s:%d", r.Pos.Filename, r.Pos.Line),
+				"pos":    position(dir, r.Pos),
 			},
 		})
 	}
@@ -86,6 +87,16 @@ func ScanHCL(dir string) ([]byte, error) {
 		return nil, fmt.Errorf("encoding state representation: %w", err)
 	}
 	return out, nil
+}
+
+// position formats a source position relative to dir, so the report does not
+// carry the absolute path of the user's home directory.
+func position(dir string, pos tfconfig.SourcePos) string {
+	name := pos.Filename
+	if rel, err := filepath.Rel(dir, name); err == nil {
+		name = rel
+	}
+	return fmt.Sprintf("%s:%d", name, pos.Line)
 }
 
 // knownProviders maps resource type prefixes to registry source addresses.
