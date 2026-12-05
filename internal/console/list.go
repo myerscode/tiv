@@ -72,6 +72,10 @@ func (m model) renderListRow(node *resource, rel relation, selected bool) []stri
 		row += " " + ui.Style.Arrow.Render(glyph)
 	}
 	row += nodeBadges(node)
+	// A card says affected with its dashed border; a list row has none.
+	if node.Affected {
+		row += " " + ui.Style.Muted.Render("affected")
+	}
 	if node.Provider != "" {
 		row += ui.Style.Subtle.Render("  " + terraform.ShortProvider(node.Provider))
 	}

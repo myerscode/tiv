@@ -204,8 +204,5 @@ func nodeBadges(node *resource) string {
 	if node.Drifted {
 		badges += " " + lipgloss.NewStyle().Foreground(ui.ColorDrift).Render("drifted")
 	}
-	if node.Affected {
-		badges += " " + ui.Style.Muted.Render("affected")
-	}
 	return badges
 }
