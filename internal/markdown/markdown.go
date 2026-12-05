@@ -31,7 +31,7 @@ func (d *doc) write(text string) {
 func (d *doc) String() string { return d.buf.String() }
 
 func (d *doc) heading(level int, text string) {
-	d.write(strings.Repeat("#", level) + " " + text + "\n\n")
+	d.write(strings.Repeat("#", level) + " " + escapeText(text) + "\n\n")
 }
 
 func (d *doc) para(text string) {
@@ -80,6 +80,13 @@ func cell(text string) string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\n", " ")
 	return strings.ReplaceAll(text, "|", `\|`)
+}
+
+// escapeText neutralises the characters that let a value from a plan or state
+// (a for_each key, a tag, a reason) inject HTML or a link when the output is
+// pasted into a pull request or issue.
+func escapeText(text string) string {
+	return strings.NewReplacer("<", "&lt;", "[", `\[`, "]", `\]`).Replace(text)
 }
 
 // code wraps text in inline code, choosing a delimiter longer than any
