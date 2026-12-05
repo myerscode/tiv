@@ -61,8 +61,9 @@ When tiv reaches step 4 it shows a spinner while terraform works. Ctrl+C cancels
 `plan` and `state` serve their report from a temporary web server on your machine:
 
 - Bound to `127.0.0.1` only. Nothing is reachable from other machines.
+- The URL carries a random token made for each run, so other users and programs on your machine cannot read the report either. Open the printed URL as is.
 - Default port 4747. If that port is busy, a random free port is chosen and printed. `--port` pins a specific one.
-- Your browser opens automatically. Pass `--open=false` to skip that and open the printed URL yourself.
+- Your browser opens automatically. Pass `--open=false` to skip that and open the printed URL, token included, yourself.
 - The server runs until you press Ctrl+C.
 
 The report runs entirely offline: the graph's rendering libraries are bundled into the
