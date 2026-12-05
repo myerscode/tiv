@@ -200,8 +200,17 @@ func (r *renderer) Render(_ *echo.Context, w io.Writer, name string, data any) e
 	return page.ExecuteTemplate(w, "layout", data)
 }
 
-// parseTemplates loads a template set per page from the embedded files.
+// parseTemplates loads a template set per page from the embedded files, using
+// the served layout.
 func parseTemplates() (map[string]*template.Template, error) {
+	return parsePages("web/templates/layout.tmpl", "served report")
+}
+
+// parsePages loads a template set per page: the given layout, the shared
+// partials and that page body. Each page defines its own "content", so the
+// pages are parsed into separate sets to keep those definitions apart. what
+// names the output in error messages.
+func parsePages(layout, what string) (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
 		"json": func(v any) (template.JS, error) {
 			encoded, err := json.Marshal(v)
@@ -219,11 +228,11 @@ func parseTemplates() (map[string]*template.Template, error) {
 	pages := map[string]*template.Template{}
 	for _, page := range []string{"plan", "state"} {
 		set, err := template.New(page).Funcs(funcs).ParseFS(webFS,
-			"web/templates/layout.tmpl",
+			layout,
 			"web/templates/partials/*.tmpl",
 			"web/templates/"+page+".tmpl")
 		if err != nil {
-			return nil, fmt.Errorf("parsing %s report templates: %w", page, err)
+			return nil, fmt.Errorf("parsing %s %s templates: %w", page, what, err)
 		}
 		pages[page] = set
 	}
