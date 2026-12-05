@@ -87,13 +87,37 @@ tiv plan --chdir infra --var 'region=eu-west-1' --var-file prod.tfvars
 
 Running `terraform plan` executes your configuration, including providers and `external` data sources, and takes the state lock. `--var` values are passed as command-line arguments, so other users on the machine can see them in the process list; put secrets in a `--var-file` instead.
 
+## Saving and sharing a report
+
+`-o` writes the report to a file instead of serving it. The extension picks the format:
+
+```sh
+tiv plan -o plan-report.html   # a self-contained page: opens from disk, no server, no network
+tiv plan -o plan-report.json   # the report itself, to reopen later
+```
+
+A saved `.json` report reopens anywhere tiv reads a plan, without running terraform:
+
+```sh
+tiv plan --plan plan-report.json             # in the browser
+tiv plan --plan plan-report.json --console   # in the terminal
+```
+
+tiv says when it reopens a saved report and when that report was generated: it shows the plan as it was then, not your infrastructure now. `--chdir`, `--var` and `--var-file` only shape a fresh plan, so they are ignored with a warning.
+
+Both files hold every attribute value the report shows. Values Terraform marks sensitive are masked; anything a provider does not mark, such as user data or policy documents, is not. tiv writes them readable by you only. Review one before you share it, as you would the plan it came from.
+
+tiv will not write over its own input: `-o plan.json` would replace the plan JSON it reads by default, so the report needs another name.
+
 ## Flags
 
 | Flag | Default | What it does |
 |------|---------|--------------|
 | `--plan` | none | Path to a plan JSON file |
 | `--console` | false | Render the report as an interactive terminal UI |
-| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`) |
+| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`, `--markdown` and `-o`) |
+| `--markdown` | false | Write the report to stdout as Markdown with Mermaid diagrams |
+| `-o`, `--output` | none | Write the report to a file instead of serving it: `.html` or `.json` |
 | `--port` | 4747 | Report server port (random fallback when taken) |
 | `--open` | true | Open the report in your browser |
 | `--chdir` | none | Directory to run terraform in and to look for default input files (like `terraform -chdir`) |
