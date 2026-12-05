@@ -13,7 +13,7 @@ import (
 // interface, otherwise the attribute the reference sits in.
 func consumerName(attr, ref string) string {
 	if name, ok := strings.CutPrefix(ref, "var."); ok {
-		return strings.SplitN(name, ".", 2)[0]
+		return terraform.BaseName(terraform.SplitAddress(name)[0])
 	}
 	return attr
 }
@@ -127,14 +127,14 @@ func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []resolved 
 		return nil
 	}
 
-	parts := strings.Split(ref, ".")
+	parts := terraform.SplitAddress(ref)
 	switch parts[0] {
 	case "var":
 		// Follow the variable to what the parent bound it to.
 		if len(parts) < 2 || scope.varBindings == nil {
 			return nil
 		}
-		binding, ok := scope.varBindings[parts[1]]
+		binding, ok := scope.varBindings[terraform.BaseName(parts[1])]
 		if !ok {
 			return nil
 		}
@@ -151,7 +151,8 @@ func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []resolved 
 		if len(parts) < 3 {
 			return nil // bare module reference, too coarse to resolve
 		}
-		childAddr := joinModule(moduleAddr, "module."+parts[1])
+		// Scopes are keyed by the call, whichever instance the reference names.
+		childAddr := joinModule(moduleAddr, "module."+terraform.BaseName(parts[1]))
 		child, ok := cr.scopes[childAddr]
 		if !ok {
 			return nil
@@ -182,7 +183,7 @@ func (cr *configResolver) resolve(moduleAddr, ref string, depth int) []resolved 
 // "data.aws_region.current.name" -> "name". It is "" when the reference stops
 // at the resource, naming no attribute.
 func referenceAttribute(ref string) string {
-	parts := strings.Split(ref, ".")
+	parts := terraform.SplitAddress(ref)
 	start := 2
 	if parts[0] == "data" {
 		start = 3
@@ -235,7 +236,7 @@ func withoutBareDuplicates(refs []string) []string {
 // address, e.g. "aws_vpc.main.id" -> "aws_vpc.main". Non-resource
 // references (var.x, local.y, module outputs) return "".
 func referenceAddress(ref string) string {
-	parts := strings.Split(ref, ".")
+	parts := terraform.SplitAddress(ref)
 	if len(parts) < 2 {
 		return ""
 	}
