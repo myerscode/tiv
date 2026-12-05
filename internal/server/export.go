@@ -2,7 +2,6 @@ package server
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
@@ -16,7 +15,7 @@ import (
 // infrastructure names and topology the served report does; treat it as a
 // shareable artifact and review it before sending it on.
 func Export(w io.Writer, report *view.Report) error {
-	pages, err := parseInlineTemplates()
+	pages, err := parsePages("web/templates/layout-inline.tmpl", "HTML export")
 	if err != nil {
 		return err
 	}
@@ -90,33 +89,4 @@ func readInlineAssets() (inlineAssets, error) {
 		GraphJS:   template.JS(graphJS),
 		AppJS:     template.JS(appJS),
 	}, nil
-}
-
-// parseInlineTemplates loads a standalone-document template set per page: the
-// inline layout, the shared partials and that page body. Each page defines its
-// own "content", so the pages are parsed into separate sets, exactly as the
-// served renderer does.
-func parseInlineTemplates() (map[string]*template.Template, error) {
-	funcs := template.FuncMap{
-		"json": func(v any) (template.JS, error) {
-			encoded, err := json.Marshal(v)
-			//nolint:gosec // G203: input is our own marshaled view model
-			return template.JS(encoded), err
-		},
-		"nest": func(rows any, depth int) map[string]any { return map[string]any{"Rows": rows, "Depth": depth} },
-		"inc":  func(n int) int { return n + 1 },
-	}
-
-	pages := map[string]*template.Template{}
-	for _, page := range []string{"plan", "state"} {
-		set, err := template.New(page).Funcs(funcs).ParseFS(webFS,
-			"web/templates/layout-inline.tmpl",
-			"web/templates/partials/*.tmpl",
-			"web/templates/"+page+".tmpl")
-		if err != nil {
-			return nil, fmt.Errorf("parsing %s HTML export templates: %w", page, err)
-		}
-		pages[page] = set
-	}
-	return pages, nil
 }
