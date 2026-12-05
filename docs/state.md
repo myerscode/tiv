@@ -36,7 +36,7 @@ Resources are laid out in dependency columns: anything with no dependencies sits
 - `m` cycles all → resources → data sources; `p` cycles providers; the two filters combine
 - `?` shows the full key reference; `q` quits
 
-`--console` and `--browser` are mutually exclusive. The browser remains the default for now.
+The browser is the default. `--console` shows the report in the terminal instead.
 
 ## Reading the report
 
@@ -88,7 +88,6 @@ tiv will not write over its own input: `-o state.json` would replace the state J
 |------|---------|--------------|
 | `--state` | none | Path to state JSON or a raw `.tfstate` file |
 | `--console` | false | Render the report as an interactive terminal UI |
-| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`, `--markdown` and `-o`) |
 | `--markdown` | false | Write the report to stdout as Markdown with Mermaid diagrams |
 | `-o`, `--output` | none | Write the report to a file instead of serving it: `.html` or `.json` |
 | `--port` | 4747 | Report server port (random fallback when taken) |

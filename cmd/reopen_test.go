@@ -151,7 +151,7 @@ func TestReopen_refusesTheOtherKind(t *testing.T) {
 }
 
 func TestOutput_excludesTheOtherOutputModes(t *testing.T) {
-	for _, other := range []string{"--console", "--browser", "--markdown"} {
+	for _, other := range []string{"--console", "--markdown"} {
 		t.Run(other, func(t *testing.T) {
 			err := runTiv(t, "plan", "--plan", sample(t, "plan.json"), "-o", filepath.Join(t.TempDir(), "r.html"), other)
 			if err == nil || !strings.Contains(err.Error(), "none of the others can be") {
