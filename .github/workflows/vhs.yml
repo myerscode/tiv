@@ -6,6 +6,10 @@ name: Record demos
 # the recordings are reviewed rather than committed straight to main; merging
 # the pull request publishes them through deploy-docs.yml.
 #
+# Merge the pull request with "Squash and merge": GitHub then creates the
+# commit on main itself, signed and verified, with the owner as author. A
+# rebase merge keeps the branch commit as it was made, which is not signed.
+#
 # Needs "Allow GitHub Actions to create and approve pull requests" enabled
 # under Settings → Actions → General.
 
@@ -37,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -57,6 +63,13 @@ jobs:
       - name: Open a pull request with the new recordings
         uses: peter-evans/create-pull-request@v8
         with:
+          # The PAT, as the reusable changelog workflow uses, so the PR fires
+          # the checks a GITHUB_TOKEN PR would skip.
+          token: ${{ secrets.PAT || github.token }}
+          # Pinned, not the triggering actor's noreply address, so the commit
+          # is attributed to the owner and committed by GitHub.
+          author: Fred Myerscough <oniice@gmail.com>
+          committer: GitHub <noreply@github.com>
           branch: vhs/recordings
           delete-branch: true
           add-paths: docs/gifs/*.gif
