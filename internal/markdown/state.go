@@ -34,7 +34,7 @@ func State(w io.Writer, report *view.Report) error {
 		d.para("State is empty.")
 	}
 	for _, module := range sv.Modules {
-		d.heading(3, moduleTitle(module.Parent, module.Label))
+		d.heading(3, escapeText(moduleTitle(module.Parent, module.Label)))
 		rows := make([][]string, 0, len(module.Resources))
 		for _, resource := range module.Resources {
 			note := ""
