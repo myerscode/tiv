@@ -7,9 +7,6 @@ import (
 	tfjson "github.com/hashicorp/terraform-json"
 )
 
-// MaskedValue stands in for the value of a sensitive variable.
-const MaskedValue = "(sensitive)"
-
 // ConfigView shows how the project is put together, read from the plan's
 // configuration block: the module calls, the root variables and the provider
 // configurations. It holds references and names, never the constant values a
@@ -54,7 +51,7 @@ type ConfigOutput struct {
 }
 
 // ConfigVariable is a root module variable and the value this plan used.
-// Value is MaskedValue when the variable is sensitive, and empty when the plan
+// Value is masked when the variable is sensitive, and empty when the plan
 // recorded no value for it.
 type ConfigVariable struct {
 	Name        string `json:"name"`
@@ -97,7 +94,7 @@ func buildConfig(plan *tfjson.Plan) *ConfigView {
 			Sensitive:   variable.Sensitive,
 		}
 		if variable.Sensitive {
-			cvar.Value = MaskedValue
+			cvar.Value = maskedValue
 		} else if used, ok := plan.Variables[name]; ok && used != nil {
 			cvar.Value = renderValue(used.Value)
 		}
