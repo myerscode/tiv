@@ -94,13 +94,14 @@ func reportFromInput(cmd *cobra.Command, in inputSource, projectPath string, bui
 	}
 	if path := firstExistingFile(candidates...); path != "" {
 		ui.Debug("reading "+in.noun+" from default file", "path", path)
-		if raw, err := os.ReadFile(path); err == nil {
-			report, err := build(raw)
-			if err == nil {
+		raw, err := os.ReadFile(path)
+		if err == nil {
+			var report *view.Report
+			if report, err = build(raw); err == nil {
 				return report, nil
 			}
-			ui.Warn("Ignoring unusable "+in.noun+" file", "path", path, "reason", err)
 		}
+		ui.Warn("Ignoring unusable "+in.noun+" file", "path", path, "reason", err)
 	}
 	return nil, nil
 }
