@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 
 	"github.com/myerscode/tiv/internal/plan"
@@ -42,6 +43,7 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
+	rootCmd.Version = version()
 	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "show debug output")
 	rootCmd.PersistentFlags().BoolVarP(&quiet, "quiet", "q", false, "only show errors")
 }
@@ -56,6 +58,15 @@ func Execute(ctx context.Context) {
 		ui.Error(err.Error())
 		os.Exit(1)
 	}
+}
+
+// version is the module version Go stamps into the binary: the tag for
+// go install …@v1.2.3, a pseudo-version naming the commit for a local build.
+func version() string {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		return info.Main.Version
+	}
+	return "unknown"
 }
 
 // stdinIsPiped reports whether stdin carries piped or redirected data

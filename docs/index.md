@@ -90,6 +90,7 @@ Available on every command:
 
 | Flag | What it does |
 |------|--------------|
+| `--version` | Print the tiv version (`tiv --version`) |
 | `-v, --verbose` | Show debug detail: which input source was used, terraform invocations |
 | `-q, --quiet` | Only show errors |
 
