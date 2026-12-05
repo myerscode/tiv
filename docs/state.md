@@ -60,13 +60,37 @@ terraform show -json | tiv state      # piped
 
 Raw `.tfstate` files are transformed into the same canonical form, keeping module addresses, dependencies, and outputs.
 
+## Saving and sharing a report
+
+`-o` writes the report to a file instead of serving it. The extension picks the format:
+
+```sh
+tiv state -o state-report.html   # a self-contained page: opens from disk, no server, no network
+tiv state -o state-report.json   # the report itself, to reopen later
+```
+
+A saved `.json` report reopens anywhere tiv reads state, without running terraform:
+
+```sh
+tiv state --state state-report.json             # in the browser
+tiv state --state state-report.json --console   # in the terminal
+```
+
+tiv says when it reopens a saved report and when that report was generated: it shows the state as it was then, not your infrastructure now. `--chdir` only shapes a fresh read of state, so it is ignored with a warning.
+
+Both files hold every attribute value the report shows. Values Terraform marks sensitive are masked; anything a provider does not mark, such as user data or policy documents, is not. tiv writes them readable by you only. Review one before you share it, as you would the state it came from.
+
+tiv will not write over its own input: `-o state.json` would replace the state JSON it reads by default, so the report needs another name.
+
 ## Flags
 
 | Flag | Default | What it does |
 |------|---------|--------------|
 | `--state` | none | Path to state JSON or a raw `.tfstate` file |
 | `--console` | false | Render the report as an interactive terminal UI |
-| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`) |
+| `--browser` | false | Serve the report in the browser (the current default; excludes `--console`, `--markdown` and `-o`) |
+| `--markdown` | false | Write the report to stdout as Markdown with Mermaid diagrams |
+| `-o`, `--output` | none | Write the report to a file instead of serving it: `.html` or `.json` |
 | `--port` | 4747 | Report server port (random fallback when taken) |
 | `--open` | true | Open the report in your browser |
 | `--chdir` | none | Directory to run terraform in and to look for default input files (like `terraform -chdir`) |
