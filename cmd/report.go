@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/myerscode/tiv/internal/console"
 	"github.com/myerscode/tiv/internal/server"
@@ -69,7 +70,14 @@ type inputSource struct {
 // returns nil with no error when there is none, so the caller can fall back to
 // running terraform. A default file that cannot be used is skipped with a
 // warning; a file named by flag or piped in is an error.
-func reportFromInput(cmd *cobra.Command, in inputSource, projectPath string, build func([]byte) (*view.Report, error)) (*view.Report, error) {
+func reportFromInput(cmd *cobra.Command, in inputSource, projectPath string, parse func([]byte) (*view.Report, error)) (*view.Report, error) {
+	build := func(raw []byte) (*view.Report, error) {
+		if view.IsArtifact(raw) {
+			noteBuildFlagsIgnored(cmd)
+		}
+		return parse(raw)
+	}
+
 	if cmd.Flags().Changed(in.flag) {
 		ui.Debug("reading "+in.noun+" from flag", "path", *in.flagPath)
 		raw, err := os.ReadFile(*in.flagPath)
@@ -104,6 +112,24 @@ func reportFromInput(cmd *cobra.Command, in inputSource, projectPath string, bui
 		ui.Warn("Ignoring unusable "+in.noun+" file", "path", path, "reason", err)
 	}
 	return nil, nil
+}
+
+// buildFlags only shape a report built from terraform: where terraform runs and
+// the variables a plan is made with.
+var buildFlags = []string{"chdir", "var", "var-file"}
+
+// noteBuildFlagsIgnored warns about any build flag given alongside a saved
+// report, which is reopened as it was saved.
+func noteBuildFlagsIgnored(cmd *cobra.Command) {
+	var ignored []string
+	for _, name := range buildFlags {
+		if flag := cmd.Flags().Lookup(name); flag != nil && flag.Changed {
+			ignored = append(ignored, "--"+name)
+		}
+	}
+	if len(ignored) > 0 {
+		ui.Warn("Ignoring flags that do not apply to a saved report", "flags", strings.Join(ignored, ", "))
+	}
 }
 
 // reopenArtifact returns the report saved in raw when raw is a saved tiv
