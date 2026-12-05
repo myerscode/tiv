@@ -30,13 +30,14 @@ func TestBuildPlan_sensitive(t *testing.T) {
 		t.Fatalf("BuildPlan() unexpected error: %v", err)
 	}
 
-	// Both sides mask to the same text, so the row reads as unchanged and an
-	// update hides it with the rest. Whether shown or hidden, it never leaks.
-	if rows := report.Plan.Modules[0].Changes[0].Rows; len(rows) != 0 {
-		t.Errorf("Rows = %+v, want the masked row hidden as unchanged (an update shows changed rows only)", rows)
+	// The secret changes, so the row shows as changed, as terraform shows it,
+	// with both sides masked. The unchanged name stays hidden.
+	if rows := report.Plan.Modules[0].Changes[0].Rows; len(rows) != 1 || rows[0].Name != "value" || !rows[0].Changed || !rows[0].Sensitive ||
+		rows[0].Before != "(sensitive)" || rows[0].After != "(sensitive)" {
+		t.Errorf("Rows = %+v, want one changed, masked value row", rows)
 	}
-	if got := report.Plan.Modules[0].Changes[0].HiddenUnchanged; got != 2 {
-		t.Errorf("HiddenUnchanged = %d, want 2 (name and the masked value)", got)
+	if got := report.Plan.Modules[0].Changes[0].HiddenUnchanged; got != 1 {
+		t.Errorf("HiddenUnchanged = %d, want 1 (the name)", got)
 	}
 	assertNoLeak(t, report, "old-secret", "new-secret")
 
