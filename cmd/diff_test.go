@@ -94,9 +94,9 @@ func TestDiff_refusesBadInput(t *testing.T) {
 		want string
 	}{
 		{name: "one plan", args: []string{"diff", "a.json"}, want: "accepts 2 arg(s)"},
-		{name: "missing base", args: []string{"diff", filepath.Join(t.TempDir(), "missing.json"), sample(t, "plan.json")}, want: "base plan: reading"},
-		{name: "state as head", args: []string{"diff", sample(t, "plan.json"), sample(t, "state.json")}, want: "head plan:"},
-		{name: "saved state report", args: []string{"diff", save(t, "state"), sample(t, "plan.json")}, want: "open it with tiv state"},
+		{name: "missing base", args: []string{"diff", filepath.Join(t.TempDir(), "missing.json"), sample(t, "plan.json")}, want: "base: reading"},
+		{name: "state as head", args: []string{"diff", sample(t, "plan.json"), sample(t, "state.json")}, want: "cannot compare a plan with a state"},
+		{name: "saved state report", args: []string{"diff", save(t, "state"), sample(t, "plan.json")}, want: "cannot compare a state with a plan"},
 		{name: "two formats", args: []string{"diff", sample(t, "plan.json"), sample(t, "plan.json"), "--json", "--markdown"}, want: "none of the others can be"},
 	}
 	for _, tt := range tests {
