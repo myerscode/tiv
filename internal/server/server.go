@@ -78,7 +78,16 @@ func Serve(ctx context.Context, report *view.Report, opts Options) error {
 		}
 	}
 
-	srv := &http.Server{Handler: e, ReadHeaderTimeout: 10 * time.Second}
+	// Generous limits: the report is local, but a stuck client should not hold a
+	// connection open for the life of the server.
+	srv := &http.Server{
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+	}
 
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
