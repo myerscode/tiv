@@ -124,7 +124,7 @@ func (m model) cardLines(node *resource, rel relation) []string {
 	}
 	badge := nodeBadges(node)
 	labelW -= ansi.StringWidth(badge)
-	lines = append(lines, marker+ui.Style.Strong.Render(truncateTo(node.Label, max(labelW, 4)))+badge)
+	lines = append(lines, marker+ui.Style.Strong.Render(truncateMiddle(node.Label, max(labelW, 4)))+badge)
 
 	if !m.expanded[node.Address] {
 		return lines
@@ -132,9 +132,6 @@ func (m model) cardLines(node *resource, rel relation) []string {
 	return append(lines, m.detailLines(node, "", textW)...)
 }
 
-// renderCard boxes a card's precomputed lines. Selection fills the interior
-// with the brand-soft tone and thickens the border; the border colour always
-// carries the resource mode.
 // dashedBorder outlines an affected resource: the same shape and size as the
 // rounded border, so the layout does not shift, but broken, the way the
 // browser draws it.
@@ -143,6 +140,9 @@ var dashedBorder = lipgloss.Border{
 	TopLeft: "╭", TopRight: "╮", BottomLeft: "╰", BottomRight: "╯",
 }
 
+// renderCard boxes a card's precomputed lines. Selection thickens the border
+// and leads the first line with a marker; the border colour always carries the
+// resource mode.
 func (m model) renderCard(card cardFrame, selected bool) string {
 	border := lipgloss.RoundedBorder()
 	if card.node.Affected {
@@ -157,10 +157,16 @@ func (m model) renderCard(card cardFrame, selected bool) string {
 	// background sat behind text already coloured for the terminal's own
 	// background and made the dimmer lines, and every span that resets its
 	// colours, hard or impossible to read.
+	lines := card.lines
 	if selected {
 		style = style.Border(lipgloss.ThickBorder())
+		// Thick and rounded borders look alike in some fonts, so a marker
+		// gives a second cue. It replaces two cells of the first line, which
+		// keeps the card's width and height as they were.
+		lines = slices.Clone(lines)
+		lines[0] = ui.Style.Arrow.Render("▶") + " " + ansi.Truncate(lines[0], cardText-2, "…")
 	}
-	return style.Render(strings.Join(card.lines, "\n"))
+	return style.Render(strings.Join(lines, "\n"))
 }
 
 // --- connectors -----------------------------------------------------------------

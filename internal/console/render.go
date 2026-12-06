@@ -135,7 +135,7 @@ func scrollOffset(top, height, total, window int) int {
 // --- header --------------------------------------------------------------------
 
 func (m model) renderHeader() string {
-	line1 := ui.Style.Brand.Render("⬢ tiv") + " " + m.title()
+	line1 := ui.Style.Brand.Render("◆ tiv") + " " + m.title()
 	if m.report.ProjectPath != "" {
 		line1 += ui.Style.Muted.Render("  " + m.report.ProjectPath)
 	}
@@ -344,7 +344,7 @@ func (m model) renderHelpOverlay() string {
 	}
 
 	block := strings.Join([]string{
-		ui.Style.Brand.Render("⬢ tiv") + " " + m.title() + " — keys",
+		ui.Style.Brand.Render("◆ tiv") + " " + m.title() + " — keys",
 		"",
 		m.help.FullHelpView(m.keys.FullHelp()),
 		"",
@@ -453,4 +453,22 @@ func truncateTo(text string, width int) string {
 		return ""
 	}
 	return ansi.Truncate(text, width, "…")
+}
+
+// truncateMiddle shortens text to width display cells by cutting from the
+// middle, so the start and the distinguishing tail of a long resource name both
+// survive.
+func truncateMiddle(text string, width int) string {
+	if width < 1 {
+		return ""
+	}
+	if ansi.StringWidth(text) <= width {
+		return text
+	}
+	if width < 3 {
+		return ansi.Truncate(text, width, "…")
+	}
+	tail := (width - 1) / 2
+	head := width - 1 - tail
+	return ansi.Truncate(text, head, "") + "…" + ansi.TruncateLeft(text, ansi.StringWidth(text)-tail, "")
 }

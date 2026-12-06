@@ -490,7 +490,7 @@ func TestConsole_cycleBodies(t *testing.T) {
 			name:       "t twice is the modules, landing on the owner",
 			keys:       []string{"l", "t", "t"},
 			wantFooter: "module.cdn  2 resources",
-			wantBody:   "┃ module.cdn",
+			wantBody:   "┃ ▶ module.cdn",
 		},
 		{
 			// Leaving the module view lands on the module's first resource by
