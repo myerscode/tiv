@@ -54,10 +54,17 @@ func (m model) moduleCardLines(node *resource, rel relation) []string {
 // is counted, so the summary always describes the card below it. A module with
 // nothing visible is never drawn, so there is always something to count.
 func (m model) moduleSummary(node *resource, width int) string {
+	const affectedKey = "affected"
 	counts := map[string]int{}
 	for _, member := range node.Members {
 		if m.nodeVisible(member) {
 			counts[member.facet()]++
+			if member.Affected {
+				// Counted apart from the unchanged: it is a no-op that a
+				// change elsewhere reaches.
+				counts[affectedKey]++
+				counts[member.facet()]--
+			}
 		}
 	}
 
@@ -73,7 +80,7 @@ func (m model) moduleSummary(node *resource, width int) string {
 	// parts that survive. Unchanged comes last, after the actions, and only
 	// shows when the toggle has revealed those resources.
 	var parts []string
-	for _, action := range slices.Concat(view.PlanActions, []string{view.ActionNoop}) {
+	for _, action := range slices.Concat(view.PlanActions, []string{view.ActionNoop, affectedKey}) {
 		if counts[action] == 0 {
 			continue
 		}
