@@ -102,7 +102,7 @@ body {
   z-index: 20;
 }
 
-.brand { font-weight: 700; font-size: 18px; color: var(--brand); letter-spacing: -0.02em; }
+.brand { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.5; color: var(--brand); letter-spacing: -0.02em; }
 .brand-sub {
   margin-left: 10px;
   font-weight: 500;
