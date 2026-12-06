@@ -1,5 +1,6 @@
 // tiv graph: renders the module/resource graph with React Flow.
-// ELK computes positions (layered algorithm, nested module containers).
+// ELK computes positions: modules packed into a grid, resources layered
+// inside each module.
 // Layout re-runs whenever the action filters change.
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,18 +19,33 @@ const MODULE_PADDING = "[top=44,left=16,bottom=16,right=16]";
 
 const elk = new ELK();
 
-const LAYOUT_OPTIONS = {
+// The top level packs the modules into a grid shaped like the panel, so a
+// project of many modules fills it instead of running off in one band that
+// fitView has to shrink. Inside a module, ELK's layered algorithm still orders
+// resources by their dependencies. React Flow draws the edges itself, straight
+// between the nodes, so an edge between two modules needs no routing here.
+const PACK_OPTIONS = {
+  "elk.algorithm": "rectpacking",
+  "elk.spacing.nodeNode": "28",
+  "elk.padding": "[top=12,left=12,bottom=12,right=12]",
+};
+
+const MODULE_OPTIONS = {
   "elk.algorithm": "layered",
   "elk.direction": "DOWN",
-  // Wrap layers toward the panel's wide shape (about 3:1 after padding) so a
-  // module of many resources is not one long band that fitView shrinks.
-  "elk.aspectRatio": "2.5",
-  "elk.hierarchyHandling": "INCLUDE_CHILDREN",
   "elk.spacing.nodeNode": "20",
   "elk.layered.spacing.nodeNodeBetweenLayers": "36",
-  "elk.spacing.componentComponent": "32",
+  "elk.spacing.componentComponent": "24",
   "elk.padding": MODULE_PADDING,
 };
+
+// panelRatio is the graph panel's width over its height, the shape the grid
+// aims for.
+function panelRatio() {
+  const mount = document.getElementById("graph");
+  const ratio = mount && mount.clientHeight ? mount.clientWidth / mount.clientHeight : 2.4;
+  return String(Math.max(1, Math.min(ratio, 4)).toFixed(2));
+}
 
 function ModuleNode({ data }) {
   return h("div", { className: "rf-module" },
@@ -62,24 +78,26 @@ async function layout(hiddenActions) {
   const visibleIds = new Set(resources.map((n) => n.id));
   const modules = (graph.nodes || []).filter((n) => n.kind === "module");
 
+  // Each module lays out its own resources and the modules it calls, using the
+  // edges that join two of its own resources to order them.
   const elkModule = (m) => {
+    const own = resources.filter((r) => r.parent === m.id);
+    const ownIds = new Set(own.map((r) => r.id));
     const children = [
       ...modules.filter((c) => c.parent === m.id).map(elkModule).filter(Boolean),
-      ...resources.filter((r) => r.parent === m.id).map((r) => ({ id: r.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
+      ...own.map((r) => ({ id: r.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
     ];
     if (!children.length) return null;
-    return { id: m.id, layoutOptions: { "elk.padding": MODULE_PADDING }, children };
+    const edges = (graph.edges || [])
+      .filter((e) => ownIds.has(e.from) && ownIds.has(e.to))
+      .map((e, i) => ({ id: `${m.id}-${i}`, sources: [e.from], targets: [e.to] }));
+    return { id: m.id, layoutOptions: MODULE_OPTIONS, children, edges };
   };
-
-  const elkEdges = (graph.edges || [])
-    .filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to))
-    .map((e, i) => ({ id: `elk-${i}`, sources: [e.from], targets: [e.to] }));
 
   const result = await elk.layout({
     id: "root",
-    layoutOptions: LAYOUT_OPTIONS,
+    layoutOptions: { ...PACK_OPTIONS, "elk.aspectRatio": panelRatio() },
     children: modules.filter((m) => !m.parent).map(elkModule).filter(Boolean),
-    edges: elkEdges,
   });
 
   // React Flow wants a parent before its children, which walking the ELK tree
