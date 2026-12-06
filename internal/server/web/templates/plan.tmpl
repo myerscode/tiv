@@ -7,30 +7,30 @@
 {{end}}
 
 <section class="chips" aria-label="Change summary and filters">
-  <button class="chip chip-create" data-action="create" {{if not .Add}}disabled{{end}}>
+  <button class="chip chip-create" aria-pressed="true" data-action="create" {{if not .Add}}disabled{{end}}>
     <span class="chip-count">+{{.Add}}</span> add
   </button>
-  <button class="chip chip-update" data-action="update" {{if not .Change}}disabled{{end}}>
+  <button class="chip chip-update" aria-pressed="true" data-action="update" {{if not .Change}}disabled{{end}}>
     <span class="chip-count">~{{.Change}}</span> change
   </button>
-  <button class="chip chip-delete" data-action="delete" {{if not .Destroy}}disabled{{end}}>
+  <button class="chip chip-delete" aria-pressed="true" data-action="delete" {{if not .Destroy}}disabled{{end}}>
     <span class="chip-count">−{{.Destroy}}</span> destroy
   </button>
-  <button class="chip chip-replace" data-action="replace" {{if not .Replace}}disabled{{end}}>
+  <button class="chip chip-replace" aria-pressed="true" data-action="replace" {{if not .Replace}}disabled{{end}}>
     <span class="chip-count">±{{.Replace}}</span> replace
   </button>
   {{if .Read}}
-  <button class="chip chip-read" data-action="read">
+  <button class="chip chip-read" aria-pressed="true" data-action="read">
     <span class="chip-count">{{.Read}}</span> read
   </button>
   {{end}}
   {{if .Drifted}}
-  <button class="chip chip-drift" data-action="drift">
+  <button class="chip chip-drift" aria-pressed="true" data-action="drift">
     <span class="chip-count">≠{{.Drifted}}</span> drifted
   </button>
   {{end}}
   {{with .AffectedCount}}
-  <button class="chip chip-affected" data-action="no-op" title="Unchanged resources that use something this plan changes">
+  <button class="chip chip-affected" aria-pressed="true" data-action="no-op" title="Unchanged resources that use something this plan changes">
     <span class="chip-count">{{.}}</span> affected
   </button>
   {{end}}
@@ -68,6 +68,7 @@
 <section class="list">
   <div class="list-head">
     <h2>Changes</h2>
+    <label for="search" class="visually-hidden">Filter by address</label>
     <input id="search" type="search" placeholder="Filter by address…" autocomplete="off">
   </div>
 

@@ -37,6 +37,7 @@
         hiddenActions.add(action);
       }
       chip.classList.toggle("off", hiddenActions.has(action));
+      chip.setAttribute("aria-pressed", String(!hiddenActions.has(action)));
       applyFilters();
     });
   });
@@ -65,7 +66,8 @@
     if (!card) return;
     card.classList.remove("hidden");
     card.open = true;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     card.classList.add("flash");
     setTimeout(() => card.classList.remove("flash"), 1500);
   });
