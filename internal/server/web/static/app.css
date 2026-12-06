@@ -1,5 +1,29 @@
 /* tiv: Terraform Infrastructure Viewer */
 
+/* a11y: consistent keyboard focus ring. */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+.chip:focus-visible,
+.dep-link:focus-visible,
+#search:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* a11y: text for assistive tech only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 :root {
   --brand: #0f766e;
   --brand-soft: #ccfbf1;
@@ -475,3 +499,21 @@ td.sensitive { color: var(--text-soft); font-style: italic; }
 .config-modules td:first-child { width: 22%; }
 .config-modules td:nth-child(2) { white-space: nowrap; }
 .muted-inline { color: var(--text-soft); font-size: 12px; }
+
+/* a11y: theme React Flow zoom controls from the page palette. */
+.react-flow {
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--border);
+}
+
+/* a11y: honour reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
