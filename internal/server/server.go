@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/myerscode/tiv/internal/terraform"
 	"github.com/myerscode/tiv/internal/ui"
 	"github.com/myerscode/tiv/internal/view"
 )
@@ -272,6 +273,8 @@ func parseTemplates() (map[string]*template.Template, error) {
 		// recursive row templates, which indent by it.
 		"nest": func(rows any, depth int) map[string]any { return map[string]any{"Rows": rows, "Depth": depth} },
 		"inc":  func(n int) int { return n + 1 },
+		// shortProvider shows "aws" on cards; the full source is the title.
+		"shortProvider": terraform.ShortProvider,
 	}
 
 	pages := map[string]*template.Template{}
