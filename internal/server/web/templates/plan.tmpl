@@ -8,16 +8,16 @@
 
 <section class="chips" aria-label="Change summary and filters">
   <button class="chip chip-create" aria-pressed="true" data-action="create" {{if not .Add}}disabled{{end}}>
-    <span class="chip-count">+{{.Add}}</span> add
+    <span class="chip-count"><span aria-hidden="true">+</span>{{.Add}}</span> add
   </button>
   <button class="chip chip-update" aria-pressed="true" data-action="update" {{if not .Change}}disabled{{end}}>
-    <span class="chip-count">~{{.Change}}</span> change
+    <span class="chip-count"><span aria-hidden="true">~</span>{{.Change}}</span> change
   </button>
   <button class="chip chip-delete" aria-pressed="true" data-action="delete" {{if not .Destroy}}disabled{{end}}>
-    <span class="chip-count">−{{.Destroy}}</span> destroy
+    <span class="chip-count"><span aria-hidden="true">−</span>{{.Destroy}}</span> destroy
   </button>
   <button class="chip chip-replace" aria-pressed="true" data-action="replace" {{if not .Replace}}disabled{{end}}>
-    <span class="chip-count">±{{.Replace}}</span> replace
+    <span class="chip-count"><span aria-hidden="true">±</span>{{.Replace}}</span> replace
   </button>
   {{if .Read}}
   <button class="chip chip-read" aria-pressed="true" data-action="read">
@@ -26,7 +26,7 @@
   {{end}}
   {{if .Drifted}}
   <button class="chip chip-drift" aria-pressed="true" data-action="drift">
-    <span class="chip-count">≠{{.Drifted}}</span> drifted
+    <span class="chip-count"><span aria-hidden="true">≠</span>{{.Drifted}}</span> drifted
   </button>
   {{end}}
   {{with .AffectedCount}}
@@ -47,7 +47,7 @@
   </div>
   {{range .Drift}}
   <section class="module" data-module="{{.Address}}">
-    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    <h3 class="module-title"><span class="module-icon" aria-hidden="true">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} <span aria-hidden="true">›</span></span>{{end}}{{.Label}}<span class="count"><span class="visually-hidden">, </span>{{len .Changes}}<span class="visually-hidden"> {{if eq (len .Changes) 1}}resource{{else}}resources{{end}}</span></span></h3>
     {{range .Changes}}
     <details class="card action-drift" id="drift:{{.Address}}" data-address="{{.Address}}" data-action="drift">
       <summary>
@@ -78,7 +78,7 @@
 
   {{range .Modules}}
   <section class="module" data-module="{{.Address}}">
-    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    <h3 class="module-title"><span class="module-icon" aria-hidden="true">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} <span aria-hidden="true">›</span></span>{{end}}{{.Label}}<span class="count"><span class="visually-hidden">, </span>{{len .Changes}}<span class="visually-hidden"> {{if eq (len .Changes) 1}}resource{{else}}resources{{end}}</span></span></h3>
     {{range .Changes}}
     <details class="card action-{{.Action}}" id="{{.Address}}" data-address="{{.Address}}" data-action="{{.Action}}">
       <summary>
@@ -106,7 +106,7 @@
   </div>
   {{range .Affected}}
   <section class="module" data-module="{{.Address}}">
-    <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Changes}}</span></h3>
+    <h3 class="module-title"><span class="module-icon" aria-hidden="true">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} <span aria-hidden="true">›</span></span>{{end}}{{.Label}}<span class="count"><span class="visually-hidden">, </span>{{len .Changes}}<span class="visually-hidden"> {{if eq (len .Changes) 1}}resource{{else}}resources{{end}}</span></span></h3>
     {{range .Changes}}
     <details class="card action-no-op" id="{{.Address}}" data-address="{{.Address}}" data-action="no-op" open>
       <summary>

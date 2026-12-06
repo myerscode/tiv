@@ -14,7 +14,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">tiv<span class="brand-sub">Terraform Infrastructure Viewer</span></div>
+    <h1 class="brand">tiv <span class="brand-sub">Terraform Infrastructure Viewer</span><span class="visually-hidden"> · {{.Kind}} report</span></h1>
     <span class="kind kind-{{.Kind}}">{{.Kind}}</span>
     <div class="meta">
       {{if .TerraformVersion}}<span class="meta-item">terraform {{.TerraformVersion}}</span>{{end}}

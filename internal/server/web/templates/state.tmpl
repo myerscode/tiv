@@ -15,7 +15,7 @@
     <nav class="module-nav">
       <button class="module-link" data-module-filter="">all modules</button>
       {{range .Modules}}
-      <button class="module-link{{if .Parent}} nested{{end}}" data-module-filter="{{.Address}}" title="{{if .Address}}{{.Address}}{{else}}{{.Label}}{{end}}">{{.Label}}<span class="count">{{len .Resources}}</span></button>
+      <button class="module-link{{if .Parent}} nested{{end}}" data-module-filter="{{.Address}}" title="{{if .Address}}{{.Address}}{{else}}{{.Label}}{{end}}">{{.Label}}<span class="count"><span class="visually-hidden">, </span>{{len .Resources}}<span class="visually-hidden"> {{if eq (len .Resources) 1}}resource{{else}}resources{{end}}</span></span></button>
       {{end}}
     </nav>
 
@@ -45,7 +45,7 @@
 
     {{range .Modules}}
     <section class="module" data-module="{{.Address}}">
-      <h3 class="module-title"><span class="module-icon">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} ›</span>{{end}}{{.Label}}<span class="count">{{len .Resources}}</span></h3>
+      <h3 class="module-title"><span class="module-icon" aria-hidden="true">▣</span>{{if .Parent}}<span class="module-parent">{{.Parent}} <span aria-hidden="true">›</span></span>{{end}}{{.Label}}<span class="count"><span class="visually-hidden">, </span>{{len .Resources}}<span class="visually-hidden"> {{if eq (len .Resources) 1}}resource{{else}}resources{{end}}</span></span></h3>
       {{range .Resources}}
       <details class="card" id="{{.Address}}" data-address="{{.Address}}">
         <summary>
