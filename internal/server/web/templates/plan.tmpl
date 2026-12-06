@@ -55,7 +55,7 @@
         <span class="addr mono">{{.Address}}</span>
         {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
         <span class="action-label">{{.ActionLabel}}</span>
-        <span class="provider">{{.Provider}}</span>
+        <span class="provider" title="{{.Provider}}">{{shortProvider .Provider}}</span>
       </summary>
       {{template "diff" .}}
     </details>
@@ -89,7 +89,7 @@
         {{if .Drifted}}<span class="tag drift" title="also changed outside Terraform">drifted</span>{{end}}
         <span class="action-label">{{.ActionLabel}}{{if .Reason}} <span class="reason">· {{.Reason}}</span>{{end}}</span>
         {{if .MovedFrom}}<span class="moved-from">moved from <span class="mono">{{.MovedFrom}}</span></span>{{end}}
-        <span class="provider">{{.Provider}}</span>
+        <span class="provider" title="{{.Provider}}">{{shortProvider .Provider}}</span>
       </summary>
       {{template "diff" .}}
     </details>
@@ -114,7 +114,7 @@
         <span class="addr mono">{{.Address}}</span>
         {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
         <span class="action-label">unchanged · uses {{len .DependsOn}} changed resource{{if gt (len .DependsOn) 1}}s{{end}}</span>
-        <span class="provider">{{.Provider}}</span>
+        <span class="provider" title="{{.Provider}}">{{shortProvider .Provider}}</span>
       </summary>
       <div class="card-body">{{template "deps" .}}</div>
     </details>

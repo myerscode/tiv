@@ -51,7 +51,7 @@
         <summary>
           <span class="addr mono">{{.Address}}</span>
           {{if eq .Mode "data"}}<span class="tag">data</span>{{end}}
-          <span class="provider">{{.Provider}}</span>
+          <span class="provider" title="{{.Provider}}">{{shortProvider .Provider}}</span>
         </summary>
         {{template "attributes" .}}
       </details>

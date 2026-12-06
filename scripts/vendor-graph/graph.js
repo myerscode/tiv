@@ -21,10 +21,13 @@ const elk = new ELK();
 const LAYOUT_OPTIONS = {
   "elk.algorithm": "layered",
   "elk.direction": "DOWN",
+  // Wrap layers toward the panel's wide shape (about 3:1 after padding) so a
+  // module of many resources is not one long band that fitView shrinks.
+  "elk.aspectRatio": "2.5",
   "elk.hierarchyHandling": "INCLUDE_CHILDREN",
   "elk.spacing.nodeNode": "20",
   "elk.layered.spacing.nodeNodeBetweenLayers": "36",
-  "elk.spacing.componentComponent": "44",
+  "elk.spacing.componentComponent": "32",
   "elk.padding": MODULE_PADDING,
 };
 
@@ -152,7 +155,8 @@ function App() {
     if (!card) return;
     card.classList.remove("hidden");
     card.open = true;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     card.classList.add("flash");
     setTimeout(() => card.classList.remove("flash"), 1500);
   }, []);
@@ -172,6 +176,9 @@ function App() {
     edges: flow.edges,
     nodeTypes,
     fitView: true,
+    // Fit what fits at a readable size; the user pans for the rest. Without a
+    // floor, a large plan zoomed out until labels were a few pixels tall.
+    fitViewOptions: { minZoom: 0.6, padding: 0.1 },
     minZoom: 0.15,
     nodesConnectable: false,
     onNodeClick,
