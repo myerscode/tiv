@@ -69,7 +69,7 @@ func Println(format string, a ...any) {
 // primary output, so it prints even in quiet mode.
 func Serving(kind, url string) {
 	line(lipgloss.Sprintf("%s %s report %s %s",
-		Style.Brand.Render("⬢ tiv"),
+		Style.Brand.Render("◆ tiv"),
 		kind,
 		Style.URL.Render(url),
 		Style.Subtle.Render("(Ctrl+C to stop)")))
