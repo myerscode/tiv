@@ -184,7 +184,7 @@ button.chip.off { opacity: 0.4; text-decoration: line-through; }
   overflow: hidden;
 }
 
-.graph { height: 440px; }
+.graph { height: 520px; }
 .graph-empty { display: grid; place-items: center; height: 100%; }
 
 .rf-module {
@@ -472,6 +472,23 @@ td.sensitive { color: var(--text-soft); font-style: italic; }
   .columns { grid-template-columns: 1fr; }
   .sidebar { position: static; }
   .meta { display: none; }
+}
+
+/* Narrow screens: nothing may push the page wider than the viewport. Long
+   addresses break, summary rows wrap, and wide tables scroll in their box. */
+.card .addr, .moved-from .mono { overflow-wrap: anywhere; min-width: 0; }
+.card-body, .panel { overflow-x: auto; }
+
+@media (max-width: 600px) {
+  .topbar { flex-wrap: wrap; padding: 12px 16px; }
+  main { padding: 16px 12px 60px; }
+  .columns > * { min-width: 0; }
+  .card > summary { flex-wrap: wrap; row-gap: 4px; }
+  .provider { margin-left: 0; }
+  .list-head { flex-wrap: wrap; align-items: flex-start; }
+  #search { width: 100%; }
+  .graph { height: 360px; }
+  .site-footer { margin: 24px 12px; }
 }
 
 /* Third-party notices, kept small at the foot of every report. */
