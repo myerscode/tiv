@@ -199,6 +199,11 @@ function App() {
     fitViewOptions: { minZoom: 0.6, padding: 0.1 },
     minZoom: 0.15,
     nodesConnectable: false,
+    // The list below the graph carries everything the graph shows, so a
+    // keyboard user should not have to tab through every node and edge to
+    // reach it. Pointer users still click a node to jump to its card.
+    nodesFocusable: false,
+    edgesFocusable: false,
     onNodeClick,
   },
     h(Background, { gap: 24 }),
