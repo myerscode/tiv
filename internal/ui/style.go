@@ -16,11 +16,10 @@ import (
 // lifts it for a dark background, where the browser instead swaps to its
 // -soft fills.
 var (
-	ColorBrand  = lipgloss.Color("#0d9488")
-	ColorAccent = lipgloss.Color("#0d9488")
+	brandPair = pair{"#0f766e", "#0d9488"}
 
 	managedPair = pair{"#7b42bc", "#a067da"}
-	dataPair    = pair{"#0284c7", "#38bdf8"}
+	dataPair    = pair{"#0369a1", "#38bdf8"}
 	mutedPair   = pair{"#64748b", "#94a3b8"}
 	// Subtle text (module lines, attribute names, key hints) still has to be
 	// read: both values pass WCAG AA (4.5:1) on a white and a near-black
@@ -28,8 +27,8 @@ var (
 	subtlePair = pair{"#64748b", "#7c8aa0"}
 	arrowPair  = pair{"#64748b", "#768390"}
 
-	createPair  = pair{"#16a34a", "#4ade80"}
-	updatePair  = pair{"#d97706", "#fbbf24"}
+	createPair  = pair{"#15803d", "#4ade80"}
+	updatePair  = pair{"#b45309", "#fbbf24"}
 	deletePair  = pair{"#dc2626", "#f87171"}
 	replacePair = pair{"#9333ea", "#c084fc"}
 	driftPair   = pair{"#db2777", "#f472b6"}
@@ -43,6 +42,8 @@ func (p pair) pick(choose lipgloss.LightDarkFunc) color.Color {
 
 // Assigned by ApplyTheme.
 var (
+	ColorBrand   color.Color
+	ColorAccent  color.Color
 	ColorManaged color.Color
 	ColorData    color.Color
 	ColorMuted   color.Color
@@ -105,6 +106,8 @@ func init() {
 func ApplyTheme(isDark bool) {
 	choose := lipgloss.LightDark(isDark)
 
+	ColorBrand = brandPair.pick(choose)
+	ColorAccent = ColorBrand
 	ColorManaged = managedPair.pick(choose)
 	ColorData = dataPair.pick(choose)
 	ColorMuted = mutedPair.pick(choose)

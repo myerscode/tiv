@@ -1,19 +1,19 @@
 /* tiv: Terraform Infrastructure Viewer */
 
 :root {
-  --brand: #0d9488;
+  --brand: #0f766e;
   --brand-soft: #ccfbf1;
-  --create: #16a34a;
+  --create: #15803d;
   --create-soft: #dcfce7;
-  --update: #d97706;
+  --update: #b45309;
   --update-soft: #fef3c7;
   --delete: #dc2626;
   --delete-soft: #fee2e2;
   --replace: #9333ea;
   --replace-soft: #f3e8ff;
-  --read: #0284c7;
+  --read: #0369a1;
   --read-soft: #e0f2fe;
-  --drift: #db2777;
+  --drift: #be185d;
   --drift-soft: #fce7f3;
 
   --bg: #f8fafc;
@@ -27,6 +27,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Lighter action colours keep text at 4.5:1 or better on the dark surfaces. */
+    --brand: #2dd4bf;
+    --delete: #f87171;
+    --replace: #c084fc;
+    --read: #38bdf8;
+    --drift: #f472b6;
+
     --brand-soft: #134e4a;
     --create-soft: #14532d;
     --update-soft: #451a03;
