@@ -22,8 +22,11 @@ var (
 	managedPair = pair{"#7b42bc", "#a067da"}
 	dataPair    = pair{"#0284c7", "#38bdf8"}
 	mutedPair   = pair{"#64748b", "#94a3b8"}
-	subtlePair  = pair{"#94a3b8", "#475569"}
-	arrowPair   = pair{"#64748b", "#768390"}
+	// Subtle text (module lines, attribute names, key hints) still has to be
+	// read: both values pass WCAG AA (4.5:1) on a white and a near-black
+	// background.
+	subtlePair = pair{"#64748b", "#7c8aa0"}
+	arrowPair  = pair{"#64748b", "#768390"}
 
 	createPair  = pair{"#16a34a", "#4ade80"}
 	updatePair  = pair{"#d97706", "#fbbf24"}
