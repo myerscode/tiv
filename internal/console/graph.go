@@ -153,8 +153,12 @@ func (m model) renderCard(card cardFrame, selected bool) string {
 		Padding(0, 1).
 		Border(border).
 		BorderForeground(m.facetColor(card.node.facet()))
+	// Selection thickens the border and leaves the interior alone: a filled
+	// background sat behind text already coloured for the terminal's own
+	// background and made the dimmer lines, and every span that resets its
+	// colours, hard or impossible to read.
 	if selected {
-		style = style.Border(lipgloss.ThickBorder()).Background(ui.ColorSelected)
+		style = style.Border(lipgloss.ThickBorder())
 	}
 	return style.Render(strings.Join(card.lines, "\n"))
 }
