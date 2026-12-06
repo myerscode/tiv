@@ -19,12 +19,14 @@ var (
 	ColorBrand  = lipgloss.Color("#0d9488")
 	ColorAccent = lipgloss.Color("#0d9488")
 
-	managedPair  = pair{"#7b42bc", "#a067da"}
-	dataPair     = pair{"#0284c7", "#38bdf8"}
-	selectedPair = pair{"#ccfbf1", "#134e4a"}
-	mutedPair    = pair{"#64748b", "#94a3b8"}
-	subtlePair   = pair{"#94a3b8", "#475569"}
-	arrowPair    = pair{"#64748b", "#768390"}
+	managedPair = pair{"#7b42bc", "#a067da"}
+	dataPair    = pair{"#0284c7", "#38bdf8"}
+	mutedPair   = pair{"#64748b", "#94a3b8"}
+	// Subtle text (module lines, attribute names, key hints) still has to be
+	// read: both values pass WCAG AA (4.5:1) on a white and a near-black
+	// background.
+	subtlePair = pair{"#64748b", "#7c8aa0"}
+	arrowPair  = pair{"#64748b", "#768390"}
 
 	createPair  = pair{"#16a34a", "#4ade80"}
 	updatePair  = pair{"#d97706", "#fbbf24"}
@@ -41,12 +43,11 @@ func (p pair) pick(choose lipgloss.LightDarkFunc) color.Color {
 
 // Assigned by ApplyTheme.
 var (
-	ColorManaged  color.Color
-	ColorData     color.Color
-	ColorSelected color.Color
-	ColorMuted    color.Color
-	ColorSubtle   color.Color
-	ColorArrow    color.Color
+	ColorManaged color.Color
+	ColorData    color.Color
+	ColorMuted   color.Color
+	ColorSubtle  color.Color
+	ColorArrow   color.Color
 
 	ColorCreate  color.Color
 	ColorUpdate  color.Color
@@ -106,7 +107,6 @@ func ApplyTheme(isDark bool) {
 
 	ColorManaged = managedPair.pick(choose)
 	ColorData = dataPair.pick(choose)
-	ColorSelected = selectedPair.pick(choose)
 	ColorMuted = mutedPair.pick(choose)
 	ColorSubtle = subtlePair.pick(choose)
 	ColorArrow = arrowPair.pick(choose)
