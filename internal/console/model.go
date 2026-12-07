@@ -46,6 +46,7 @@ type model struct {
 	expanded map[string]bool
 
 	showUnchanged  bool     // reveal the resources a plan leaves alone
+	hideAffected   bool     // hide the untouched resources that use a change
 	facetFilter    string   // "", or one of facets
 	facets         []string // facet values present, in display order, for cycling
 	providerFilter string   // "", or a provider type
@@ -152,8 +153,8 @@ func (m model) nodeVisible(node *resource) bool {
 	}
 	// A plan is about what changes, so what it leaves alone stays out of the
 	// way until asked for. An affected resource is part of what the plan
-	// reaches, so it shows from the start.
-	if node.Action == view.ActionNoop && !node.Affected && !m.showUnchanged {
+	// reaches, so it shows from the start unless a hides it.
+	if node.Action == view.ActionNoop && !m.showUnchanged && (!node.Affected || m.hideAffected) {
 		return false
 	}
 	if m.facetFilter != "" && node.facet() != m.facetFilter {

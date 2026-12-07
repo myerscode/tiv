@@ -135,6 +135,13 @@ func (m model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.showUnchanged = !m.showUnchanged
 		m.settleSelection()
 		return m, nil
+
+	case key.Matches(msg, keys.ToggleAffected):
+		if m.hasAffected() {
+			m.hideAffected = !m.hideAffected
+			m.settleSelection()
+		}
+		return m, nil
 	}
 
 	if m.body == listBody {

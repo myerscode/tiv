@@ -238,7 +238,7 @@ func (m model) renderLegend() string {
 		out.WriteString(lipgloss.NewStyle().Foreground(m.facetColor(facet)).Render("■"))
 		out.WriteString(ui.Style.Muted.Render(" " + m.facetNoun(facet, 1) + "   "))
 	}
-	if m.isPlan() && m.report.Plan.AffectedCount() > 0 {
+	if m.hasAffected() && !m.hideAffected {
 		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("■"))
 		out.WriteString(ui.Style.Muted.Render(" affected   "))
 	}
@@ -262,6 +262,9 @@ func (m model) filterSummary() string {
 	}
 	if m.showUnchanged {
 		parts = append(parts, "unchanged shown")
+	}
+	if m.hideAffected {
+		parts = append(parts, "affected hidden")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -360,14 +363,22 @@ func (m model) renderHelpOverlay() string {
 
 // --- shared helpers ------------------------------------------------------------
 
-// shortHelp is the footer key list, offering the unchanged toggle only on a
-// plan that has something to reveal.
+// shortHelp is the footer key list, offering the unchanged and affected
+// toggles only on a plan that has something for them to act on.
 func (m model) shortHelp() []key.Binding {
 	hints := m.keys.ShortHelp()
-	if !m.hasUnchanged() {
-		return hints
+	if m.hasUnchanged() {
+		hints = slices.Insert(hints, len(hints)-2, m.keys.ShowUnchanged)
 	}
-	return slices.Insert(hints, len(hints)-2, m.keys.ShowUnchanged)
+	if m.hasAffected() {
+		hints = slices.Insert(hints, len(hints)-2, m.keys.ToggleAffected)
+	}
+	return hints
+}
+
+// hasAffected reports whether the plan has affected resources to toggle.
+func (m model) hasAffected() bool {
+	return m.isPlan() && m.report.Plan.AffectedCount() > 0
 }
 
 // title names the console for the header and the help overlay.
