@@ -132,26 +132,16 @@ func (m model) cardLines(node *resource, rel relation) []string {
 	return append(lines, m.detailLines(node, "", textW)...)
 }
 
-// dashedBorder outlines an affected resource: the same shape and size as the
-// rounded border, so the layout does not shift, but broken, the way the
-// browser draws it.
-var dashedBorder = lipgloss.Border{
-	Top: "╌", Bottom: "╌", Left: "╎", Right: "╎",
-	TopLeft: "╭", TopRight: "╮", BottomLeft: "╰", BottomRight: "╯",
-}
-
 // renderCard boxes a card's precomputed lines. Selection thickens the border
 // and leads the first line with a marker; the border colour always carries the
 // resource mode.
 func (m model) renderCard(card cardFrame, selected bool) string {
-	border := lipgloss.RoundedBorder()
-	if card.node.Affected {
-		border = dashedBorder
-	}
+	// An affected resource keeps the plain rounded border; its no-op action
+	// colours it grey, which sets it apart from the changes.
 	style := lipgloss.NewStyle().
 		Width(cardWidth).
 		Padding(0, 1).
-		Border(border).
+		Border(lipgloss.RoundedBorder()).
 		BorderForeground(m.facetColor(card.node.facet()))
 	// Selection thickens the border and leaves the interior alone: a filled
 	// background sat behind text already coloured for the terminal's own
