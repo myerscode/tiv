@@ -1,5 +1,8 @@
 tiv
 
+# GoReleaser output
+dist/
+
 # Terraform working artifacts under samples/*/iac
 .terraform/
 .terraform.lock.hcl

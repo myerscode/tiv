@@ -9,6 +9,8 @@
 
 ## Quick start
 
+Download `tiv` for your platform from the [releases page](https://github.com/myerscode/tiv/releases), or build it:
+
 ```sh
 go build -o tiv .
 ```

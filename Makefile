@@ -18,7 +18,7 @@ TAPES := $(filter-out vhs/settings.tape vhs/project.tape,$(wildcard vhs/*.tape))
 
 # Every sample's iac/ directory, each a standalone Terraform root module.
 IAC_DIRS := $(wildcard samples/*/iac)
-.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean iac-fmt iac-fmt-check iac-validate iac-check vendor-graph vendor-graph-check
+.PHONY: help build install test vet fmt fmt-check tidy tidy-check lint check vuln serve console summary gifs clean iac-fmt iac-fmt-check iac-validate iac-check vendor-graph vendor-graph-check release-check
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [SAMPLE=Trenta KIND=plan|state PORT=4747]\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -55,6 +55,10 @@ lint: fmt-check vet tidy-check ## Formatting, vet, tidy and golangci-lint, as li
 	golangci-lint run
 
 check: lint test ## Everything the pull request workflow runs, apart from the vulnerability scan
+
+release-check: ## Validate .goreleaser.yaml and build a local snapshot release into dist/
+	go run github.com/goreleaser/goreleaser/v2@latest check
+	go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
 
 vuln: ## Scan dependencies for known vulnerabilities (needs network; CI runs this too)
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
