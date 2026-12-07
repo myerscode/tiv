@@ -239,7 +239,7 @@ func (m model) renderLegend() string {
 		out.WriteString(ui.Style.Muted.Render(" " + m.facetNoun(facet, 1) + "   "))
 	}
 	if m.isPlan() && m.report.Plan.AffectedCount() > 0 {
-		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("╎"))
+		out.WriteString(lipgloss.NewStyle().Foreground(ui.ActionColor(view.ActionNoop)).Render("■"))
 		out.WriteString(ui.Style.Muted.Render(" affected   "))
 	}
 	if m.showUnchanged {
