@@ -60,9 +60,17 @@ func Execute(ctx context.Context) {
 	}
 }
 
-// version is the module version Go stamps into the binary: the tag for
-// go install …@v1.2.3, a pseudo-version naming the commit for a local build.
+// buildVersion is set by the release build (-X in .goreleaser.yaml) to the
+// tag being released.
+var buildVersion string
+
+// version is the release tag for a release build; otherwise the module
+// version Go stamps into the binary: the tag for go install …@v1.2.3, a
+// pseudo-version naming the commit for a local build.
 func version() string {
+	if buildVersion != "" {
+		return buildVersion
+	}
 	if info, ok := debug.ReadBuildInfo(); ok {
 		return info.Main.Version
 	}
