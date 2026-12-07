@@ -62,6 +62,7 @@ type keyMap struct {
 	FilterMode            key.Binding
 	FilterProvider        key.Binding
 	ShowUnchanged         key.Binding
+	ToggleAffected        key.Binding
 	Search                key.Binding
 	NextMatch, PrevMatch  key.Binding
 	Collapse              key.Binding
@@ -83,6 +84,7 @@ func newKeyMap() keyMap {
 		FilterMode:     key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "kind")),
 		FilterProvider: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "provider")),
 		ShowUnchanged:  key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "unchanged")),
+		ToggleAffected: key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "affected")),
 		Search:         key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
 		NextMatch:      key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "next match")),
 		PrevMatch:      key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "previous match")),
@@ -104,7 +106,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 		{k.Up, k.Down, k.Left, k.Right, k.Top, k.Bottom},
 		{k.Expand, k.Collapse, k.ToggleView},
 		{k.Search, k.NextMatch, k.PrevMatch},
-		{k.FilterMode, k.FilterProvider, k.ShowUnchanged},
+		{k.FilterMode, k.FilterProvider, k.ShowUnchanged, k.ToggleAffected},
 		{k.Help, k.Close, k.Quit},
 	}
 }

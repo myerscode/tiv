@@ -23,9 +23,31 @@
       section.classList.toggle("hidden", !!(byModule || empty));
     });
 
+    // The Affected list goes with its chip: hidden with it, rather than left
+    // as a heading over nothing.
+    const affected = document.getElementById("affected-list");
+    if (affected) {
+      affected.classList.toggle("hidden", hiddenActions.has("no-op"));
+    }
+
     if (window.tivSetHiddenActions) {
       window.tivSetHiddenActions([...hiddenActions]);
     }
+    announce();
+  }
+
+  // announce tells screen reader users how many resources the filters leave,
+  // once typing pauses, so each keystroke does not interrupt them.
+  const status = document.getElementById("filter-status");
+  let announceTimer;
+  function announce() {
+    if (!status) return;
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      const cards = document.querySelectorAll(".card[data-address]");
+      const shown = [...cards].filter((card) => !card.classList.contains("hidden") && !card.closest(".hidden")).length;
+      status.textContent = `${shown} of ${cards.length} resources shown`;
+    }, 500);
   }
 
   chips.forEach((chip) => {
