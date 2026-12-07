@@ -16,13 +16,13 @@ sidebar:
 
 ## Install
 
-Build from source (Go 1.27 or later):
+Download the archive for your platform from the [releases page](https://github.com/myerscode/tiv/releases): Linux, macOS and Windows, on amd64 and arm64. Each release lists a `checksums.txt` to verify it against. Unpack it and put `tiv` somewhere on your `PATH`; `tiv --version` says which release you have.
+
+Or build from source (Go 1.27 or later):
 
 ```sh
 go build -o tiv .
 ```
-
-Put the binary somewhere on your `PATH`.
 
 ## Quick start
 
