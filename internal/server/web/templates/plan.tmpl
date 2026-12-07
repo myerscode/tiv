@@ -30,7 +30,7 @@
   </button>
   {{end}}
   {{with .AffectedCount}}
-  <button class="chip chip-affected" aria-pressed="true" data-action="no-op" title="Unchanged resources that use something this plan changes">
+  <button class="chip chip-affected" aria-pressed="true" data-action="no-op" title="Show or hide the unchanged resources that use something this plan changes">
     <span class="chip-count">{{.}}</span> affected
   </button>
   {{end}}
@@ -70,6 +70,7 @@
     <h2>Changes</h2>
     <label for="search" class="visually-hidden">Filter by address</label>
     <input id="search" type="search" placeholder="Filter by address…" autocomplete="off">
+    <p id="filter-status" class="visually-hidden" role="status" aria-live="polite"></p>
   </div>
 
   {{if not .Modules}}
@@ -99,7 +100,7 @@
 </section>
 
 {{if .Affected}}
-<section class="list">
+<section class="list" id="affected-list">
   <div class="list-head">
     <h2>Affected</h2>
     <p class="list-note">Resources this plan leaves alone that use something it changes. A replace or delete can still break them.</p>
