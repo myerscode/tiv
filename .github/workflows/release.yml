@@ -1,0 +1,40 @@
+# Releases tiv with the shared GoReleaser workflow and .goreleaser.yaml. Run it
+# from Actions → Release → Run workflow; leave the version empty to bump the
+# latest tag by the chosen part. Tags and releases are permanent here, so check
+# the version before running it.
+#
+# tiv is private, so the shared workflow skips the provenance attestation.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Part to bump when no version is given'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: 'Exact version instead (e.g. 1.2.3); leave empty to bump'
+        type: string
+        required: false
+      prerelease:
+        description: 'Release candidate (vX.Y.Z-rc.N)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    uses: myerscode/workflows/.github/workflows/go-release.yml@v1
+    with:
+      bump: ${{ inputs.bump }}
+      version: ${{ inputs.version }}
+      prerelease: ${{ inputs.prerelease }}
+    secrets:
+      PAT: ${{ secrets.PAT }}
