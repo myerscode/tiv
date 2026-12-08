@@ -1,5 +1,9 @@
 # tiv: Terraform Infrastructure Viewer
 
+[![Release](https://img.shields.io/badge/release-unreleased-7b42bc)](https://github.com/myerscode/tiv/releases)
+[![Docs](https://img.shields.io/badge/docs-tiv.tf-7b42bc)](https://tiv.tf/)
+[![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7b42bc)](CHANGELOG.md)
+
 > tiv only supports Terraform 0.12 and later.
 
 `tiv` turns Terraform plans and state into interactive reports, in your browser or in your terminal: attribute diffs, module grouping, and a dependency graph. A summary command covers the quick questions without leaving the shell. It ships as a single self-contained binary, and browser reports are served from a temporary localhost web server rather than written to disk.
