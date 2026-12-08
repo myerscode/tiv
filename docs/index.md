@@ -16,7 +16,13 @@ sidebar:
 
 ## Install
 
-Download the archive for your platform from the [releases page](https://github.com/myerscode/tiv/releases): Linux, macOS and Windows, on amd64 and arm64. Each release lists a `checksums.txt` to verify it against. Unpack it and put `tiv` somewhere on your `PATH`; `tiv --version` says which release you have.
+Latest release: **unreleased**. Download the archive for your platform from the [releases page](https://github.com/myerscode/tiv/releases): Linux, macOS and Windows, on amd64 and arm64. Each release lists a `checksums.txt` to verify it against. Unpack it and put `tiv` somewhere on your `PATH`; `tiv --version` says which release you have.
+
+With the [GitHub CLI](https://cli.github.com/), fetch the latest release for your platform directly:
+
+```sh
+gh release download --repo myerscode/tiv --pattern 'tiv_*_darwin_arm64.tar.gz'
+```
 
 Or build from source (Go 1.27 or later):
 
