@@ -1,14 +1,11 @@
 name: Post Release
 
-# After a release is published, records it in the docs: the release badge in
-# README.md, the "Latest release" line in docs/index.md, and the release notes
-# at the top of CHANGELOG.md. main forbids direct pushes, so the update lands as
-# a pull request that post-release-auto-merge.yml merges once checks pass.
+# After each published release, the shared go-post-release workflow records it
+# in the docs (the README release badge and the "Latest release" line in
+# docs/index.md) and adds the release notes to CHANGELOG.md, through a pull
+# request that squash-merges itself. Release candidates are skipped.
 #
-# A release candidate (vX.Y.Z-rc.N) is a prerelease and is not recorded.
-#
-# The release must be published with a PAT (release.yml passes one) for this
-# to run at all: events made with GITHUB_TOKEN do not trigger workflows.
+# release.yml publishes with the org PAT, which is what lets this run at all.
 
 on:
   release:
@@ -24,70 +21,16 @@ permissions:
   contents: write
   pull-requests: write
 
-concurrency:
-  group: post-release
-  cancel-in-progress: false
-
 jobs:
-  update-docs:
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
-          # A PAT so the pull request runs CI and the auto-merge workflow.
-          token: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
-
-      - name: Read the release
-        id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.tag || github.event.release.tag_name }}
-        run: |
-          if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::'$TAG' is not a vMAJOR.MINOR.PATCH release"; exit 1
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          {
-            echo "notes<<RELEASE_NOTES_EOF"
-            gh release view "$TAG" --json body -q .body
-            echo "RELEASE_NOTES_EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Update the release badge and the latest release line
-        env:
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          sed -i -E "s|img\.shields\.io/badge/release-[^-]+-7b42bc|img.shields.io/badge/release-$TAG-7b42bc|" README.md
-          sed -i -E "s|^Latest release: \*\*[^*]+\*\*\.|Latest release: **$TAG**.|" docs/index.md
-
-      - name: Add the release notes to CHANGELOG.md
-        uses: stefanzweifel/changelog-updater-action@v1
-        with:
-          latest-version: ${{ steps.release.outputs.tag }}
-          release-notes: ${{ steps.release.outputs.notes }}
-
-      - name: Open a pull request with the updates
-        env:
-          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          if git diff --quiet; then
-            echo "Docs already record $TAG"; exit 0
-          fi
-          # Attributed to the owner, as the recordings PR is; the squash merge
-          # makes GitHub the signing committer on main.
-          git config --local user.name "Fred Myerscough"
-          git config --local user.email "oniice@gmail.com"
-          branch="chore/post-release-docs-$TAG"
-          git checkout -b "$branch"
-          git add README.md docs/index.md CHANGELOG.md
-          git commit -m "docs: record release $TAG"
-          # Bot-owned branch, so a rerun replaces it.
-          git push --force origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "docs: record release $TAG" \
-            --body "Automated after the $TAG release: the README badge, the latest release line in the docs and CHANGELOG.md. Merges itself once checks pass."
+  docs:
+    uses: myerscode/workflows/.github/workflows/go-post-release.yml@v1
+    with:
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+      replacements: |
+        README.md :: img\.shields\.io/badge/release-[^-)]+-7b42bc :: img.shields.io/badge/release-{tag}-7b42bc
+        docs/index.md :: Latest release: \*\*[^*]+\*\* :: Latest release: **{tag}**
+      # Attributed to the owner, as the recordings PR is; the squash merge makes
+      # GitHub the signing committer on main.
+      commit-author: Fred Myerscough <oniice@gmail.com>
+    secrets:
+      PAT: ${{ secrets.PAT }}
