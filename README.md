@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="art/tiv-banner-dark.png">
+  <img alt="tiv" src="art/tiv-banner-light.png">
+</picture>
+
 # tiv: Terraform Infrastructure Viewer
 
 [![Release](https://img.shields.io/badge/release-unreleased-7b42bc)](https://github.com/myerscode/tiv/releases)
