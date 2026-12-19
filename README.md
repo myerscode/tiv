@@ -3,8 +3,6 @@
   <img alt="tiv" src="art/tiv-banner-light.png">
 </picture>
 
-# tiv: Terraform Infrastructure Viewer
-
 [![Release](https://img.shields.io/badge/release-unreleased-7b42bc)](https://github.com/myerscode/tiv/releases)
 [![Docs](https://img.shields.io/badge/docs-tiv.tf-7b42bc)](https://tiv.tf/)
 [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7b42bc)](CHANGELOG.md)
